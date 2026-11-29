@@ -72,9 +72,14 @@ session that reads it, once its replacement is written. Written at Carl's word (
 
 ## SCOPE (`chunk-scope.json`)
 
+- ⛔ **KEPT OPEN INTO THE NEXT SESSION (Carl, end of session):** *"we can keep them open for the next session. When the camera
+  bench has all the assets we will lock and test every protected file that is open.. Then we edit Film 3. Then we direct the
+  hero."* No re-asking for the files open now. **ORDER: all the assets on the bench → lock and test every open protected
+  file → edit film 3 → direct the hero.**
+
 - **Opened today:** `story-idea.tsx`, `hero-frame.ts` (*"proceed"*) and `camera-bench.tsx` (*"proceed"*). Lock and test when
   Carl says.
-- Ask before the first code edit of the next session (the standing rule).
+- Any file NOT open now still needs Carl's word.
 - **The Architect:** Carl overrode its review for the logo work and for the outlines (*"we dont need the architect- all the
   numbers are there"*).
 
