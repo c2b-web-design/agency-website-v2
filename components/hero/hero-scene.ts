@@ -727,12 +727,21 @@ export const OPENING_LIGHTS_A = [0.3, 3.0] as const;
  *     thicker text being revealed. Not the actual animation itself, its too small. Therefore each letter can be revealed as
  *     alreadt extruded. Theres no point in pytting an animation on something a human cannot see."* ⚰️ Was: its EXTRUSION
  *     followed each line, 0.28 of a line behind, each letter growing back over `letterGrowS` as the front passed it;
- *  4. the leaning logo fades in once the TEXT AND SUBTEXT are in: the subtext's last line fully 3D (28 November 2026, Carl:
- *     *"it should be when the text and subtext have loaded. The aim is to keep the flow."*; ⚰️ was: once the headline was
- *     fully 3D — "it leans on the t; it does not need the subtext").
+ *     ⛔ AMENDED 29 November 2026 (Carl: *"let the 3d start as the 2d is reaching the last few words on the second line"*):
+ *     the 3D letters no longer come WITH the 2D's; BOTH lines' 3D letters reveal together, left to right at the same speed,
+ *     from `sub3dAt` of the way through the 2D's second line (`stepFlow`); `lagFrac` is no longer read;
+ *  4. the leaning logo fades in once the 3D HEADLINE is fully grown, and built; the subtext runs on its own, to be paced
+ *     around the logo (29 November 2026, Carl: *"change the rule. Can you tie it to just the 3d text so the subtext wotks
+ *     independently"*; ⚰️ 28 November: once the subtext's last line was fully 3D, *"it should be when the text and subtext
+ *     have loaded"*; ⚰️ 26 November: the headline fully 3D — "it leans on the t; it does not need the subtext")
  * The scene draws at FULL LIGHT throughout (the HTML carries the fade-in). All values are TAKES. `?open=a`: the old opening.
+ * ⛔ THE SUBTEXT PACED TO MEET THE LOGO (29 November 2026; Carl: *"after how mant secs it appears the subrext can be
+ * slowed/sped to meet it"*; D-101): `subLineS` 2.8 → 3.3, `subGapS` 2.5 → 2.95 (both ×1.18, ~70 → ~83 ms a letter), so the
+ * 2D subtext's last letter is in at opening 8.06 s — MEASURED, Carl's Chrome, a first visit (Incognito, dev): the logo's
+ * build done 8.27 s after navigation, the opening's clock from ~0.19 s. A take on ONE machine: on a return visit (the
+ * shaders cached) the logo comes once the headline is grown (~4 s), mid-subtext.
  */
-export const FLOW_OPENING = { headFadeS: 1.5, growFrac: 0.5, growS: 2.0, subFrac: 0.28, subLineS: 2.8, subGapS: 2.5, lagFrac: 0, letterGrowS: 0.5 } as const;
+export const FLOW_OPENING = { headFadeS: 1.5, growFrac: 0.5, growS: 2.0, subFrac: 0.28, subLineS: 3.3, subGapS: 2.95, lagFrac: 0, letterGrowS: 0.5, sub3dAt: 0.6 } as const;
 /** the flowing opening's nominal times (s on its clock): where the bench's HTML schedules its own reveal (one source) */
 export const FLOW_TIMES = (() => {
   const f = FLOW_OPENING;
@@ -1094,6 +1103,9 @@ export type HeroScene = {
   readonly warmMs: number;
   /** the load's main-thread steps (ms): the logo's arrival, the warm-up's synchronous part, the worst GPU-step frame */
   readonly loadTimes: Record<string, number>;
+  /** ⛔ THE WARM-UP's PARTS (`warmScene`, 29 November 2026): F the logo's entrance, T touchdown, O the opaque logo; the
+   *  shadow warm-up's start; any build that failed */
+  readonly warmParts: { fadeBuilt: boolean; touchBuilt: boolean; opaqueBuilt: boolean; warmed: boolean; shadowStarted: boolean; failed: string[] };
   /** the rain's dials (the bench's Rain folder edits them) */
   rain: HeroRainSettings;
   /** ⛔ PHASE 3, THE CLOTH, step 1 (`hero-cloth.ts`; 20 November 2026): three's `webgpu_compute_cloth` exactly as it is, behind
@@ -1253,6 +1265,19 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   let warmed = false;
   let warming = false;
   let warmMs = -1;
+  // ⛔ THE WARM-UP IN NEED ORDER (29 November 2026; D-101; `warmScene`): each part's build done (or failed: set anyway, so
+  // nothing waits forever). F the logo's FADE (+ its depth) and the floor web — the logo's entrance waits for this ALONE;
+  // T the liquid and the heat plane (touchdown); O the OPAQUE logo (the swap; the fade stands in until it is built)
+  let fadeBuilt = false;
+  let touchBuilt = false;
+  let opaqueBuilt = false;
+  // which builds were rejected (`warmFailed` in the read-out): "F", "T", "O", "R" (the rest), "cloth"
+  const warmFailed: string[] = [];
+  // THE SHADOW WARM-UP's start (`compute`): once, after the opening, `SHADOW_AFTER_S` into the story (the lean's still hold)
+  let shadowStarted = false;
+  const SHADOW_AFTER_S = 0.5;
+  // the opaque logo's late swap (`update`): the story's time it happened at, if the fade stood in (−1: it did not)
+  let standInUntil = -1;
   // the load's main-thread steps (ms; the logo's arrival, the warm-up's synchronous part) — a READ-OUT (`loadTimes`)
   const loadTimes: Record<string, number> = {};
   // ⛔ THE OPENING (`OPENING`): its own clock (s, from the first update) and state; the story's clock waits for its end
@@ -1347,27 +1372,35 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   // the primer's maps, handed to `primePrefilter` (empty if they never come: nothing then waits on them)
   let primerMapsIn: (maps: THREE.Texture[]) => void = () => {};
   const primerMaps = new Promise<THREE.Texture[]>((r) => (primerMapsIn = r));
-  Promise.all([loadStudioHdri(STUDIO_HDRI_SRC, HERO_LOGO_METAL.room), courtyardReady, cloth.envReady]).then(([studio, , clothEnv]) => {
-    if (disposed || !envs.courtyard) return primerMapsIn([]);
-    primerMapsIn([studio, envs.courtyard.reflect, judging, clothEnv]);
+  /** a primer: one zero-area triangle that writes nothing and samples `maps` through three's own `pmremTexture` */
+  function makePrimer(maps: THREE.Texture[], name: string) {
     const m = new MeshBasicNodeMaterial();
     // each with an explicit direction AND level: outside a lit material's environment context `pmremTexture` has neither
     // (three r185: `PMREMNode.setup` reads `uvNode.x` and passes the level on — without them the build throws after the
     // FIRST map is made, and the others never are)
     const dir = vec3(0, 0, 1);
     const level = float(0);
-    // ⛔ + the cloth's environment (`hero-cloth.ts`, 20 November 2026): the example's Royal Esplanade, prefiltered with the rest
-    m.colorNode = pmremTexture(studio, dir, level).add(pmremTexture(envs.courtyard.reflect, dir, level)).add(pmremTexture(judging, dir, level)).add(pmremTexture(clothEnv, dir, level));
+    m.colorNode = maps.slice(1).reduce((c, t) => c.add(pmremTexture(t, dir, level)), pmremTexture(maps[0], dir, level).add(0));
     m.colorWrite = false;
     m.depthWrite = false;
     m.depthTest = false;
-    m.name = "hero reflection-map primer";
+    m.name = name;
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(9), 3));
     g.setAttribute("normal", new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
-    primer = new THREE.Mesh(g, m);
-    primer.name = "hero reflection-map primer";
-    primer.frustumCulled = false;
+    const p = new THREE.Mesh(g, m);
+    p.name = name;
+    p.frustumCulled = false;
+    return p;
+  }
+  // ⛔ THE OPENING's MAPS ONLY (29 November 2026; Carl: *"Implement it."* … *"proceed"*; D-101): the studio, the courtyard and
+  // the judging studio — what the logo and the liquid sample. ⚰️ Was: the cloth's environment too (20 November), so the 3D's
+  // first frame and the logo's build waited for a map first used in phase 3 (MEASURED in Carl's Chrome, Incognito: the 3D's
+  // first frame ~3.0–3.3 s, the 3D subtext ~2.4 s behind the 2D). The cloth's is prefiltered later (`primeCloth`)
+  Promise.all([loadStudioHdri(STUDIO_HDRI_SRC, HERO_LOGO_METAL.room), courtyardReady]).then(([studio]) => {
+    if (disposed || !envs.courtyard) return primerMapsIn([]);
+    primerMapsIn([studio, envs.courtyard.reflect, judging]);
+    primer = makePrimer([studio, envs.courtyard.reflect, judging], "hero reflection-map primer");
     // (NOT in the scene yet: `primePrefilter` adds it once its pipelines are built — drawn before, three would build them
     // synchronously, or SKIP a pass still building and cache a wrong map)
   }).catch((e: unknown) => {
@@ -1405,20 +1438,52 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       prefiltered = true;
     }
   }
-  async function primeDry(renderer: WebGPURenderer) {
-    const maps = await primerMaps;
+  /**
+   * ⛔ THE CLOTH's MAP PREFILTERED LATER (29 November 2026; D-101): the same dry run and primer as the opening's maps, for
+   * the cloth's Royal Esplanade alone, started once the logo's fade is built (`warmScene`) — off the opening's critical
+   * path, tens of seconds before phase 3. The cloth's own build (the warm-up's last part) waits for it: gathered before its
+   * map is in three's cache, the cloth's material would make the map at the gather, synchronously.
+   */
+  let clothPrimer: THREE.Mesh | null = null;
+  let clothPrimerFrames = 0;
+  let clothPrefilteredIn: () => void = () => {};
+  const clothPrefiltered = new Promise<void>((r) => (clothPrefilteredIn = r));
+  async function primeCloth(renderer: WebGPURenderer) {
+    try {
+      const env = await cloth.envReady;
+      if (disposed) return;
+      await primeDry(renderer, [env]);
+      if (disposed) return;
+      const p = makePrimer([env], "hero cloth-map primer");
+      // its own program built off the frame too (the opening's primer is built with the first frame's objects)
+      await renderer.compileAsync(p, camera, scene);
+      if (disposed) return;
+      clothPrimer = p;
+      // drawn `PRIMER_FRAMES` frames (`update`), then gone: `clothPrefiltered` then
+      scene.add(clothPrimer);
+      performance.mark("hero:ClothPrimer");
+    } catch (e: unknown) {
+      console.warn("[hero] the cloth's map", e);
+      warmFailed.push("cloth");
+      clothPrefilteredIn();
+    }
+  }
+  async function primeDry(renderer: WebGPURenderer, only?: THREE.Texture[]) {
+    const maps = only ?? (await primerMaps);
     if (disposed || maps.length === 0) return;
     const t0 = performance.now();
+    // the cloth's own run (`primeCloth`) marks and records under its own names
+    const tag = only ? "Cloth" : "";
     // the maps UPLOADED first, ONE A FRAME (three's `initTexture`: the upload and its mipmaps), so they do not land in one
     // GPU job with the dry run's builds (28 November 2026, Carl: *"a slight stall after the W on the word "We""*: MEASURED
     // `live-work/scripts/hero-flow-holds-28-november.py`, the subtext's first line held ~250 ms inside the dry run)
-    performance.mark("hero:PrefilterUploads");
+    performance.mark(`hero:${tag}PrefilterUploads`);
     for (const map of maps) {
       if (disposed) return;
       renderer.initTexture(map);
       await new Promise<void>((r) => requestAnimationFrame(() => r()));
     }
-    performance.mark("hero:PrefilterPrime");
+    performance.mark(`hero:${tag}PrefilterPrime`);
     const gen = new PMREMGenerator(renderer);
     const r = renderer as unknown as Record<string, unknown>;
     const own = Object.prototype.hasOwnProperty.call(r, "render");
@@ -1440,9 +1505,9 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     await Promise.all(builds);
     for (const t of targets) t.dispose();
     gen.dispose();
-    loadTimes.prefilterPrime = builds.length;
-    loadTimes.prefilterPrimeMs = Math.round(performance.now() - t0);
-    performance.mark("hero:PrefilterPrimeDone");
+    loadTimes[`prefilterPrime${tag}`] = builds.length;
+    loadTimes[`prefilterPrime${tag}Ms`] = Math.round(performance.now() - t0);
+    performance.mark(`hero:${tag}PrefilterPrimeDone`);
   }
   // THE HARDENING's dial (`logoMaterial`): 1 = the solid logo (all before the re-forming), 0 = the blobs' liquid
   const hardness = uniform(1);
@@ -2528,59 +2593,113 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
    * straight to the menu or scrolling. This is a fundamental change i didnt ask for and goes against the first line in the
    * story."* The logo is hidden for the gather so `compileAsync` does not take its pipeline (a pipeline still compiling is
    * SKIPPED by r185's draw: the logo would vanish by another route). ⚠ So the LOGO's OWN first build (~4.3 s on a cold
-   * cache, measured) is NOT fixed here: it is Carl's open question (D-101, 16 November).
+   * cache, measured) is NOT fixed here: it is Carl's open question (D-101, 16 November). ⛔ OVERTAKEN 29 November 2026: the
+   * logo IS in the warm-up (since 16 November, session 2) and the parts are now asked for in NEED ORDER (below)
    */
   async function warmScene(renderer: WebGPURenderer) {
     const t0 = performance.now();
-    rain.warm(renderer);
-    loadTimes.warmRainStep = Math.round(performance.now() - t0);
-    // ⚰️ TRIED 28 November 2026 (Carl: *"yes proceed"*), MEASURED on a production build and WITHDRAWN: the warm-up in the
-    // story's order (A the logo's own programs and the web floor, the logo's fade waiting only for A; B the liquid; C the
-    // rest) — A ALONE took ~9–10 s of the ~10 s (the logo's material is the cost), so the logo came no sooner; and building
-    // one `compileAsync` per object side by side was no faster than one over the scene (the GPU's compiles are the time)
-    // ⛔ THE LOGO IS IN IT AGAIN (16 November 2026, Carl's OPENING, `OPENING`): it is not drawn until its fade, which waits
-    // for this — so its background build hides nothing
-    // ⛔ THE CODE DROPS' mesh too (`hero-code-drops.ts`; 20 November 2026): hidden outside its band, so shown here to be
-    // built now, not at the last band
-    // ⛔ + the cloth (`hero-cloth.ts`; 20 November 2026): hidden until its environment is in, so shown here to be built now
-    // ⛔ + the marble's floor (`hero-marble.ts`; 23 November 2026): hidden while off, so shown here to be built now
-    // ⛔ + the plinth (`hero-marble.ts`; 25 November 2026): hidden until phase 4, so shown here to be built now
-    const show: THREE.Object3D[] = [view, heatPlane, rain.group, rain.codeMesh, floorHeat.mesh, cloth.group, marble.floor, marble.plinth];
-    if (logo) show.push(logo);
-    const keep = show.map((o) => [o.visible, o.frustumCulled] as const);
-    for (const o of show) {
-      o.visible = true;
-      o.frustumCulled = false;
-    }
-    // compileAsync gathers what to build synchronously at the call; everything is put back straight after
-    const tc = performance.now();
-    // ⛔ BOTH of the logo's materials (`logoFadeParts`, 16 November 2026, session 2): the fade's (and its depth) for the
-    // opening, the opaque one for the story after it — two gathers, the logo's material swapped between them
+    // ⛔ IN NEED ORDER (29 November 2026; Carl: *"Implement it."* … *"proceed"*; D-101). MEASURED in Carl's Chrome,
+    // Incognito: the logo was let in only when the WHOLE story was built (`hero:WarmDone` 10.2–11.2 s, the 2D subtext done
+    // at ~7.3 s): *"the gap between the 3d subtext completion and the logo appearing is over 5s"*. ⚰️ Was (16–28 November):
+    // `rain.warm`, then two gathers of the whole scene (the logo's fade, then its opaque), the logo's fade waiting for both.
+    // NOW each part is asked for by WHEN THE STORY NEEDS IT, all at once (none awaited before the next is asked), each a
+    // targeted `compileAsync(object, camera, scene)` (gathered against the scene: its lights, as the bench's first frame):
+    //   F  the logo in its FADE material + its depth, and the floor web — the logo's entrance waits for F ALONE
+    //   T  the liquid and the heat plane — touchdown (NOT guarded: Carl, *"If theres inaction on the page whats to stop a
+    //      user leaving?"* — no action waits for the load; a part not built in time is skipped at its draw)
+    //   O  the logo in its OPAQUE material — the swap (the fade stands in until it is built: `update`)
+    //   R  the rain, the code drops, the marble's floor, the plinth; the cloth once its map is prefiltered (`primeCloth`)
+    // The rain's step program (`rain.warm`, synchronous) after F, T and O are asked for, so it is not in front of the gate.
+    // ⚠ `compileAsync` gathers only VISIBLE objects, synchronously at the call: each part is shown (and not culled) for its
+    // call and put back straight after. The logo is added hidden (`e561aed`, the race) and shown here for its gathers only.
+    // ⚠ The probe this follows (splitov, probes 2 and 3) made F's logo call and then two scene-wide gathers; four targeted
+    // parts and the web in F are NEW and measured on Carl's Chrome (his Console line), not by the probes.
     const parts = logoFadeParts;
+    const gather = (objs: (THREE.Object3D | null)[], call: () => Promise<void>[]) => {
+      const os = objs.filter((o): o is THREE.Object3D => o !== null);
+      const keep = os.map((o) => [o.visible, o.frustumCulled] as const);
+      for (const o of os) {
+        o.visible = true;
+        o.frustumCulled = false;
+      }
+      try {
+        return call();
+      } finally {
+        os.forEach((o, i) => {
+          o.visible = keep[i][0];
+          o.frustumCulled = keep[i][1];
+        });
+      }
+    };
+    const settle = (name: string, ps: Promise<void>[], done: () => void) =>
+      Promise.all(ps)
+        .catch((e: unknown) => {
+          console.warn(`[hero] warm-up ${name}`, e);
+          warmFailed.push(name);
+        })
+        .then(() => {
+          done();
+          performance.mark(`hero:Warm${name}Done`);
+        });
+    const tc = performance.now();
     const keepMat = logo?.material;
     const keepDepth = parts?.depth.visible ?? false;
-    const builds: Promise<void>[] = [];
-    if (logo && parts) {
-      logo.material = parts.fade;
-      parts.depth.visible = true;
-      builds.push(renderer.compileAsync(scene, camera));
-      logo.material = parts.opaque;
-      parts.depth.visible = false;
-    }
-    builds.push(renderer.compileAsync(scene, camera));
+    // F — the logo's fade and its depth (a child: gathered with it), and the floor web
+    const fadeCalls = gather([logo, floorHeat.mesh], () => {
+      const ps: Promise<void>[] = [];
+      if (logo && parts) {
+        logo.material = parts.fade;
+        parts.depth.visible = true;
+        // (each of F's two calls marked on its own: which one the entrance waits for)
+        ps.push(renderer.compileAsync(logo, camera, scene).then(() => void performance.mark("hero:WarmFLogoDone")));
+        logo.material = parts.opaque;
+        parts.depth.visible = false;
+      }
+      ps.push(renderer.compileAsync(floorHeat.mesh, camera, scene).then(() => void performance.mark("hero:WarmFWebDone")));
+      return ps;
+    });
+    // O — the opaque logo, asked for only ONCE F IS DONE: built side by side, the logo's two ~76 KB shaders slow each other
+    // (MEASURED, dev, headless: the fade done 8.4 s after the warm-up's start, the opaque 7.6 s; 28 November, production:
+    // the fade alone ~4.7 s, ~6.7 s beside the opaque). Safe since the fade STANDS IN until O is built (`update`): nothing
+    // waits for O. ⚰️ Probe 1's "one after the other" failed only on the swap, which the stand-in now covers
+    let oDone: Promise<void> = Promise.resolve();
+    const fDone = settle("F", fadeCalls, () => {
+      fadeBuilt = true;
+      if (disposed) return;
+      const om = logo?.material;
+      const od = parts?.depth.visible ?? false;
+      const oCalls =
+        logo && parts
+          ? gather([logo], () => {
+              logo!.material = parts.opaque;
+              parts.depth.visible = false;
+              return [renderer.compileAsync(logo!, camera, scene)];
+            })
+          : [];
+      if (logo && om) logo.material = om;
+      if (parts) parts.depth.visible = od;
+      oDone = settle("O", oCalls, () => (opaqueBuilt = true));
+      // the cloth's map, now the logo's entrance is built (its own dry run and primer; the cloth's build waits for it)
+      void primeCloth(renderer);
+    });
+    // T — touchdown
+    const tDone = settle("T", gather([view, heatPlane], () => [renderer.compileAsync(view, camera, scene), renderer.compileAsync(heatPlane, camera, scene)]), () => (touchBuilt = true));
     if (logo && keepMat) logo.material = keepMat;
     if (parts) parts.depth.visible = keepDepth;
-    const done = Promise.all(builds);
     loadTimes.warmGatherSync = Math.round(performance.now() - tc);
-    show.forEach((o, i) => {
-      o.visible = keep[i][0];
-      o.frustumCulled = keep[i][1];
-    });
-    await done;
+    // the rain's step program (synchronous), after F, T and O are asked for
+    const tr = performance.now();
+    rain.warm(renderer);
+    loadTimes.warmRainStep = Math.round(performance.now() - tr);
+    // R — the rest; the cloth once its map is in three's cache
+    const rest = [rain.group, rain.codeMesh, marble.floor, marble.plinth];
+    const rDone = settle("R", gather(rest, () => rest.map((o) => renderer.compileAsync(o, camera, scene))), () => {});
+    const clothDone = clothPrefiltered.then(() => settle("Cloth", disposed ? [] : gather([cloth.group], () => [renderer.compileAsync(cloth.group, camera, scene)]), () => {}));
+    await Promise.all([fDone, tDone, rDone, clothDone]);
+    await oDone;
     warmMs = Math.round(performance.now() - t0);
     performance.mark("hero:WarmDone");
-    // the spotlight's shadow pass after it, in the background (not awaited: the opening does not wait for it)
-    void warmShadow(renderer);
+    // (the spotlight's shadow pass is started from `compute`, once, after the opening: `SHADOW_AFTER_S`)
   }
 
   /**
@@ -2680,8 +2799,9 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   const easeSine = (u: number) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, u)));
   /** the opening's share of a beat (start, length in opening seconds), eased in and out (`/start`'s curve) */
   const beat = ([start, len]: readonly [number, number]) => easeSine((opening.t - start) / len);
-  /** the logo's programs are built (`warmScene`) */
-  const openingReady = () => warmed;
+  /** the logo's ENTRANCE is built: its fade, its depth, the floor web (`warmScene`'s F; 29 November 2026, D-101). ⚰️ Was
+   *  `warmed`, the whole story's build: the logo waited ~1.6–4 s past its due on a first visit (Carl's Chrome, Incognito) */
+  const openingReady = () => fadeBuilt;
   function resetOpening() {
     flowOpen.t0 = -1;
     flowOpen.growAt = -1;
@@ -2707,7 +2827,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     subClock2.value = opening.t - flowOpen.subAt[1];
   }
   /** ⛔ THE FLOWING OPENING's STEP (`FLOW_OPENING`): full light; the headline grown back; each subtext line's extrusion; the
-   *  logo once the subtext's last line is fully 3D; the story at the logo's fade's end */
+   *  logo once the 3D headline is fully grown (29 November 2026); the story at the logo's fade's end */
   function stepFlow() {
     const f = FLOW_OPENING;
     const t = opening.t;
@@ -2718,16 +2838,27 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     // 2: from halfway through the 2D's fade, or the scene's first frame if later
     if (flowOpen.growAt < 0) flowOpen.growAt = Math.max(FLOW_TIMES.growAt, flowOpen.t0);
     headDepth.value = easeSine((t - flowOpen.growAt) / f.growS);
-    // 3: each line's 3D letters, WITH its 2D reveal (`lagFrac` 0: revealed already extruded), never before 28% of the growth
-    const lag = f.lagFrac * f.subLineS;
-    const s1 = Math.max(FLOW_TIMES.sub[0], flowOpen.growAt + f.subFrac * f.growS) + lag;
-    flowOpen.subAt = [s1, Math.max(FLOW_TIMES.sub[1] + lag, s1 + f.subGapS)];
+    // 3: the 3D subtext — BOTH lines revealed together (each letter already extruded, fading in over `letterGrowS`), left to
+    // right at the 2D's letter speed, from when the 2D's SECOND
+    // line reaches its last few words (`sub3dAt`); never before 28% of the headline's growth.
+    // ⛔ 29 November 2026, Carl: *"the 3d starts after fewer 2d are on. if that happens later you would get the flow right"*
+    // … *"let the 3d start as the 2d is reaching the last few words on the second line."* … (after the subtext was slowed)
+    // *"the 3d subtext starts too early."* (D-101). The Builder's choices, takes: both lines at once (line by line from there
+    // would end ~4 s later), at the 2D's speed (Carl, 26 November: the extrusion at the reveal's speed), `sub3dAt` 0.6 of
+    // line 2's time (~"for sore eyes."). The logo no longer waits for it (the 3D headline's rule, above).
+    // ⚰️ Was: each line WITH its 2D reveal (`lagFrac` 0), so on a first visit it started with the 3D's first frame, behind
+    const s3 = Math.max(FLOW_TIMES.sub[1] + f.sub3dAt * f.subLineS, flowOpen.growAt + f.subFrac * f.growS);
+    flowOpen.subAt = [s3, s3];
     stepFlowSub();
-    // 4: the logo, once the TEXT AND SUBTEXT are in — the subtext's last letter fully in (in 3D) — and built.
-    // ⛔ 28 November 2026, Carl: *"on the logo fade in. it should be when the text and subtext have loaded. The aim is to
-    // keep the flow."* (the Builder's reading, a TAKE; D-101). ⚰️ Was: once the headline was fully 3D (`growAt + growS`)
-    const subIn = flowOpen.subAt[1] + f.subLineS + f.letterGrowS;
-    if (opening.fadeT < 0 && logo && openingReady() && t >= subIn) opening.fadeT = t;
+    // 4: the logo, once the 3D HEADLINE is in (fully grown) — the text it leans on — and built. The SUBTEXT runs on its own
+    // (`stepOpening` runs its letters on past the opening's end), to be paced around the logo's arrival.
+    // ⛔ 29 November 2026, Carl: *"change the rule. Can you tie it to just the 3d text so the subtext wotks independently.
+    // That means after how mant secs it appears the subrext can be slowed/sped to meet it. Things will still be moving on
+    // the page. Nothing is static."* (D-101). ⚰️ Was (28 November): once the subtext's last letter was fully in, in 3D
+    // (`flowOpen.subAt[1] + subLineS + letterGrowS`) — on a first visit the 3D subtext ran ~1.9–2.4 s behind the 2D, and the
+    // logo with it. ⚰️ Before that (26 November): this same rule, the headline fully 3D
+    const headIn = flowOpen.growAt + f.growS;
+    if (opening.fadeT < 0 && logo && openingReady() && t >= headIn) opening.fadeT = t;
     if (opening.fadeT >= 0 && t >= opening.fadeT + OPENING.logoFadeS) {
       opening.done = true;
       storyT = 0;
@@ -2791,6 +2922,15 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       (primer.material as THREE.Material).dispose();
       primer = null;
       performance.mark("hero:PrimerDone");
+    }
+    // THE CLOTH's PRIMER (`primeCloth`): the same, then the cloth's own build may be asked for
+    if (clothPrimer && clothPrimer.parent && ++clothPrimerFrames > PRIMER_FRAMES) {
+      scene.remove(clothPrimer);
+      clothPrimer.geometry.dispose();
+      (clothPrimer.material as THREE.Material).dispose();
+      clothPrimer = null;
+      performance.mark("hero:ClothPrimerDone");
+      clothPrefilteredIn();
     }
     // ⛔ THE ARRIVAL (`arrivalPlan`): the logo's pose on the story's clock, once; still after it settles
     const wasT = storyT;
@@ -2886,7 +3026,17 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       if (!opening.done && opening.fadeT < 0) logo.visible = false;
       // THE FADE AS ONE LAYER: while the opening runs, the fade's material after its depth; once done, the opaque logo
       if (logoFadeParts) {
-        const fading = !opening.done;
+        // ⛔ THE FADE STANDS IN (29 November 2026; D-101): after the opening, until the OPAQUE is built (`warmScene`'s O),
+        // the logo stays in its fade material at opacity 1 — the story never waits for the build (Carl: *"If theres
+        // inaction on the page whats to stop a user leaving?"*). ⚠ Unmeasured differences while it stands in: not in the
+        // transmission buffer, sorted with the transparents, blended edges (alpha-to-coverage off); its depth pass ignores
+        // the melt's dissolve. On a build in time (Carl's PC, measured before this) it never stands in
+        const fading = !opening.done || !opaqueBuilt;
+        if (opening.done && !opaqueBuilt) standInUntil = -2;
+        else if (standInUntil === -2) {
+          standInUntil = Math.round(storyT * 100) / 100;
+          performance.mark("hero:OpaqueSwap");
+        }
         logo.material = fading ? logoFadeParts.fade : logoFadeParts.opaque;
         logo.renderOrder = fading ? 2 : 0;
         logoFadeParts.depth.visible = fading;
@@ -3075,7 +3225,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     // itself — its disc (centre, radius) and its clock since the first drops landed — not the logo's temperature: the floor
     // is cooled by the water falling on it. (The note's [R9] had source 3 read `hero-heat.ts`; Carl's model is the rain.)
     const rainMap = rain.info?.map;
-    floorHeat.update(warmed, unitsPerCm ?? 1, delta, rainMap ? { x: rainMap.centre[0], z: rainMap.centre[1], radiusCm: rain.settings.radiusCm, sinceFirstLanding: rain.sinceFirstLanding } : null);
+    floorHeat.update(fadeBuilt || warmed, unitsPerCm ?? 1, delta, rainMap ? { x: rainMap.centre[0], z: rainMap.centre[1], radiusCm: rain.settings.radiusCm, sinceFirstLanding: rain.sinceFirstLanding } : null);
     // the field's time — the example's `time += delta * speed * 0.5`; the clock itself is the bench's
     view.visible = live;
     // ⛔ THE ORANGE LIGHT BELONGS TO THE BLOBS (11 November 2026, session 1; Carl's idea, D-101): *"At the start of the scene
@@ -3223,12 +3373,27 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       }
       // THE WARM-UP (`warmScene`): once the logo exists, in the background, while the story runs — and once the reflection
       // maps' prefilter pipelines are built (`prefiltered`, 28 November 2026: the logo, cloth and liquid sample those maps)
+      // ⛔ THE SHADOW WARM-UP (`warmShadow`), ONCE, after the opening, `SHADOW_AFTER_S` into the story — inside the lean's
+      // still hold, off the logo's fade and the swap (29 November 2026; D-101). ⚰️ Was: at the warm-up's end, at a moment
+      // nothing controlled (LOGO-FADE-FRAME, `open-defects.md`: one 49.8 ms frame within 3 of the fade's first draw, its
+      // cause unproven). ⚠ Only its FIRST gather (the logo's) is placed; the plinth's follows when that compile ends
+      if (warmed && opening.done && !shadowStarted && storyT >= SHADOW_AFTER_S) {
+        shadowStarted = true;
+        void warmShadow(renderer);
+      }
       if (logo && !warmed && !warming && prefiltered) {
         warming = true;
         at("Warm");
+        // ⚠ The Architect's flag (28 November), ACCEPTED AND MADE VISIBLE, not fixed: a failed build still opens its gate, so
+        // nothing waits forever (`warmFailed` names which). ⚠ UNVERIFIED: what three r185 then does with a rejected
+        // pipeline at its draw — a synchronous rebuild (a stall) or a skip (the object missing)
         warmScene(renderer)
-          .catch((e: unknown) => console.warn("[hero] warm-up", e))
+          .catch((e: unknown) => {
+            console.warn("[hero] warm-up", e);
+            warmFailed.push("warmScene");
+          })
           .finally(() => {
+            fadeBuilt = touchBuilt = opaqueBuilt = true;
             warmed = true;
           });
       }
@@ -3244,7 +3409,12 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       return warmMs;
     },
     get loadTimes() {
+      // the fade's stand-in after the opening (`update`): the story's time the opaque took over; −1 never stood in, −2 still
+      loadTimes.standInUntilS = standInUntil;
       return loadTimes;
+    },
+    get warmParts() {
+      return { fadeBuilt, touchBuilt, opaqueBuilt, warmed, shadowStarted, failed: [...warmFailed] };
     },
     wet: wetSettings,
     heat: logoHeat.settings,

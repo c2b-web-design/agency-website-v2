@@ -41,6 +41,8 @@ import { precompileCompute, type PrecompileResult } from "./hero-steam";
  *    page's black background is unchanged (the example's is the blurred HDR). The tone mapping is the material's own
  *    (`outputNode`; the renderer has none), the hero's own pattern (the cooled logo's ACES).
  *  - Its environment map PREFILTERED IN THE DARK with the scene's others (`hero-scene.ts`, the primer; `envReady`).
+ *    ⛔ AMENDED 29 November 2026 (D-101): no longer with the others — the opening's 3D waited for it. Prefiltered on its
+ *    own once the logo's fade is built (`hero-scene.ts`, `primeCloth`); the cloth's build waits for that.
  *
  * ⚰️ THE SPHERE — DELETED (Carl, 20 November 2026, from Home: *"The sphere has done its job. we have seen how it interacts
  * with the cloth. There is no need for it now. It can be deleted."*): the example's test object removed whole — the mesh,
