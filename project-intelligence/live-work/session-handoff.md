@@ -1,113 +1,118 @@
-# Session Handoff — 28 November 2026 (Saturday). THE OPENING's FREEZES FIXED; THE RACE FIXED; THE LOGO's FIRST-VISIT LAG MEASURED — A PROBE RUNNING
+# Session Handoff — 29 November 2026 (Sunday). THE LOGO's FIRST VISIT FIXED; THE SCENE RE-FILMED; THE CAMERA BENCH MATCHES THE HERO ON SCREEN, WITH THE TEXT AND FIVE LOGOS
 
-⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces every earlier handoff (the 26 November one is
-gone). Delete it at the end of the session that reads it, once its replacement is written. Written mid-session, while the
-second probe's rounds run (Carl: *"proceed. context is 47%"*).
+⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces the 28 November handoff. Delete it at the end of the
+session that reads it, once its replacement is written. Written at Carl's word (*"compaction is at 40%. Write a handoff"*).
 
-**The record:** D-101 in `decisions.md`, from *"THE FLOWING OPENING: CARL's VERDICT, AND THE LOGO AFTER THE TEXT"* (28 Nov)
-to the end. The Architect's thread is in `live-work/architect-*-28-november.md`, in this order: note → review →
-measurement (with addendum) → review → probe → review → answers → review.
+**The record:** D-101 in `decisions.md`, from *"THE SPLIT GATE PLANNED, GUARDED IN CODE"* (29 Nov) to the end.
 
-## ✔ The probe code is REMOVED
+## ⛔ NEXT (agreed with Carl)
 
-Both files are byte-identical to `e561aed` (SHA-1 checked, 28 November). The tool's new measures are kept (uncommitted:
-`live-work/scripts/hero-logo-build-28-november.mjs`). `.next` may still hold the probe's production build, so rebuild
-before serving production.
-
-## ⛔ NEXT (the Architect's probe-3 review, `live-work/architect-review-probe3-28-november.md`)
-
-The split gate is the route: on time in all 10 headed cold rounds. Reorder only failed (late in 2 of 5). Before or in
-the plan:
-
-1. **A ROTATED-order run, reorder against splitov** (Carl's word first: a temporary probe build).
-   - Probe 3 ran in a FIXED order, reorder first. splitov's warm-up was 1.6 s shorter, though the modes differed ONLY in
-     the gate.
-   - A driver shader cache reused by the second mode is not ruled out.
-   - **Make the tool record `hero:WarmShadowDone`** (for LOGO-FADE-FRAME's cause).
-2. **Write the split-gate plan** (structural, to plan review). It must cover:
-   - **The swap guard:** hold the fade material, and say what the story looks like while it is held.
-   - **A touchdown guard in code.**
-   - **The floor web's OWN guarantee:** its own targeted `compileAsync` in the gate.
-   - **LOGO-FADE-FRAME:** the cause, and whether the plan relies on timing or guards against it (the evidence so far is
-     consistent with `warmShadow` starting on the fade's frame).
-   - **The fade's call inside `warmScene`, after `prefiltered`.**
-3. **Carl rules on Option D** (what the opening waits for).
-4. **Carl judges by eye:** Incognito, headed, with no recording.
-
-**Re-creating the probes:** the edit scripts were `scratchpad/probe2_edit.py` and `probe3_edit.py` (session-only).
-Rebuild from the reports if they are lost:
-- splitov = a NOT-awaited `compileAsync(logo, camera, scene)` with the fade material and depth shown, at the top of
-  `warmScene`, with `openingReady` set from it.
-- Marks `hero:OpeningDone` (in `stepFlow`) and `hero:Touchdown` (in `update`).
-- The tool: `QUERY`, `HEADED=1`; the aggregator was `scratchpad/probe-aggregate.mjs`.
-
-**The probes are all REMOVED:** both files are byte-identical to `e561aed`. `open-defects.md` was edited and locked.
+1. **THE STORY OUTLINES, STEP 3 ON**, on the camera bench (`/proto/camera?idea=story`). Steps 1–2 DONE and approved (*"yes
+   thats it"*): the text WHITE; the logo leaning (story 1.0), at the jump's height (2.37), landed (4.7) and hovering hard in
+   the mould (23.4) RED; landed from the fall (25.7) PURPLE. Next, in the story's order, each checked and approved by Carl:
+   - the cloth, and the logo's outline as it meets it (the circle);
+   - the plinth risen and the logo on it (gold);
+   - the blobs' region, the amber disc, the rain, the steam, the floor webs (as Carl asks).
+   - ⛔ **RULE (Carl): once a phase is directed and approved, its colour is DELETED from the bench** (*"Keeping things clean
+     and legible"*).
+   - Note: `live-work/structural-note-story-outlines-29-november.md` (+ its amendment). Places come FROM THE RUNNING SCENE at
+     `events.md`'s times (a capture script, as `story-frame-capture-29-november.mjs`), never typed.
+   - The logo's outline: the hero's logo geometry as edges (to decide).
+2. **The storyboard**, written from the new film's `events.md`. Carl said *"not yet"* to writing it; the outlines come first.
+3. **Carl's direction workflow** (D-101, *"HOW THE CAMERA WILL BE DIRECTED"*):
+   - positions are found on the HERO (its Camera panel's Copy), then converted to the bench by `hero-frame.ts`;
+   - start, end and timing come from Carl; the Builder computes the move (an arc while zooming) as the Builder's take;
+   - Cam 1 = HOME; a Cam 2 somewhere.
+   - NOT BUILT: the arc-with-zoom MOVE shape (14 November note §4); the way back (a move played in the hero); the bench
+     timeline on the story's clock / SMPTE.
 
 ## WHERE THINGS STAND
 
-- **Committed and pushed:**
-  - `ae134a4`: the async builds before the first frame; the prefilter dry run; the subtext letters fading over 0.5 s (the
-    "stall after the W" was the reveal's own schedule); the subtext revealed already extruded (Carl chose to keep its
-    second sweep: *"C Leave it as it is. Its the effect we want."*); the logo after the subtext (Carl's rule).
-  - `e561aed`: **the race fixed.** The logo is added hidden, so the bench's first-frame build no longer takes it. It had
-    hit 2 of 4 headed loads; 0 of 6 after the fix. Also the Architect thread and the tool.
-- **Carl's eye test, his own Chrome, Incognito, PRODUCTION (:3100):** *"Om 3100 there is still a significaknt delay to
-  the logos apperance"*. Base does not stand; the route is being measured.
-- **The facts (production, AMD RDNA 2):**
-  - The logo's build is the GPU compiling TWO ~76 KB shaders, the opaque logo and its fade clone, at ~4.7 s each cold,
-    overlapping.
-  - A real return visit is cached, and the logo is on time.
-  - A first visit is ~0.4–2 s late.
-  - **Never time from a filmed run:** the screencast alone took the cold logo from 8.8 s to 14.1 s.
-  - Headed, the 3D's first frame is ~3.7–4.3 s, against ~1.9 s headless. Unexplained.
-- **Probe 1 (headless, five interleaved rounds), cold:**
-  - **split, one after the other:** on time, but the rest was pushed past the swap (−2.2 s) and touchdown.
-  - **side by side:** the warm-up 0.8 s sooner, but ~0.1 s later at the logo, even on return visits. Unexplained.
-- **Probe 2 (headed: base / splitov / side), DONE (see NEXT above). From the smoke run:**
-  - The results go to `scratchpad/rounds2`. Aggregate with
-    `node scratchpad/probe-aggregate.mjs scratchpad/rounds2 base,splitov,side`. The scratchpad is session-only; if it is
-    lost, re-run.
-  - Smoke run, cold: splitov's fade compiled SLOWER alongside the rest (6.7 s against ~4.7 s); the logo was 0.66 s late.
-    The fade's first-draw frame and the swap frame were both normal (16.6 ms), with nothing built on either.
-- **Next, by the Architect's order:** report probe 2 to Carl and the Architect, then choose side by side or the
-  overlapping split. If neither puts a first visit on time, the Architect's reserve is **A′, a light fade material** (red
-  metal only), which attacks the compile itself. It is structural: a plan for review first.
+- **Pushed `3874304`: the logo's first visit.**
+  - The opening's prefilter on its three maps; the cloth's map later (`primeCloth`).
+  - The warm-up in NEED ORDER: the gate F = the logo's fade + the floor web; the opaque asked once F is done; the fade STANDS
+    IN until the opaque is built (nothing holds); the shadow warm-up from `compute()` 0.5 s into the story.
+  - **The logo's rule changed to the 3D HEADLINE** (Carl: *"tie it to just the 3d text"*).
+  - The subtext slowed ×1.18 (`subLineS` 3.3, `subGapS` 2.95); the 3D subtext revealed from the 2D's last few words
+    (`sub3dAt` 0.6).
+  - Carl: *"thats better"* (BETTER, not approved). Measured in his Chrome (Incognito, dev): the logo let in at 8.3 s (was
+    10.2–11.2).
+  - The stand-in's lustre: *"not a problem"*, Phase 5's.
+- **Carl's rulings:**
+  - **No inaction on the page:** no action may wait for the load (the hold, guard 4, declined).
+  - **A 5 s gold showcase after the plinth → a 60 s target**, *"leave it for now but note it"*.
+  - The 3D's opening, as filmed: the scene is ~55 s to the plinth on a first visit (STORY 45.4 s).
+- **THE FILM:** `Videos\C2B Films\03 The hero\2026-11-29_whole-scene_home\`.
+  - `film.mp4` is 52 s, frame-stepped, at HOME, the BUILT path (the logo at 2.8 s, a return visit's timing).
+  - `events.md` has 123 events printed from the scene's clock: the plinth risen at STORY 45.4 / FILM 49.4.
+  - The old 86 s film is DELETED (Carl's word).
+- **THE CAMERA BENCH (uncommitted):**
+  - `hero-frame.ts` is GENERATED from the running hero (`story-frame-capture-29-november.mjs`).
+  - **Bench cm = (hero − (0, FLOOR_Y, 0)) / 4.41087572266**: the hero's world in cm, its floor at 0, no rotation.
+  - HOME on the bench is (0, 88.03, 581.79) cm, pitch +1.10°, fov 45.
+  - `story-idea.tsx` (`?idea=story`): the text's edges white; HOME a yellow cross and line of sight; `fullView`.
+  - `camera-bench.tsx`: an idea's Home carries yaw / pitch; `fullView` puts the picture on the whole window; the transport
+    TOP LEFT; **U** hides the controls.
+  - **Measured in SCREEN pixels** (`story-home-check-29-november.mjs`, `SCREEN=1`): every text edge within 0–1 px of the hero
+    (the "t" +6: the hero's logo covers it). Carl has looked: the text matches; the five logos *"yes thats it"*.
+
+## COMMITTED AND PUSHED (the session's last commit, after `3874304`)
+
+- Code:
+  - `components/hero/hero-scene.ts` (read-outs `sketchToWorld`, `floorY`);
+  - `components/hero/hero-frame.ts` (new, GENERATED: the frame, HOME and `HERO_LOGO_POSES`);
+  - `components/showcase/story-idea.tsx` (new);
+  - `components/showcase/bench-ideas.ts`, `components/showcase/camera-bench.tsx`.
+- `decisions.md` since `3874304`.
+- `live-work/` (force-added):
+  - `camera-bench-and-storyboard-29-november.md`, `structural-note-story-outlines-29-november.md`;
+  - scripts `film03-scene-log-29-november.mjs`, `film03-scene-events-29-november.py`, `hero-scene-length-29-november.mjs`,
+    `story-frame-capture-29-november.mjs` (re-run it to regenerate `hero-frame.ts`), `story-home-check-29-november.mjs`;
+  - this handoff.
+
+## SCOPE (`chunk-scope.json`)
+
+- **Opened today:** `story-idea.tsx`, `hero-frame.ts` (*"proceed"*) and `camera-bench.tsx` (*"proceed"*). Lock and test when
+  Carl says.
+- Ask before the first code edit of the next session (the standing rule).
+- **The Architect:** Carl overrode its review for the logo work and for the outlines (*"we dont need the architect- all the
+  numbers are there"*).
 
 ## OPEN, CARL's
 
-- **His `chrome://gpu` line:** he answered "Yes to both" but has not given the GPU yet.
-- **Where the lesson "never time from a filmed run" is recorded.** The Architect suggests the tools' headers and the
-  measurement protocol. It is in memory already.
-- **The Architect's existing fault (flag only):** `warmScene(...).finally(() => { warmed = true; })` opens the gate even
-  when the warm-up fails.
-- **Carried from 26 November:**
-  - the storyboard's phase 3 and 4 times are stale (re-print them from the scene's clock);
-  - the site's 2D/3D layout (a structural note for the Architect, not yet written);
+- **First visit vs return visit:** with everything built, the logo comes when the headline is grown (~3.7 s), mid-subtext;
+  the subtext was paced for the first visit (~8.3 s). Carl: *"as long as i have numbers when things happen thats what
+  counts"*. Not ruled.
+- **LOGO-FADE-FRAME** (`open-defects.md`, locked): the shadow warm-up moved off the fade; the entry may now be stale. Re-check
+  in Carl's Chrome; Carl admits or removes entries.
+- Carried:
+  - his `chrome://gpu` line;
+  - where "never time from a filmed run" is recorded;
+  - the 2D/3D site layout note;
   - film 3's edit;
   - target 1 December.
 
 ## CORRECTIONS AND LESSONS (this session)
 
-- **Carl records nothing manually: all recordings are the Builder's.** No capture may run while Carl judges a load or
-  while a load is being timed (saved to memory).
-- **Measure on the instrument's real conditions:**
-  - the films' screencast inflated every timing;
-  - a non-persistent browser context keeps no shader cache;
-  - the GPU-work script lists frames only once the scene's clock runs;
-  - interleave modes in rounds, because this PC drifts within the hour.
-- **A hold in a film is a freeze only if the reveal itself has no still gaps.** Check with
-  `hero-flow-letter-gaps-28-november.mjs`.
-- **The heredoc STILL collapses backslashes:** write edit scripts with the Write tool. `git stash` / `checkout` rewrite
-  files as CRLF here: put them back to LF.
-- **Incognito is the nearest thing to a first-time visitor** in Carl's Chrome. Ctrl+Shift+R in a normal window keeps the
-  compiled shaders.
+- ⛔ **`hero.reform`'s times (`hardS`, `landS`, `endS`) run on the EMISSION's clock** (story − `arrival.durationS` 4.7). Read as
+  story time, the first "hovering" and "landed" outlines were the logo still liquid in the mould (Carl: *"no, its still
+  hovering"*). Check every read-out's clock before using its times.
+
+- **Carl's own Chrome is the instrument.** The Playwright tool's "LATE" measured against a due that slid with the 3D: it
+  read 0.5–1 s where Carl saw 5 s. The Console line, after the logo is in:
+  `[...performance.getEntriesByType("paint"),...performance.getEntriesByType("mark").filter(m=>m.name.startsWith("hero:"))].map(m=>m.name+" "+(m.startTime/1000).toFixed(2)).join("\n")`
+- **An Incognito RELOAD is not a first visit:** the HTTP cache stays until every Incognito window is closed. The shaders are
+  not kept.
+- **Compare the SCREEN, not each picture by its own height:** the normalised check hid a 16 px canvas difference.
+- **Measured faults fixed:**
+  - a fixed box still takes its column's `space-y` margin;
+  - outlines with no depth write are painted over by later draws (draw them last);
+  - a pyramid in the frame's shape, seen from its own eye, draws the frame box.
+- **Copying from chat:** a URL followed by a full stop gets copied with the stop (Carl got a 404).
+- Python edit scripts: write a backslash before a backtick as `\\` in the Python source.
 
 ## STATE
 
-- The dev server on :3000 is up (Carl: *"keep 3000 up"*).
-- The probe build is served on :3100 while probe 2 runs; stop it after.
+- **The dev server on :3000 is STOPPED** (Carl: *"kill the server"*, end of session). Start it for the next session's work.
+- Nothing on :3100.
 - No recording of the Builder's is running.
-- Uncommitted:
-  - D-101's entries since `e561aed`;
-  - the tool's changes;
-  - this handoff (force-add it).

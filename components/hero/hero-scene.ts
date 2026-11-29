@@ -1064,6 +1064,10 @@ export type HeroScene = {
   text: THREE.Group | null;
   /** scene units per cm — from the baked text (`buildText`); null until it is built */
   unitsPerCm: number | null;
+  /** ⛔ the text's frame: the camera bench's cm → this scene's world (`buildText`'s similarity, column-major), null until built */
+  readonly sketchToWorld: number[] | null;
+  /** the floor's world y (`FLOOR_Y`), read out for the camera bench's frame (`hero-frame.ts`) */
+  readonly floorY: number;
   /** the logo leaning on the 3D t (`leanInSketch`), once built — not awaited by `ready` (the worker's ~1 s) */
   logo: THREE.Mesh | null;
   /** the lean's checks: the contact in the scene, the recorded and measured contacts (sketch cm), the lowest point, the width;
@@ -1240,6 +1244,9 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   // ⛔ THE TEXT IN THE WORLD (above)
   let text: THREE.Group | null = null;
   let unitsPerCm: number | null = null;
+  // ⛔ THE TEXT's FRAME (`buildText`'s similarity, `SketchFrame.toWorld`): the camera bench's cm → this scene's world, read
+  // out for the bench's outlines (`hero-frame.ts`, printed from here; 29 November 2026, D-101)
+  let sketchToWorld: number[] | null = null;
   let disposed = false;
   let textDispose: (() => void) | null = null;
   const logoGeo = logoGeometry(HERO_LOGO_PLACE.heightCm);
@@ -1682,6 +1689,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     at("Text");
     text = t.group;
     unitsPerCm = t.unitsPerCm;
+    sketchToWorld = t.sketch.toWorld.elements.slice();
     textDispose = t.dispose;
     // ⛔ THE OPENING's TEXT (`OPENING`, beats 2–3): the glow rises with the lights (`lit`, a uniform: no rebuild); the
     // SUBTEXT (the layout's second geometry) gets its own copy of the material with a REVEAL EDGE per line (`maskNode`)
@@ -3309,6 +3317,10 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     get unitsPerCm() {
       return unitsPerCm;
     },
+    get sketchToWorld() {
+      return sketchToWorld;
+    },
+    floorY: FLOOR_Y,
     get logo() {
       return logo;
     },

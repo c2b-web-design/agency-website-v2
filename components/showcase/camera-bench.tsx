@@ -820,7 +820,8 @@ class BenchStore {
       // the chain's units — so it lands square on even when the two values of `d` differ (the plan's T2)
       if (this.jumpTo === "front") {
         const b = this.ideaHome;
-        Object.assign(r, b ? rigAt(b.x, b.y, b.z, 0, 0, b.fov) : rigAt(home.x, home.y, home.z, 0, 0, FRONT_FOV));
+        // (an idea's Home may carry a turn and tilt: the hero's HOME looks up 1.10° — 29 November 2026)
+        Object.assign(r, b ? rigAt(b.x, b.y, b.z, b.yaw ?? 0, b.pitch ?? 0, b.fov) : rigAt(home.x, home.y, home.z, 0, 0, FRONT_FOV));
         this.roll = 0;
       }
       else setRig(this.jumpTo);
@@ -1771,6 +1772,9 @@ function CameraBenchInner() {
   );
   // snapping: ON by default, N toggles it — also mid-drag (Carl: "snapping always on and the N to turn it off/on")
   const [snap, setSnap] = useState(true);
+  // ⛔ U: the bench's controls hidden / shown in the WHOLE WINDOW (`BenchIdea.fullView`), for a clean picture to set beside the
+  // hero's (29 November 2026)
+  const [uiHidden, setUiHidden] = useState(false);
   const snapRef = useRef(true);
 
   // ⛔ KEYBOARD — the fallback (and what tests drive). Ignored while typing in a field. ⛔ [A4] Space / Enter on a FOCUSED
@@ -1807,6 +1811,8 @@ function CameraBenchInner() {
       else if (e.code === "KeyC") store.cycleArm();
       // ⛔ T: third person on / off — the keyboard twin of the right-stick click (ignored mid-drag: the `editRef` return above)
       else if (e.code === "KeyT") store.toggleView();
+      // ⛔ U: the controls hidden / shown (applied in the whole window only: `full`)
+      else if (e.code === "KeyU") setUiHidden((h) => !h);
     };
     const up = (e: KeyboardEvent) => store.keyUp(e.code);
     const blur = () => store.keysClear();
@@ -1865,9 +1871,28 @@ function CameraBenchInner() {
     hasSelection: false,
   };
 
+  // ⛔ THE WHOLE WINDOW when the idea asks (`BenchIdea.fullView`; 29 November 2026, Carl: *"both perspectives must match
+  // perfectly"*): the picture `fixed` over the window, as the hero bench's canvas — the same layout size, so the same camera
+  // draws the same picture; the timeline floats over its foot. Every other idea, and the empty workshop: the bench's box
+  const full = brought?.idea.fullView === true;
+  // the floating timeline's height (measured): in the whole window the overlay (the transport, the drawer) ends above it
+  const timelineBox = useRef<HTMLDivElement>(null);
+  const [timelineH, setTimelineH] = useState(0);
+  useEffect(() => {
+    const el = timelineBox.current;
+    if (!full || !el) return;
+    const ro = new ResizeObserver(() => setTimelineH(el.getBoundingClientRect().height));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [full]);
   return (
-    <div className="space-y-3" data-camera-bench={why ? "failed" : drawn ? "drawn" : "pending"} data-medium={mediumName} data-medium-backend={backend}>
-      <div className="relative w-full overflow-hidden rounded-md border border-white/10 bg-[#0a0a0a]" style={{ height: "min(calc(68 * var(--vh)), 56.25vw)" }}>
+    <div className="space-y-3" data-camera-bench={why ? "failed" : drawn ? "drawn" : "pending"} data-medium={mediumName} data-medium-backend={backend} data-full-view={full ? "" : undefined}>
+      <div
+        // (`m-0`: the column's `space-y-3` gives this box a 12 px bottom margin, which a fixed box with `inset-0` still subtracts —
+        // MEASURED: the canvas 16 px shorter than the hero's, the picture 1.7% small and its centre 8 px high)
+        className={full ? "fixed inset-0 z-0 m-0 overflow-hidden bg-[#0a0a0a]" : "relative w-full overflow-hidden rounded-md border border-white/10 bg-[#0a0a0a]"}
+        style={full ? undefined : { height: "min(calc(68 * var(--vh)), 56.25vw)" }}
+      >
         {/* ⛔ THE DRAG SURFACE — the picture only. Every overlay is its SIBLING ([A3]), never inside it: this element takes
             pointer capture on every pointerdown, so a button inside it would start a camera drag. */}
         <div
@@ -1931,7 +1956,7 @@ function CameraBenchInner() {
         </div>
 
         {/* ⛔ THE OVERLAY LAYER — pointer-events: none ([A3]); only its controls take clicks, so a drag on bare picture looks */}
-        <div className="pointer-events-none absolute inset-0" data-overlay>
+        <div className={`pointer-events-none absolute inset-0${full && uiHidden ? " hidden" : ""}`} data-overlay style={full ? { bottom: timelineH + 12 } : undefined}>
           {/* the IDEA's guide over the picture (the hero: the home page's frame, D-101) */}
           {brought?.idea.Guide && <brought.idea.Guide />}
           {/* ⛔ THIRD PERSON: the PiP's frame and label — over the rectangle the render callback scissors (`PIP`, one source) —
@@ -2034,7 +2059,7 @@ function CameraBenchInner() {
                   <h2 className="mb-2 mt-4 text-sm font-semibold text-white">Keyboard</h2>
                   <p>
                     W S forward / back · A D slide · E Q rise / sink · arrows turn / tilt · drag to look · [ ] lens · Shift fast · Alt slow · Space record · P play ·
-                    Home start · End end · H default (third person: the whole scene) · , . step · C arm the next track · T third person · Delete delete
+                    Home start · End end · H default (third person: the whole scene) · , . step · C arm the next track · T third person · U hide the controls (whole-window ideas) · Delete delete
                   </p>
                 </>
               ) : (
@@ -2061,7 +2086,8 @@ function CameraBenchInner() {
             </div>
           )}
 
-          <div className="absolute bottom-3 left-3 right-3 flex">
+          {/* in the whole window the transport sits TOP LEFT, over the sky: at the foot it covered the subtext */}
+          <div className={full ? "absolute left-3 right-3 top-3 flex" : "absolute bottom-3 left-3 right-3 flex"}>
             <BenchTransport
               v={transportView}
               saveError={saveError}
@@ -2080,6 +2106,7 @@ function CameraBenchInner() {
         </div>
       </div>
 
+      <div ref={timelineBox} className={full ? `fixed inset-x-3 bottom-3 z-10${uiHidden ? " hidden" : ""}` : undefined}>
       <BenchTimeline
         chain={chain}
         joins={joins}
@@ -2105,6 +2132,7 @@ function CameraBenchInner() {
         onShapeEdit={(id, s) => store.editShape(id, s)}
         onShapeStart={(id) => store.recaptureShapeStart(id)}
       />
+      </div>
     </div>
   );
 }
