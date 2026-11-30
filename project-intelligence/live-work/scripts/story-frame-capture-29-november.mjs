@@ -44,14 +44,31 @@ const caught = await page.evaluate(() => {
   return { done: hero.openingInfo.done, t: hero.arrival?.t ?? 0 };
 });
 if (caught.done && caught.t > 1) throw new Error(`caught too late: the story already at ${caught.t} s`);
-const frames = await page.evaluate(async () => {
+// ⛔ STEP 3 (30 November 2026; Carl: *"The cloth doesnt rise anymore, thats the old Phase 3. It fade into position now."* …
+// *"colour it blue"*): THE CLOTH HUNG — phase 3 is the CIRCLE (R-118, R-119; the passes and the rise DELETED 26 November). The
+// stepping runs on to the frame the circle is PLANNED (`circleInfo.at` set; the logo not yet moved): the cloth faded in, hung
+// over the logo. Its points read back from the GPU (`hero.cloth.points`, the example's units; the cloth group's world matrix),
+// sampled every `CLOTH_EVERY`th column and row (+ the last): a lattice ~10 cm apart, not the 2 cm fabric.
+// ⚠ The wind is RANDOM: each run hangs it a little differently. NOT WATCHED: the cloth after this frame (the drape).
+// ⛔ STEP 4 (30 November 2026; Carl: *"in yellow, put in the plinth that has risen and the logo sitting on it."*): stepping on
+// to the FIRST frame the plinth is fully risen (`marble.info.plinthCm`: risen = height; the film's log: STORY 45.4 s): the
+// plinth's world box (its vertices × its world matrix; its sunk part cut at the floor) and the logo's world matrix there.
+// NOT WATCHED: the plinth's rounded edges (`plinthRadiusCm`, recorded beside the box, not drawn as curves).
+const CLOTH_EVERY = 5;
+const run = await page.evaluate(async (CLOTH_EVERY) => {
   const { hero, renderer, scene, camera } = window.__heroBench;
+  const clothGroup = scene.getObjectByName("hero cloth (the example)");
+  if (!clothGroup) throw new Error("the cloth's group not found");
+  let hung = null;
+  let risen = null;
+  const plinth = scene.getObjectByName("hero marble plinth");
+  if (!plinth) throw new Error("the plinth not found");
   hero.openingAgain();
   const logo = hero.logo;
   logo.geometry.computeBoundingBox();
   const c = logo.geometry.boundingBox.getCenter(logo.position.clone().set(0, 0, 0));
   const out = [];
-  for (let f = 0; f < 40 * 30; f++) {
+  for (let f = 0; f < 75 * 30; f++) {
     hero.update(1 / 30);
     hero.compute(renderer);
     renderer.render(scene, camera);
@@ -63,10 +80,41 @@ const frames = await page.evaluate(async () => {
     const w = c.clone().applyMatrix4(logo.matrixWorld);
     const rf = hero.reform;
     out.push({ t: a ? a.t : -1, e: Array.from(logo.matrixWorld.elements), cy: w.y, arrival: a ? { holdS: a.holdS, touchdownS: a.touchdownS, durationS: a.durationS } : null, reform: rf ? { hardS: rf.hardS, landS: rf.landS, endS: rf.endS } : null });
-    if (a && a.t > 26.5) break;
+    const ci = hero.circleInfo;
+    if (!hung && Number.isFinite(ci.at)) {
+      if (ci.thetaDeg !== 0) throw new Error(`the circle already moving (${ci.thetaDeg}°) when first planned`);
+      const posA = hero.cloth.points;
+      const [nx, ny] = hero.cloth.info.grid;
+      const buf = new Float32Array(await renderer.getArrayBufferAsync(posA));
+      const st = buf.length / posA.count;
+      if (posA.count !== nx * ny) throw new Error(`points ${posA.count} != grid ${nx} x ${ny}`);
+      clothGroup.updateMatrixWorld(true);
+      const e = clothGroup.matrixWorld.elements;
+      const pick = (n) => { const r = []; for (let i = 0; i < n; i += CLOTH_EVERY) r.push(i); if (r[r.length - 1] !== n - 1) r.push(n - 1); return r; };
+      const xs = pick(nx), ys = pick(ny);
+      const pts = [];
+      for (const x of xs) for (const y of ys) {
+        const i = (x * ny + y) * st, px = buf[i], py = buf[i + 1], pz = buf[i + 2];
+        pts.push(e[0] * px + e[4] * py + e[8] * pz + e[12], e[1] * px + e[5] * py + e[9] * pz + e[13], e[2] * px + e[6] * py + e[10] * pz + e[14]);
+      }
+      hung = { t: a.t, opacity: ci.opacity, cols: xs.length, rows: ys.length, grid: [nx, ny], pts };
+    }
+    const pc = hero.marble?.info?.plinthCm;
+    if (!risen && pc && pc.height > 0 && pc.risen >= pc.height) {
+      plinth.updateMatrixWorld(true);
+      const box = new logo.geometry.boundingBox.constructor().setFromObject(plinth, true);
+      risen = { t: a.t, min: box.min.toArray(), max: box.max.toArray(), cm: { ...pc }, radiusCm: hero.marble.settings.plinthRadiusCm, logo: Array.from(logo.matrixWorld.elements) };
+    }
+    if (hung && risen) break;
   }
-  return out;
-});
+  return { out, hung, risen };
+}, CLOTH_EVERY);
+const frames = run.out;
+const hung = run.hung;
+const risen = run.risen;
+if (!risen) throw new Error("the plinth never fully rose in the stepped run");
+if (!hung) throw new Error("the circle was never planned: no hung cloth read");
+if (hung.opacity < 1) throw new Error(`the cloth not fully faded in when read (${hung.opacity})`);
 await ctx.close();
 rmSync(dir, { recursive: true, force: true });
 const plan = frames.find((f) => f.arrival)?.arrival;
@@ -85,6 +133,13 @@ if (poses.hover.t >= E + rplan.landS) throw new Error("the hovering frame is not
 console.log("poses (story s):", Object.fromEntries(Object.entries(poses).map(([k, v]) => [k, v.t])), "plan", plan, rplan);
 if (!r.home.target) throw new Error("no controls target: HOME's aim cannot be read");
 const n = (v) => Number(v.toPrecision(12));
+// the hung cloth into the bench's cm (as `HERO_TO_BENCH`: lift by the floor, then to cm), to 0.01 cm
+const benchPts = hung.pts.map((v, i) => Math.round(((i % 3 === 1 ? v - r.floorY : v) / r.s) * 100) / 100);
+const toBench = (v) => [v[0] / r.s, (v[1] - r.floorY) / r.s, v[2] / r.s].map((x) => Math.round(x * 100) / 100);
+const pMin = toBench(risen.min), pMax = toBench(risen.max);
+pMin[1] = Math.max(0, pMin[1]); // its sunk part cut at the floor
+console.log(`the plinth risen at story ${risen.t.toFixed(2)} s: ${JSON.stringify(risen.cm)}; bench box ${pMin} .. ${pMax}`);
+console.log(`the cloth hung at story ${hung.t.toFixed(2)} s, opacity ${hung.opacity}, ${hung.cols} x ${hung.rows} of ${hung.grid.join(" x ")}`);
 const src = `/**
  * ⛔ GENERATED — DO NOT EDIT BY HAND. Printed from the running hero (\`/proto/hero\`, a fresh profile, so its camera at HOME)
  * by \`project-intelligence/live-work/scripts/story-frame-capture-29-november.mjs\` on ${new Date().toISOString().slice(0, 10)}.
@@ -115,6 +170,30 @@ export const HERO_HOME_WORLD = { position: [${r.home.position.map(n).join(", ")}
  *  \`HERO_LOGO_PLACE.heightCm\`), and the story time it was read at (s, zero at the lean) */
 export const HERO_LOGO_POSES = {
 ${Object.entries(poses).map(([k, v]) => `  ${k}: { storyS: ${n(v.t)}, matrix: [${v.e.map(n).join(", ")}] },`).join(String.fromCharCode(10))}
+} as const;
+
+/** ⛔ THE CLOTH HUNG (step 3, 30 November 2026; Carl: *"The cloth doesnt rise anymore, thats the old Phase 3. It fade into
+ *  position now."*): phase 3 is the CIRCLE (R-118, R-119). The cloth as it hangs over the logo, faded in, at the frame the
+ *  circle is planned (the logo not yet moved): its points read back from the GPU, every ${CLOTH_EVERY}th column and row of its
+ *  ${hung.grid[0]} × ${hung.grid[1]} grid (+ the last) — \`cols\` columns of \`rows\` points, top to bottom — IN THE BENCH's CM
+ *  (already converted). ⚠ The wind is random: one run's hang. */
+export const HERO_CLOTH_HUNG = {
+  storyS: ${n(hung.t)},
+  cols: ${hung.cols},
+  rows: ${hung.rows},
+  points: [${benchPts.join(", ")}],
+} as const;
+
+/** ⛔ THE PLINTH RISEN AND THE LOGO ON IT (step 4, 30 November 2026; Carl: *"in yellow, put in the plinth that has risen and
+ *  the logo sitting on it."*): at the FIRST frame the plinth is fully risen (the marble's read-out: risen = height). The
+ *  plinth's box IN THE BENCH's CM (its world box, its sunk part cut at the floor; its edges rounded \`radiusCm\` in the hero,
+ *  not drawn); the logo's WORLD matrix, as \`HERO_LOGO_POSES\` */
+export const HERO_PLINTH_RISEN = {
+  storyS: ${n(risen.t)},
+  min: [${pMin.join(", ")}],
+  max: [${pMax.join(", ")}],
+  radiusCm: ${n(risen.radiusCm)},
+  logo: [${risen.logo.map(n).join(", ")}],
 } as const;
 
 /** the hero's world → the camera bench's cm: lift by the floor, then to cm */

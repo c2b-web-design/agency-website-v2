@@ -5,7 +5,7 @@ import * as THREE from "three";
 import type { BenchIdea, IdeaSceneProps } from "./bench-ideas";
 import { useHeroTextBuild } from "./hero-text";
 import { useDisposeOnUnmount } from "@/lib/use-dispose-on-unmount";
-import { HERO_HOME_BENCH, HERO_LOGO_POSES, HERO_TO_BENCH, SKETCH_TO_BENCH } from "@/components/hero/hero-frame";
+import { HERO_CLOTH_HUNG, HERO_HOME_BENCH, HERO_LOGO_POSES, HERO_PLINTH_RISEN, HERO_TO_BENCH, SKETCH_TO_BENCH } from "@/components/hero/hero-frame";
 import { buildLogoMarkGeometry, LOGO_MARK_DEFAULTS } from "@/components/about/logo-mark-geometry";
 import type { DeskMarkResult } from "@/components/about/desk-mark.worker";
 import { HERO_LOGO_PLACE } from "./hero-logo";
@@ -30,6 +30,14 @@ import { HERO_LOGO_PLACE } from "./hero-logo";
  * - STEP 2: the LOGO at four poses, RED (Carl's colour): leaning (story 1.0 s), the jump's height (2.37), landed (4.7),
  *   hovering re-formed in the mould (18.7) — every pose read from the running hero (`HERO_LOGO_POSES`); + the re-formed logo
  *   LANDED from its fall, settled, in PURPLE (Carl: *"now the logo landed in purple"*: red, then blue in the rain, one place).
+ * - STEP 3 (30 November 2026): THE CLOTH, BLUE (Carl: *"colour it blue"*), as it HANGS over the logo once faded in, at the
+ *   frame the circle is planned (story 34.73 s) — read from the running hero (`HERO_CLOTH_HUNG`). ⛔ Phase 3 is the CIRCLE
+ *   (R-118, R-119; Carl: *"The cloth doesnt rise anymore, thats the old Phase 3. It fade into position now."*): the cloth
+ *   FADES IN where it hangs; ⚰️ the four passes and the rise from the floor were deleted on 26 November. No outline for the
+ *   logo as it meets the cloth (Carl: *"Theres no need ... i know the animation well and the square frame helps."*).
+ * - STEP 4 (30 November 2026): THE PLINTH RISEN AND THE LOGO ON IT, YELLOW (Carl: *"in yellow, put in the plinth that has
+ *   risen and the logo sitting on it."*) — at the first frame the plinth is fully risen (story 45.4 s), read from the
+ *   running hero (`HERO_PLINTH_RISEN`). The plinth drawn as a plain box: its 4 cm rounded edges are not drawn.
  * ⛔ FURNITURE: it leaves with the C2B site; the bench never imports it (`bench-ideas.ts` lists it, lazily).
  */
 
@@ -39,6 +47,12 @@ const LOGO_RED = "#ff2020";
  *  occupy same space)"*) */
 const LOGO_PURPLE = "#b030ff";
 const HOME_YELLOW = "#ffd400";
+/** the plinth risen and the logo on it (Carl: *"in yellow"*): HOME's yellow — the same colour, by Carl's word */
+const PLINTH_YELLOW = HOME_YELLOW;
+/** the cloth (Carl: *"colour it blue"*); brighter than its ultramarine #2E3FC8, which barely reads as a line on black */
+const CLOTH_BLUE = "#2f6bff";
+/** the cloth's lattice: its edge, and every `CLOTH_LINE_EVERY`th captured line between (captured ~10 cm apart: ~20 cm) */
+const CLOTH_LINE_EVERY = 2;
 /** the HOME mark's size (cm): a cross this wide at the eye */
 const MARK_CM = 40;
 /** the outlines draw AFTER the bench's floor and grid: they do not write depth, so anything drawn later would paint over
@@ -99,6 +113,31 @@ function useLogoGeometry() {
   }, []);
   return g;
 }
+/** ⛔ STEP 3: the hung cloth as a lattice — its four edges and every `CLOTH_LINE_EVERY`th column and row between — from the
+ *  points the hero reported (`HERO_CLOTH_HUNG`, already in the bench's cm: `cols` columns of `rows` points, top to bottom) */
+function clothLattice() {
+  const { cols, rows, points } = HERO_CLOTH_HUNG;
+  const at = (c: number, r: number) => new THREE.Vector3(points[(c * rows + r) * 3], points[(c * rows + r) * 3 + 1], points[(c * rows + r) * 3 + 2]);
+  const drawn = (i: number, n: number) => i === 0 || i === n - 1 || i % CLOTH_LINE_EVERY === 0;
+  const pts: THREE.Vector3[] = [];
+  for (let c = 0; c < cols; c++) if (drawn(c, cols)) for (let r = 1; r < rows; r++) pts.push(at(c, r - 1), at(c, r));
+  for (let r = 0; r < rows; r++) if (drawn(r, rows)) for (let c = 1; c < cols; c++) pts.push(at(c - 1, r), at(c, r));
+  return new THREE.BufferGeometry().setFromPoints(pts);
+}
+
+/** ⛔ STEP 4: the risen plinth's box (`HERO_PLINTH_RISEN`, already in the bench's cm) — its twelve edges */
+function plinthBox() {
+  const { min, max } = HERO_PLINTH_RISEN;
+  const size = new THREE.Vector3(max[0] - min[0], max[1] - min[1], max[2] - min[2]);
+  const box = new THREE.BoxGeometry(size.x, size.y, size.z);
+  box.translate((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
+  const edges = new THREE.EdgesGeometry(box);
+  box.dispose();
+  return edges;
+}
+/** the logo on the risen plinth, on the bench (as `LOGO_POSES`) */
+const LOGO_ON_PLINTH = HERO_TO_BENCH.clone().multiply(new THREE.Matrix4().fromArray(HERO_PLINTH_RISEN.logo as unknown as number[]));
+
 /** each pose's matrix on the bench: the hero's world matrix, then into the bench's cm */
 const LOGO_POSES = Object.entries(HERO_LOGO_POSES).map(([name, p]) => ({
   name,
@@ -123,13 +162,26 @@ function StoryScene({ onReady }: IdeaSceneProps) {
     return { geometry, material, dispose: () => (geometry.dispose(), material.dispose()) };
   }, []);
   useDisposeOnUnmount(home);
+  const cloth = useMemo(() => {
+    const geometry = clothLattice();
+    const material = outlineMaterial(CLOTH_BLUE);
+    return { geometry, material, dispose: () => (geometry.dispose(), material.dispose()) };
+  }, []);
+  useDisposeOnUnmount(cloth);
+  const plinth = useMemo(() => {
+    const geometry = plinthBox();
+    const material = outlineMaterial(PLINTH_YELLOW);
+    return { geometry, material, dispose: () => (geometry.dispose(), material.dispose()) };
+  }, []);
+  useDisposeOnUnmount(plinth);
   const logoGeometry = useLogoGeometry();
   const logoOutline = useMemo(() => {
     if (!logoGeometry) return null;
     const geometry = new THREE.EdgesGeometry(logoGeometry, 10);
     const material = outlineMaterial(LOGO_RED);
     const purple = outlineMaterial(LOGO_PURPLE);
-    return { geometry, material, purple, dispose: () => (geometry.dispose(), material.dispose(), purple.dispose(), logoGeometry.dispose()) };
+    const yellow = outlineMaterial(PLINTH_YELLOW);
+    return { geometry, material, purple, yellow, dispose: () => (geometry.dispose(), material.dispose(), purple.dispose(), yellow.dispose(), logoGeometry.dispose()) };
   }, [logoGeometry]);
   useDisposeOnUnmount(logoOutline ?? NOTHING);
   useEffect(() => {
@@ -145,6 +197,11 @@ function StoryScene({ onReady }: IdeaSceneProps) {
         </group>
       )}
       <lineSegments name="story: the hero's HOME (yellow)" geometry={home.geometry} material={home.material} renderOrder={OUTLINE_ORDER} />
+      <lineSegments name={`story: the plinth, risen (yellow; story ${HERO_PLINTH_RISEN.storyS} s)`} geometry={plinth.geometry} material={plinth.material} renderOrder={OUTLINE_ORDER} />
+      {logoOutline && (
+        <lineSegments name={`story: the logo on the plinth (yellow; story ${HERO_PLINTH_RISEN.storyS} s)`} geometry={logoOutline.geometry} material={logoOutline.yellow} matrixAutoUpdate={false} matrix={LOGO_ON_PLINTH} renderOrder={OUTLINE_ORDER} />
+      )}
+      <lineSegments name={`story: the cloth, hung (blue; story ${HERO_CLOTH_HUNG.storyS} s)`} geometry={cloth.geometry} material={cloth.material} renderOrder={OUTLINE_ORDER} />
       {logoOutline &&
         LOGO_POSES.map((p) => (
           <lineSegments key={p.name} name={`story: the logo, ${p.name} (story ${p.storyS} s)`} geometry={logoOutline.geometry} material={p.name === "fallLanded" ? logoOutline.purple : logoOutline.material} matrixAutoUpdate={false} matrix={p.matrix} renderOrder={OUTLINE_ORDER} />
