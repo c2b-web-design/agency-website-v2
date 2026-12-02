@@ -65,6 +65,27 @@ process was at the time; `context-rules.md` forbids retroactive rewriting.
 
 ---
 
+## R-120 — Film 03, The Hero, Captioned: `Film 3 Edit 4.mp4` (D-101, D-107): APPROVED
+
+**Date:** 2026-12-02
+**Reviewer:** Human Founder
+**Subject:** `C:\Users\Carl Buckley\Videos\C2B Films\03 The hero\Film 3 Edit 4.mp4` (outside the repo) — Carl's cut of the
+selects in Resolve (picture `Film 3 Edit 3.mp4`, 31,886 frames, 17:42:26, project file `Film 3 Edit 2.drp`) with the caption
+layer `07 Subtitles\film3-captions-layer-edit3.mov` on V2 (174 captions, timed and placed on his frames; 30–35 under Subtract
+over the sketch). Fixed on the way: 02K restored; the 01E still start; 01G's smoke filmed again frame-stepped; the captions
+over their own pictures (lines 10 and 127). Checked before Carl watched (`film03-check-captions-2-december.py`): no faults.
+
+**Carl's verdict, verbatim:** *"Looks good. Approved. Commit and push"*
+
+**Findings:**
+
+- ✔ **Film 03's picture and captions APPROVED** as `Film 3 Edit 4.mp4`.
+- ⚠ **Not covered:** the title (*Breaking Out* a candidate), Carl's cards (the close's two lines go on his card), the music
+  bed; the still stretches listed by the freeze scan were left to Carl's eye (none raised); 02J and 02K stay stills (the
+  quarter-speed floor offered, not taken); a grade (films 01, 02, 04 had one; none asked for here).
+
+---
+
 ## R-119 — The Hero, Phase 3's Circle, Take 4: The Cloth Drapes, 1 s Longer (D-101): APPROVED
 
 **Date:** 2026-11-26

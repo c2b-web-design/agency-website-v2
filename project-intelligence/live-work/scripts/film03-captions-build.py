@@ -12,6 +12,12 @@
 # Sizes, fades, gaps, the centred X and the lowest Y are films 02 and 04's. Placing as film 04: every sixth frame while the caption
 # shows, what differs from the frame's background marked, the caption's box tried up and down the frame, the emptiest height wins.
 #   python film03-captions-build.py OUT     (OUT: a scratch folder for the placement sheets)
+#   python film03-captions-build.py OUT --render RENDER --map MAP.json --tag edit1
+#      2 December 2026 (Carl: "i edit out the white screen and crop what i have to. Then export it and the captions should fit the
+#      image ... the placement of captions may vary"): TIMED AND PLACED ON CARL'S RENDER. MAP.json (film03-drp-cuts-2-december.py:
+#      his cut list from the project file, checked against the render) gives each clip's start and length in the render; the
+#      frames are read from the render, so his trims and crops count. Outputs carry the tag (film3-captions-TAG.ass, -rows-TAG.json,
+#      live-work/film03-captions-draft-TAG.md); the 30 November files (on the selects) are left as they were.
 # Writes film3-captions.ass and film3-captions-rows.json in 07 Subtitles, live-work/film03-captions-draft-30-november.md, OUT/place-*.png.
 # NOT WATCHED: whether what is hidden matters (the number says how much is covered; the sheets are for looking).
 import json, os, re, subprocess, sys
@@ -23,7 +29,11 @@ FILM = os.path.expanduser('~/Videos/C2B Films/03 The hero')
 SEL = os.path.join(FILM, '08 Selects')
 SUB = os.path.join(FILM, '07 Subtitles')
 FONTFILE = os.path.join(SUB, 'fonts', 'OpenSans-Bold.ttf')
-OUT = [a for a in sys.argv[1:] if not a.startswith('--')][0]
+def opt(name):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else None
+RENDER, MAP, TAG = opt('--render'), opt('--map'), opt('--tag')
+assert (RENDER is None) == (MAP is None) == (TAG is None), '--render, --map and --tag go together'
+OUT = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith('--') and sys.argv[i - 1] not in ('--render', '--map', '--tag')][0]
 os.makedirs(OUT, exist_ok=True)
 SIZE, DY = 80.6, -5
 FADE_IN, FADE_OUT = 30, 15
@@ -44,9 +54,27 @@ CHAT_SLUGS = ('the-details-the-y-tips', 'the-material-edge-lit', 'the-logo-the-l
 # ---- the cut and each clip's lines
 sel = json.load(open(os.path.join(SEL, 'selects.json'), encoding='utf8'))
 clips, t = [], 0
-for l in sel:
-    clips.append(dict(clip=l['clip'], start=t, length=l['frames'], lines=l['lines']))
-    t += l['frames']
+if MAP:
+    lines_of = {l['clip']: l['lines'] for l in sel}
+    for m in json.load(open(MAP, encoding='utf8')):
+        name = m['name'][:-4] if m['name'].endswith('.mov') else m['name']
+        assert m['start'] == t, ('the map has a gap or overlap', m)
+        # 2 Dec (edit 3): Carl cut a few frames out of the MIDDLE of 03C (8) and 03H (2): the same shot either side, a jump cut. The
+        # two pieces are ONE clip for the captions (a caption may run across his jump cut; never across a real cut): as two clips,
+        # each with its own clear margins, 03H's second piece got two captions of 1.7 and 1.6 s.
+        if clips and clips[-1]['clip'] == name:
+            clips[-1]['length'] += m['length']
+            clips[-1]['pieces'] = clips[-1].get('pieces', 1) + 1
+        else:
+            clips.append(dict(clip=name, start=m['start'], length=m['length'], lines=lines_of[name]))
+        t += m['length']
+    print('one clip from pieces:', [(c['clip'][:3], c['pieces']) for c in clips if c.get('pieces')])
+    dropped = [l['clip'][:3] for l in sel if l['clip'] not in {c['clip'] for c in clips}]
+    print('on the render:', len(clips), 'clips,', t, 'frames; not in the cut:', dropped)
+else:
+    for l in sel:
+        clips.append(dict(clip=l['clip'], start=t, length=l['frames'], lines=l['lines']))
+        t += l['frames']
 LAST = t
 
 def parse(r):
@@ -61,6 +89,8 @@ TEXT = {int(m.group(1)): re.sub(r'\s*\*\(.*?\)\*', '', m.group(2)).strip() for m
 CLOSE = [i for i in TEXT if i >= 137]  # the close: on Carl's closing card, not over the selects
 
 def split(text):
+    if ' | ' in text:  # a FORCED break (2 December, draft lines 10 and 127): each part its own caption, over its own picture
+        return [p.strip() for p in text.split(' | ')]
     sents = re.split(r'(?<=[.!?])\s+(?=["A-Z0-9])', text)
     caps, cur = [], ''
     for s in sents:
@@ -124,7 +154,7 @@ for b in blocks:
             used += req
             i += 1
 missing = [i for i in TEXT if i not in seen_lines and i not in CLOSE]
-assert not missing, f'lines in no clip: {missing}'
+assert not missing, f'lines in no clip: {missing}'  # a clip Carl drops takes its lines with it: this stops the build, for Carl to rule
 
 # ---- timing (film 04's)
 def share(texts, span):
@@ -165,9 +195,23 @@ if TIMING_ONLY:
     sys.exit(0)
 
 # ---- placing (film 04's)
-def frames_of(clip, step=6):
+def frames_of(c, step=6):
+    """Every sixth frame over one clip, keyed from the clip's first frame: the select itself, or Carl's render over the clip's span."""
     n = W * H
-    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', os.path.join(SEL, clip + '.mov'), '-map', '0:v:0', '-vf', f'select=not(mod(n\\,{step}))',
+    if RENDER:
+        # By TIMESTAMP, not by -ss/-t: a seek to the clip's start with a duration read 456 of 03B's 463 frames (2 Dec). Seek 2 s early
+        # (fast), keep the file's own timestamps (-copyts; the render starts at 0, CFR 30), and select the clip's frames by their
+        # frame number round(t*30): exact whatever the seek lands on.
+        s0, s1 = c['start'], c['start'] + c['length']
+        sel_expr = f'between(round(t*{FPS})\\,{s0}\\,{s1 - 1})*not(mod(round(t*{FPS})-{s0}\\,{step}))'
+        src = ['-ss', f'{max(0, s0 / FPS - 2):.4f}', '-copyts', '-i', RENDER]
+        vf = f'select={sel_expr}'
+        tail = ['-frames:v', str((c['length'] + step - 1) // step)]
+    else:
+        src = ['-i', os.path.join(SEL, c['clip'] + '.mov')]
+        vf = f'select=not(mod(n\\,{step}))'
+        tail = []
+    p = subprocess.Popen(['ffmpeg', '-v', 'error'] + src + ['-map', '0:v:0', '-vf', vf] + tail + [
                           '-fps_mode', 'passthrough', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], stdout=subprocess.PIPE, bufsize=10**8)
     out, i = {}, 0
     while True:
@@ -224,6 +268,13 @@ def wraps(text, chat):
                 opts.append(ls)
     return opts
 
+# 2 December (Carl's render, his zooms on the phase 2 clips): where rain, steam or a moving light passes through every part of the frame,
+# the any-frame map marks it ALL covered and the emptiest place left was over the logo (or the statue). On these clips what is there
+# in MOST frames counts, and what only passes through counts little: a caption over passing rain hides a few drops, over the logo it
+# hides the logo. Other clips keep films 02/04's half-and-half.
+PASSING = {'02I', '04C', '04E', '04F', '04G'}
+W_MEAN = 0.5
+
 def search(iis, group_lines, bottom):
     bw = max(text_box(l)[0] for l in group_lines)
     bh = max(text_box(l)[1] for l in group_lines)
@@ -232,7 +283,7 @@ def search(iis, group_lines, bottom):
         cx = W // 2  # Carl, 2 November: "Text should be centred"
         x0, y0, x1, y1 = cx - bw // 2, cy - bh // 2, cx - bw // 2 + bw, cy - bh // 2 + bh
         area = bw * bh
-        worst = max(.5 * boxed(m, x0, y0, x1, y1) / area + .5 * boxed(a, x0, y0, x1, y1) / area for m, a in iis)
+        worst = max(W_MEAN * boxed(m, x0, y0, x1, y1) / area + (1 - W_MEAN) * boxed(a, x0, y0, x1, y1) / area for m, a in iis)
         score = worst + .015 * (bottom - y1) / 1000
         if best is None or score < best[0]:
             best = (score, worst, cx, cy)
@@ -244,7 +295,10 @@ for c in clips:
     if not group:
         continue
     chat = any(sl in c['clip'] for sl in CHAT_SLUGS)
-    fr = frames_of(c['clip'])
+    W_MEAN = 0.9 if (RENDER and c['clip'][:3] in PASSING) else 0.5
+    fr = frames_of(c)
+    if RENDER:  # the render's span must give the clip's whole length (a short read means a seek or length fault)
+        assert max(fr) >= c['length'] - 6, (c['clip'], max(fr), c['length'])
     s = c['start']
     bottom = 1038 if chat else 1058
     ms = [maps(fr, r['a'] - s, r['b'] - s) for r in group]
@@ -299,16 +353,17 @@ for k in range(0, len(placed), 20):
     im.save(f'{OUT}/place-{k // 20 + 1:02d}.png')
 
 clean = [{k: v for k, v in p.items() if k != 'thumb'} for p in placed]
-json.dump(clean, open(os.path.join(SUB, 'film3-captions-rows.json'), 'w', encoding='utf8'), indent=0)
+SUFFIX = f'-{TAG}' if TAG else ''
+json.dump(clean, open(os.path.join(SUB, f'film3-captions-rows{SUFFIX}.json'), 'w', encoding='utf8'), indent=0)
 cps = sorted(((len(p['text']) / ((p['b'] - p['a']) / FPS), p['i'], p['clip']) for p in clean), reverse=True)
 print(len(clean), 'captions over', LAST, 'frames; shortest', round(min(p['b'] - p['a'] for p in clean) / FPS, 2), 's; fastest',
       [(round(a, 1), b, n) for a, b, n in cps[:6]], '; over 17 c/s', sum(a > 17 for a, _, _ in cps))
 print('cover over .05:', [(p['i'], p['clip'], p['cover']) for p in clean if p['cover'] > .05])
 print('dark (yellow, Subtract):', [(p['i'], p['clip'], p['bright']) for p in clean if p['dark']])
-md = ['# Film 03: captions, for Carl', '', f'{len(clean)} captions across {len(clips)} clips, {LAST} frames ({LAST / FPS / 60:.1f} min), timed and placed on the selects (`08 Selects`, in cut order). "At" is where the caption starts in the cut; Y is its centre (X is always 960). Line = its line in `07 Subtitles/subtitles-draft.md`. The close (lines 137 and 138) goes on the closing card.', '',
+md = ['# Film 03: captions, for Carl', '', f'{len(clean)} captions across {len(clips)} clips, {LAST} frames ({LAST / FPS / 60:.1f} min), timed and placed on ' + (f"Carl's render `{os.path.basename(RENDER)}`" if RENDER else 'the selects (`08 Selects`, in cut order)') + '. "At" is where the caption starts in the cut; Y is its centre (X is always 960). Line = its line in `07 Subtitles/subtitles-draft.md`. The close (lines 137 and 138) goes on the closing card.', '',
       '| No | Clip | At | Y | Line | Caption |', '|---|---|---|---|---|---|']
 md += [f"| {p['i']} | `{p['clip']}` | {p['a'] // 1800}:{p['a'] // 30 % 60:02d} | {p['cy']}{' (yellow)' if p['dark'] else ''} | {p['line']} | {p['text']} |" for p in clean]
-open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'film03-captions-draft-30-november.md'), 'w', encoding='utf8').write('\n'.join(md) + '\n')
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', f'film03-captions-draft-{TAG or "30-november"}.md'), 'w', encoding='utf8').write('\n'.join(md) + '\n')
 
 def stamp(frame):
     cs = int(frame * 100 / FPS)
@@ -321,7 +376,7 @@ head = ['[Script Info]', 'Title: Film 03 captions', 'ScriptType: v4.00+', 'PlayR
         f'Style: Caption,Open Sans,{SIZE:g},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1', '',
         '[Events]', 'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text']
 fad = chr(92) + f'fad({FADE_IN * 1000 // FPS},{FADE_OUT * 1000 // FPS})'
-with open(os.path.join(SUB, 'film3-captions.ass'), 'w', encoding='utf8', newline='\n') as f:
+with open(os.path.join(SUB, f'film3-captions{SUFFIX}.ass'), 'w', encoding='utf8', newline='\n') as f:
     f.write('\n'.join(head) + '\n')
     for p in clean:
         tags = chr(92) + 'an5' + chr(92) + f"pos({p['cx']},{p['cy'] + DY})" + fad
