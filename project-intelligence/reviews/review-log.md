@@ -65,6 +65,25 @@ process was at the time; `context-rules.md` forbids retroactive rewriting.
 
 ---
 
+## R-121 — Film 01, The Who We Are Button, Captioned And Graded: `film1-review-5.mp4` (D-107): APPROVED
+
+**Date:** 2026-12-02
+**Reviewer:** Human Founder
+**Subject:** `C:\Users\Carl Buckley\Videos\C2B Films\01 Who we are button\film1-review-5.mp4` (outside the repo; 15,232 frames,
+8:27; every caption placed and faded by Carl; master Gain 1.08 on the 20 teal clips), copied with the other three films to
+`C2B Films\01 Who we are button.mp4` at Carl's word.
+
+**Carl's verdict, verbatim:** *"All are approved"* — said of the four films gathered in `C2B Films\`; films 02, 03 and 04 were
+already approved (R-100, R-120, R-101), so this entry is film 01's.
+
+**Findings:**
+
+- ✔ **Film 01 APPROVED** as `film1-review-5.mp4`. All four films are now approved.
+- ⚠ **Not covered:** the music (after the hero, Carl's), the title and end cards (`TitleCard.mp4`, Fusion), the hosting (the
+  render is over GitHub's 100 MB limit: a web encode and a host, 1 November).
+
+---
+
 ## R-120 — Film 03, The Hero, Captioned: `Film 3 Edit 4.mp4` (D-101, D-107): APPROVED
 
 **Date:** 2026-12-02
