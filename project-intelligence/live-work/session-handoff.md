@@ -5,6 +5,26 @@ session that reads it, once its replacement is written.
 
 **The record:** D-101 / D-107 in `decisions.md`, from *"FILM 3 IN RESOLVE: CARL CUTS FIRST"* (2 Dec) to the end; R-120, R-121.
 
+## ⚠ ADDED 9 DECEMBER (session 1, cut short by a restart): WINDOWS UPDATE ON CARL's PC — not site work
+
+Carl, 9 Dec: *"if i have to restart ... the current handoff stands but add to it the win update info."* Phase 5 was NOT
+started; everything below this section stands as written. Diagnosis by reading only (the Builder's shell is NOT elevated).
+
+- **KB5135566** (2026-12 cumulative security update, 26300.10075 → .10248): fails STAGING with **0x80070306** (12:24 and
+  12:49). CBS.log: its forward deltas would not apply to the store's base files (`Hydration failed ... NTSTATUS_FROM_WIN32(774)`,
+  delta checksums VALID) — 45 components, then 37, mostly Hyper-V / VM bus / Lxcore / MSMQ / IIS; "mark store corrupt"
+  ×53. The 11:39–11:53 failures were downloads (0x80240034). Disk not the cause (24.7 GB free). Not Windows Sandbox (not
+  enabled) — the cause reported for Nov's KB5132061 with the same code. No KB5135566 reports found yet.
+- **Lenovo System Driver Update 26.10.0.6**: 0x80240016 = another install was running (queued at 11:39). Downloaded, pending.
+- **Steps given to Carl, in an ADMIN PowerShell:** (1) the Lenovo driver by a COM snippet, saved as
+  `live-work/scripts/install-lenovo-driver-9-december.ps1` (installs that one update only; prints Result / code / restart
+  needed); (2) `DISM /Online /Cleanup-Image /RestoreHealth` — **RUNNING when this was written**;
+  (3) `sfc /scannow`; (4) restart, Retry KB5135566. **Ask Carl for DISM's and sfc's final lines and the Lenovo result.**
+- **If DISM finds nothing to repair, or it fails again:** the standalone KB5135566 from the Microsoft Update Catalog, or
+  Settings → System → Recovery → "Fix problems using Windows Update" (in-place reinstall, keeps files and apps). Carl chooses.
+- Read the new failure in `C:\Windows\Logs\CBS\CBS.log` (or the newest `CbsPersist_*.log`): grep `Hydration failed for component`.
+- Seen at every restart, unrelated: BitLocker 24641, Firewall 2042, DCOM 10010, Maps Manager 7023.
+
 ## ⛔ NEXT SESSION: PHASE 5 — THE DIRECTION
 
 Carl: *"The next session is phase 5 - the Direction. The storyboard is done and we get in there and move the camera about to
