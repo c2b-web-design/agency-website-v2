@@ -86,8 +86,9 @@ const benchReading = (p: THREE.Vector3) => `${metres(p.x)} · ${metres(p.y - FLO
  * actions). The headline and subtext as HTML, the HOME PAGE's own markup (`app/page.tsx`'s hero: the guide below), in the
  * lit 3D face's colour (`FLOW_INK`, sampled from the scene's render at full light), OVER the canvas. An INLINE SCRIPT starts
  * them as the HTML is parsed — before any of the bench's script has loaded — so they are in the FIRST PAINT: (1) the
- * headline fades in over `headFadeS`; (3) the subtext's letters each fade in (`letterGrowS`; was 0.12 s) as the old reveal's eased front passes
- * them (`FLOW_TIMES.sub`, `subLineS`: one source with the scene). The scene's clock is handed the headline's animation time
+ * headline fades in over `headFadeS`; (3) ⛔ 9 December 2026: the subtext's two lines FADE IN TOGETHER as blocks over
+ * `subFadeS` from `FLOW_TIMES.sub[0]` (one source with the scene; Carl: *"have the subtext fade in and not reveal"*).
+ * ⚰️ Was: its letters each faded in (`letterGrowS`; was 0.12 s) as the old reveal's eased front passed them (`subLineS`). The scene's clock is handed the headline's animation time
  * at its first frame (`startOpeningAt`), so the 3D's growth and its subtext letters are timed against what the visitor has seen;
  * the HTML headline dissolves as the 3D headline starts growing back from under it, each HTML line once its 3D letters are
  * all in (each revealed ALREADY EXTRUDED, fading in with its 2D letter: 28 November 2026; `FLOW_OPENING` in the scene)
@@ -147,12 +148,15 @@ const FLOW_HEAD_TRACK_EM = -0.025 + FLOW_TRACK_EM + 0.0102;
 const FLOW_FADE_OUT_MS = 250;
 const FLOW_KEYFRAMES = "@keyframes heroFlowIn{from{opacity:0}to{opacity:1}}";
 const FLOW_SUB = ["We show you what your website could be, ", "then we build you a site for sore eyes."] as const;
+// ⛔ 9 December 2026: THE SUBTEXT FADES IN AS BLOCKS — every letter of both lines one fade, `subFadeS` from `FLOW_TIMES.sub[0]`
+// (Carl: *"have the subtext fade in and not reveal"*; the camera holds HOME until the 2D is gone). ⚰️ THE REVEAL, below, as it
+// was (16–29 November):
 // the inverse of the scene's eased sine (`beat`): u = acos(1 − 2y) / π — a letter at share f of its line's ink is reached at u
 // ⛔ EACH LETTER FADES OVER `letterGrowS` (0.5 s), the time its 3D letter (already extruded, since the same day) takes to fade in with it (28 November 2026; Carl:
 // *"There appears to be a slight stall after the W on the word "We""*). ⚰️ Was 0.12 s: where the eased front moves slowly
 // (each line's start and end) a letter finished before the next began, and the screen stood still — MEASURED
 // (`live-work/scripts/hero-flow-letter-gaps-28-november.mjs`): W→e 277 ms, t→h 148 ms, two of 54 ms. From 0.4 s none
-const FLOW_SCRIPT = `(function(){var o=new URLSearchParams(location.search).get("open")||"";if(o==="a")return;var L=document.getElementById("hero-flow-2d");if(!L)return;L.style.display="block";var z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;var S=document.getElementById("hero-flow-stage");S.style.width=(1896/z)+"px";S.style.height=(946/z)+"px";S.style.setProperty("--flow-s",String(L.getBoundingClientRect().height/946));document.getElementById("hero-flow-zoomed").style.zoom=String(${FLOW_REF_ZOOM}/z);var h=document.getElementById("hero-flow-head");h.style.animation="heroFlowIn ${FLOW_OPENING.headFadeS}s cubic-bezier(0.37,0,0.63,1) 0s both";var st=[${FLOW_TIMES.sub[0]},${FLOW_TIMES.sub[1]}];[1,2].forEach(function(n,k){var sp=document.getElementById("hero-flow-sub"+n).querySelectorAll("span");var a=sp[0].getBoundingClientRect().left,b=sp[sp.length-1].getBoundingClientRect().right;for(var i=0;i<sp.length;i++){var f=Math.min(1,Math.max(0,(sp[i].getBoundingClientRect().left-a)/(b-a)));var u=Math.acos(1-2*f)/Math.PI;sp[i].style.animation="heroFlowIn ${FLOW_OPENING.letterGrowS}s linear "+(st[k]+${FLOW_OPENING.subLineS}*u).toFixed(3)+"s both";}});})();`;
+const FLOW_SCRIPT = `(function(){var o=new URLSearchParams(location.search).get("open")||"";if(o==="a")return;var L=document.getElementById("hero-flow-2d");if(!L)return;L.style.display="block";var z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;var S=document.getElementById("hero-flow-stage");S.style.width=(1896/z)+"px";S.style.height=(946/z)+"px";S.style.setProperty("--flow-s",String(L.getBoundingClientRect().height/946));document.getElementById("hero-flow-zoomed").style.zoom=String(${FLOW_REF_ZOOM}/z);var h=document.getElementById("hero-flow-head");h.style.animation="heroFlowIn ${FLOW_OPENING.headFadeS}s cubic-bezier(0.37,0,0.63,1) 0s both";[1,2].forEach(function(n){var sp=document.getElementById("hero-flow-sub"+n).querySelectorAll("span");for(var i=0;i<sp.length;i++){sp[i].style.animation="heroFlowIn ${FLOW_OPENING.subFadeS}s linear ${FLOW_TIMES.sub[0]}s both";}});})();`;
 
 export default function HeroBench() {
   const box = useRef<HTMLDivElement>(null);

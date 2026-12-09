@@ -1,94 +1,92 @@
-# Session Handoff — 2 December 2026 (Wednesday). FILM 3 CUT, CAPTIONED, APPROVED; ALL FOUR FILMS APPROVED
+# Session Handoff — 9 December 2026 (Wednesday). PHASE 5 — THE METHOD SET; WINDOWS UPDATE HALF DONE
 
-⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces the 30 November handoff. Delete it at the end of the
-session that reads it, once its replacement is written.
+⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces the 2 December handoff. Delete it at the end of the
+session that reads it, once its replacement is written. The session ended on a PC RESTART (Windows Update), not a wrap-up.
 
-**The record:** D-101 / D-107 in `decisions.md`, from *"FILM 3 IN RESOLVE: CARL CUTS FIRST"* (2 Dec) to the end; R-120, R-121.
+**The record:** D-101 in `decisions.md`, from *"⛔ PHASE 5's METHOD: A TIMECODED GUIDE"* (9 Dec) to the end; and
+`live-work/hero-shot-list.md`, `live-work/structural-note-hero-camera-direction-14-november.md` **v2.0**.
 
-## ⚠ ADDED 9 DECEMBER (session 1, cut short by a restart): WINDOWS UPDATE ON CARL's PC — not site work
+## ⛔ FIRST: ASK CARL HOW WINDOWS UPDATE WENT (not site work)
 
-Carl, 9 Dec: *"if i have to restart ... the current handoff stands but add to it the win update info."* Phase 5 was NOT
-started; everything below this section stands as written. Diagnosis by reading only (the Builder's shell is NOT elevated).
+- **KB5135566** (the December cumulative update) fails STAGING with **0x80070306**: its patches would not apply to the store's
+  base files (CBS.log `Hydration failed`, mostly Hyper-V / VM bus / WSL / IIS). DISM RestoreHealth **0x800f0915**: 1,641 of
+  1,652 repaired; the 11 left are the update's OWN half-staged 10248 files (Windows Update serves no copy). **sfc: no
+  integrity violations** — the running Windows is healthy.
+- **The Lenovo System Driver Update 26.10.0.6: INSTALLED** (Succeeded, 0x00000000; Settings showed "Pending restart").
+- **Carl restarted to finish it, then: Retry KB5135566 ONCE.** If it fails again → Settings → System → Recovery →
+  **"Fix problems using Windows Update" → Reinstall now** (keeps apps, files, settings; ~1 h, several restarts). Not Reset
+  PC, not Rebuild PC. To read a new failure: `C:\Windows\Logs\CBS\CBS.log`, grep `Hydration failed for component`.
+- A script Carl runs needs its FULL path: `powershell -ExecutionPolicy Bypass -File "C:\Users\Carl Buckley\agency-website-v2\project-intelligence\live-work\scripts\<file>"` (a relative path failed).
 
-- **KB5135566** (2026-12 cumulative security update, 26300.10075 → .10248): fails STAGING with **0x80070306** (12:24 and
-  12:49). CBS.log: its forward deltas would not apply to the store's base files (`Hydration failed ... NTSTATUS_FROM_WIN32(774)`,
-  delta checksums VALID) — 45 components, then 37, mostly Hyper-V / VM bus / Lxcore / MSMQ / IIS; "mark store corrupt"
-  ×53. The 11:39–11:53 failures were downloads (0x80240034). Disk not the cause (24.7 GB free). Not Windows Sandbox (not
-  enabled) — the cause reported for Nov's KB5132061 with the same code. No KB5135566 reports found yet.
-- **Lenovo System Driver Update 26.10.0.6**: 0x80240016 = another install was running (queued at 11:39). Downloaded, pending.
-- **Steps given to Carl, in an ADMIN PowerShell:** (1) the Lenovo driver by a COM snippet, saved as
-  `live-work/scripts/install-lenovo-driver-9-december.ps1` (installs that one update only; prints Result / code / restart
-  needed); (2) `DISM /Online /Cleanup-Image /RestoreHealth` — **RUNNING when this was written**;
-  (3) `sfc /scannow`; (4) restart, Retry KB5135566. **Ask Carl for DISM's and sfc's final lines and the Lenovo result.**
-- **DISM RESULT (13:41): 0x800f0915, "repair content could not be found".** CBS.log summary: 1,652 detected, 1,641 repaired
-  (FileFlags); **11 payload files unrepairable — ALL version 10.0.26100.10248** (the December update's own, half-staged:
-  ten IIS shared-library / web-engine files + CmAgent.dll), not the running 10075. WU serves no repair copy of an
-  uninstalled version. **Next given to Carl:** `sfc /scannow` (checks the RUNNING system) → Retry KB5135566 once → if it
-  fails, "Fix problems using Windows Update" (the dependable route).
-- **If DISM finds nothing to repair, or it fails again:** the standalone KB5135566 from the Microsoft Update Catalog, or
-  Settings → System → Recovery → "Fix problems using Windows Update" (in-place reinstall, keeps files and apps). Carl chooses.
-- Read the new failure in `C:\Windows\Logs\CBS\CBS.log` (or the newest `CbsPersist_*.log`): grep `Hydration failed for component`.
-- Seen at every restart, unrelated: BitLocker 24641, Firewall 2042, DCOM 10010, Maps Manager 7023.
+## ⛔ PHASE 5 — WHERE IT STANDS
 
-## ⛔ NEXT SESSION: PHASE 5 — THE DIRECTION
+**The method (Carl):** the camera bench perfects INDIVIDUAL shots; the hero PLAYS THEM BACK FROM THE BEGINNING on a refresh;
+each phase's outlines come off the bench as it is directed. WHEN = the guide film's timecode; WHERE = the hero's Copy;
+HOW = a move card (path, aim, timing curve, lens, at rest, out). Carl: *"From coordinates and descriptions we will get in the
+ballpark, only minor iterations or tweaks may be needed."* He must SEE it in real time to judge.
 
-Carl: *"The next session is phase 5 - the Direction. The storyboard is done and we get in there and move the camera about to
-enhance our story."* A fresh session (his rule for substantial code). **Every code file is LOCKED** (30 Nov): each needs Carl's
-word before an edit; scope is widened by Carl only (`chunk-scope.json`).
+**⛔ OPEN, CARL's — the next step:** the player (the hero playing the bench's timeline) is STRUCTURAL. Put to him, not
+answered: **(a)** amend note v2.0 → v2.1 (the new opening, the aim on the text, cut-ins), he routes it for review, then plan,
+then build; or **(b)** he overrides the gate for a FIRST TAKE (the player, shots 1–2 and one cut-and-back, hard-coded,
+provisional), the note following. The Builder said (a) is safer, (b) sooner. Ask.
 
-Starting points (read, don't re-derive):
-- `live-work/hero-storyboard-25-november.md` — the spine, timed from the scene's own clock; three outside views.
-- `live-work/camera-bench-and-storyboard-29-november.md` — the bench read against the storyboard (the HOW it has, the WHEN it
-  lacks: no story clock, the bench's hero is 9 November's).
-- `live-work/hero-event-order-25-november.md` — the final scene's events; ⛔ **phase 3 is the CIRCLE** (not the four passes).
-- The scene's clock, 123 events: `Videos\C2B Films\03 The hero\12 Takes\06 The whole scene\2026-11-29_whole-scene_home\events.md`
-  (⚠ MOVED today: the records name the old path; `03 The hero\moves.md` maps every one).
-- **The camera bench `/proto/camera?idea=story`: ALL the hero's assets placed** as outlines (text white; five logos red/purple;
-  cloth blue; plinth + logo yellow), committed `dd11ad8`. **Rule: each phase's colour is DELETED once that phase is directed.**
-- Standing camera principles (16 Nov, D-101): shot 1 HOME, set in stone; no cut out of Home; Clair de Lune; storyboarded; SMPTE,
-  zero at the lean; the camera may move from the subtext on. Camera moves sparingly and appropriately. Carl's method (D-104):
-  describe → perform on the pad → refine; computed moves built like meshes (`bench-builder-take.ts`, version + 1).
+**Ruled today (all in D-101):**
+- **A SHOT ends at a CUT;** a move inside it changes the POSITION. Shot 1 = Cam 1: HOME, then a move (no cut out of Home).
+- **⛔ THE CAMERA DOES NOT MOVE UNTIL THE 2D IS GONE** (the opening's HTML text is registered at HOME only; Carl saw the 2D
+  subtext stay put while the 3D moved). Under the old reveal: FILM 00:00:10:10.
+- **THE SUBTEXT FADES IN, NOT REVEALS — a TAKE, BUILT and committed today** (`hero-scene.ts`, `hero-bench.tsx`:
+  `FLOW_OPENING.subFadeS` 1.0 s, both lines as blocks, the 3D under them, the 2D gone 250 ms after the 3D is in). The 2D
+  is now gone ~FILM 00:00:02:17 (computed), just before the logo's fade. **Not yet judged by Carl's eye.**
+- **Then Carl's idea (RAISED, NOT BUILT):** the headline → the camera moves → **the subtext REVEALED IN 3D, letter by letter,
+  UP CLOSE** (the 2D subtext dropped) → the logo. **The logo's timing UNCHANGED; during the move the camera LOOKS AT THE
+  TEXT** (*"no logo is there yet, its empty space"*). Would replace the block fade; needs the player (the reveal triggered by
+  the camera's arrival).
+- **THE EDIT's SHAPE: a LONG CAM 1 BASE SHOT, Cam 2 / Cam 3 DROPPED IN** (cut to and back — the bench's track rule).
+- **The logo faces +X in the lean and landing:** from shot 1's position B (left) Cam 1 sees its BACK (darker, still metal);
+  Cam 2 (right) its FACE. Carl: *"it deserves to be seen from the front too. both POVs are good."*
 
-## DONE THIS SESSION
+**Shots (numbers in `hero-shot-list.md`; APPROX unless marked):** shot 1 Cam 1 HOME → position B (an orbit 66.8° left,
+bench −5.86 · 1.09 · 2.51 m, turn −66.8°, tilt −1.0°); shot 2 Cam 2 into the blobs (bench 1.31 · 1.41 · 1.82 m, turn +35.7°,
+tilt −4.1°). **Candidates, NO NUMBERS YET (ask for Copy):** Cam 3 HIGH OVERHEAD; a straight TRUCK across the gold (the
+reflections travel — the 5 s showcase); the TOP-DOWN CRANE to face-on (the gold dips dark, then lights up); the LOW ANGLE
+looking up (*"a power move ... dominance"*; the crane continued below eye level would end on it). The 14–16 Nov candidates
+re-timed in the same file.
 
-- **Film 3 cut in Resolve by Carl; captions built on HIS render** (174; timed to his cut from his project file, placed on his
-  frames, checked): **`Film 3 Edit 4.mp4` APPROVED (R-120).** Fixed on the way: 02K restored (an overwrite-insert had eaten 8 s:
-  F9 Insert, not a drag); 01E's still start; **01G's smoke filmed again frame-stepped** (`00 References\vdb-smoke-2-december.mp4`);
-  lines 10 and 127 split so each caption sits over the picture it names (` | ` = a forced break in `subtitles-draft.md`).
-- **Film 01 APPROVED (R-121)** — Carl: *"All are approved"*. **All four films** copied to `Videos\C2B Films\` (named by folder).
-- **Film 3's folder tidied**: takes into `12 Takes\01 Opening … 07 Camera`; seven empty template folders removed; `moves.md`.
-- **D-108: three.js is mainly a HERO-section technique** (Carl), for clients too.
-- Deleted at Carl's word: the 30 Nov and Edit 1 caption layers, `Film 3 Edit 1.mp4`.
-- Pushed: `9bf982d` (film 3, its scripts), `1c98ab9` (all four approved). This handoff: not yet committed (force-add).
+**Found, put to Carl, not ruled:** the marble's SPOTLIGHT circles (one lap 18.85 s) on a clock that starts at LOAD, so its
+place at any story moment varies by load — (1) put it on the story's clock, (2) rotate off, (3) leave to Phase 5's
+lighting. The plinth's thin bright edge line SLIDES with the camera → most likely its rounded edge in the light (not R-114's
+cloth streak) — Carl's eye. C2: R-113's hidden gold holds for every phase-3 shot. C3: off Home, the floor's edges, the
+text's backs, the rain column's top, the steam's box show.
 
-## OPEN, CARL's
+## DONE THIS SESSION (all pushed)
 
-- **Film 3's title: TBD after the music, before the cards.** Raised: *I Need a Hero*, *We Need a Hero*, *Do You Need a Hero?*
-  (the Builder recommended the last). Music (Bonnie Tyler's progression hinted, melody echoed — 25 Nov, a caution on melody
-  raised); the cards (`TitleCard.mp4`, Fusion); hosting (renders over GitHub's 100 MB).
-- 02J and 02K stay STILLS (the quarter-speed floor offered, not taken). The freeze scan's 9 still stretches left to his eye.
-- **Carl's big jobs ahead** (his, kept outside the repo): extract the site files, clone the system, purge the PC. The Builder's
-  advice: purge LAST (the extraction and clone read what is there). Offered: a keep / remake / superseded list with sizes.
-- Carried: the bench's 2D text vs resize; the dev-cache 404 on /proto (first start after a stop — probe `/proto/camera` and `/`);
-  LOGO-FADE-FRAME; `chrome://gpu`. Disk C: **26 GB free (95%)**.
+- **The guide film timecoded:** `Videos\C2B Films\03 The hero\12 Takes\06 The whole scene\2026-11-29_whole-scene_home\
+  film-timecoded.mp4` (FILM + STORY; script `live-work/scripts/hero-guide-timecode-9-december.py`). ⚠ **Its OPENING is now
+  STALE** (it shows the old reveal) — film the whole scene again once the opening settles (asked, not answered).
+- **One ruler on both pages:** the hero's Camera panel and the bench's HUD read the same metres from the floor + turn · tilt
+  (`e30be79`); Copy keeps the raw units.
+- **The camera bench:** the Vader move REMOVED, NOT DELETED (`VADER_MOVE_TAKE_4`, kept); the playhead reads 0 on an empty
+  timeline (`af1e2fc`). Carl's rule recorded: **a new project opens with an EMPTY timeline** — the mechanism (a timeline per
+  idea) NOT built (in the note).
+- **`hero-shot-list.md`** started (EDL-like); **note v2.0** written (the bench plots; the hero plays the bench's timeline with
+  the bench's own `poseAtT`; anchored to the scene's events; ORBIT added).
+- Pushed: `429039a`, `0ef2c86` (Windows notes), `af1e2fc`, `e30be79`, and this session's last commit (the subtext take,
+  the records, this handoff).
+
+## OPEN, CARRIED (Carl's, from 2 December)
+
+Film 3's title (after the music, before the cards; *Do You Need a Hero?* recommended); the films' hosting; Carl's big jobs
+(extract the site files, clone the system, purge the PC — purge LAST); 02J / 02K stay stills. Carried: the bench's 2D text vs
+resize; the dev-cache 404 on /proto (none today); LOGO-FADE-FRAME; `chrome://gpu`. Disk C: **24.7 GB free**.
 
 ## CORRECTIONS AND LESSONS (this session)
 
-- ⛔ **Length:** "30 minutes at most" was read as a ceiling; the record's budget was ~25 and the cut came in at 17.9 — never
-  flagged. Report a shortfall against the stated budget, not only "inside the limit".
-- ⛔ **Captions on the wrong pictures:** a line naming several clips' subjects landed whole on the first (the fill never crosses
-  a cut). Check that no clip with a subject is left without a caption.
-- ⛔ **Selects handed over without a motion check:** a still start (01E) and a stalled recording (01G) reached Carl.
-  `film03-freeze-scan-2-december.py` lists still stretches. Playwright's `recordVideo` runs ~25 fps and stalls with the page:
-  film an external page FRAME-STEPPED (take over its requestAnimationFrame; `film03-vdb-smoke-2-december.mjs`).
-- ⛔ **An interrupted script had already overwritten a file in Carl's timeline (01E).** Back up first (done) AND say what a
-  script writes over before running it.
-- Say **"cut"**, not "blade" (Carl). Resolve: the caption layer comes in by **Import Media**; an import can silently drop clips
-  (9 of 65) — check the count; renders take the PROJECT's name (`Film 1 Edit 1.mov`, `Film 3 Edit 2.drp`).
-- Hand placements are keyed by caption TEXT (numbers shift when captions are added).
+- A screenshot without numbers cannot be built from: ask for **Copy** with every position.
+- A path given to Carl for HIS terminal must be absolute (the relative one failed).
+- The test of a reveal/fade at the page's first paint must time from NAVIGATION, not the scene's clock (today's frames
+  missed the 2D fade: the scene's clock was readable only ~5 s in on a cold load).
 
 ## STATE
 
-- No dev server started this session. A 40-minute wake timer may still be running (a `sleep`; harmless).
-- `Videos\C2B Films\03 The hero\`: renders `Film 1 Edit 1.mov` (Edit 1's picture), `Film 3 Edit 2/3/4.mp4`, the project files;
-  `07 Subtitles\film3-captions-layer-edit3.mov` (the approved layer); `08 Selects` (01E and 01G rebuilt today).
+- Every code file LOCKED (`chunk-scope.json` `files` = the four records; each opening today locked and probed).
+- The dev server was up on :3000 (the restart ends it). No capture running.

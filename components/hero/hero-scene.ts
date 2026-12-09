@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { ClippingGroup, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, PMREMGenerator, type Node, type WebGPURenderer } from "three/webgpu";
-import { acesFilmicToneMapping, attribute, cameraWorldMatrix, float, getShadowMaterial, interleavedGradientNoise, lights, materialColor, mix, mx_cell_noise_float, mx_noise_float, mx_noise_vec3, normalView, output, pmremTexture, positionLocal, positionViewDirection, positionWorld, pow4, roughness, screenCoordinate, smoothstep, texture, transformNormalToView, normalLocal, uniform, vec2, vec3, vec4 } from "three/tsl";
+import { acesFilmicToneMapping, cameraWorldMatrix, float, getShadowMaterial, interleavedGradientNoise, lights, materialColor, mix, mx_cell_noise_float, mx_noise_float, mx_noise_vec3, normalView, output, pmremTexture, positionLocal, positionViewDirection, positionWorld, pow4, roughness, screenCoordinate, smoothstep, texture, transformNormalToView, normalLocal, uniform, vec2, vec3, vec4 } from "three/tsl";
 import { MarchingCubes } from "three/examples/jsm/objects/MarchingCubes.js";
 import { FontLoader } from "three/addons/loaders/FontLoader.js";
 import { heroTextLayout } from "@/components/showcase/hero-text";
@@ -164,43 +164,8 @@ function tContact(headline: THREE.BufferGeometry): THREE.Vector3 {
   return best;
 }
 
-/**
- * ⛔ EACH GLYPH's LEFT X, per vertex (the flowing opening's letter-by-letter extrusion; 26 November 2026). The layout merges
- * the glyphs into one non-indexed geometry with no record of which triangle is which letter (`heroTextLayout`); a glyph is a
- * set of triangles sharing corners, so triangles are joined where a corner's (x, y) is shared (union-find; z left out: a
- * glyph's front and back share their outline's x, y), and each vertex gets its part's least x. A letter in two parts (i's dot)
- * gives two parts with near the same x. ⚠ Unasserted: no two glyphs touch (true of the subtext's tracking).
- */
-function glyphLeftX(g: THREE.BufferGeometry): Float32Array {
-  const pos = g.getAttribute("position");
-  const tris = Math.floor(pos.count / 3);
-  const parent = new Int32Array(tris);
-  for (let i = 0; i < tris; i++) parent[i] = i;
-  const find = (a: number): number => {
-    while (parent[a] !== a) a = parent[a] = parent[parent[a]];
-    return a;
-  };
-  const corner = new Map<number, number>();
-  for (let v = 0; v < tris * 3; v++) {
-    const key = Math.round(pos.getX(v) * 100) * 1048576 + Math.round(pos.getY(v) * 100);
-    const t = (v / 3) | 0;
-    const other = corner.get(key);
-    if (other === undefined) corner.set(key, t);
-    else {
-      const a = find(t);
-      const b = find(other);
-      if (a !== b) parent[a] = b;
-    }
-  }
-  const left = new Float32Array(tris).fill(Infinity);
-  for (let v = 0; v < tris * 3; v++) {
-    const r = find((v / 3) | 0);
-    left[r] = Math.min(left[r], pos.getX(v));
-  }
-  const out = new Float32Array(pos.count);
-  for (let v = 0; v < pos.count; v++) out[v] = left[find((v / 3) | 0)];
-  return out;
-}
+// ⚰️ `glyphLeftX` (each glyph's left x per vertex, for the subtext's letter-by-letter schedule; 26 November 2026) REMOVED
+// 9 December 2026 with the reveal (the subtext now fades in as one block): it is in git before that day, to undo the take.
 
 async function buildText(): Promise<{ group: THREE.Group; unitsPerCm: number; sketch: SketchFrame; dispose(): void }> {
   const loader = new FontLoader();
@@ -720,7 +685,11 @@ export const OPENING_LIGHTS_A = [0.3, 3.0] as const;
  *  1. the 2D headline (the bench's HTML, `#bed3ea`, the lit 3D face's own colour, sampled) fades in over `headFadeS`;
  *  2. the 3D headline, FLAT on it (its depth squashed onto its front face: from HOME identical), GROWS BACKWARDS over
  *     `growS`, from halfway through 1 (or the scene's first frame, if later); its edge glow grows with it;
- *  3. the 2D subtext reveals letter by letter at the old reveal's speed (`subLineS` a line, line 2 `subGapS` after line 1),
+ *  3. ⛔ 9 DECEMBER 2026 (a take; Carl: *"have the subtext fade in and not reveal"*): the 2D subtext's two lines FADE IN
+ *     TOGETHER as blocks over `subFadeS` from `FLOW_TIMES.sub[0]`; the 3D subtext fades in UNDER it as one block from the same
+ *     moment (or the scene's first frame, if later); the 2D dissolves once the 3D is in — so the camera, which holds HOME
+ *     until the 2D is gone, is free within the first seconds. ⚰️ THE REVEAL, 16–29 November, as it was:
+ *     the 2D subtext revealed letter by letter at the old reveal's speed (`subLineS` a line, line 2 `subGapS` after line 1),
  *     from `subFrac` of the way into 2 — and STAYS; each 3D letter is REVEALED ALREADY EXTRUDED, fading in WITH its 2D
  *     letter over `letterGrowS` (the same eased front, the same moment: `lagFrac` 0). ⛔ 28 November 2026, Carl: *"on the
  *     text this animated extrusion is noticable, as it should be. But the subtext is smaller. What a user will see is
@@ -741,7 +710,15 @@ export const OPENING_LIGHTS_A = [0.3, 3.0] as const;
  * build done 8.27 s after navigation, the opening's clock from ~0.19 s. A take on ONE machine: on a return visit (the
  * shaders cached) the logo comes once the headline is grown (~4 s), mid-subtext.
  */
-export const FLOW_OPENING = { headFadeS: 1.5, growFrac: 0.5, growS: 2.0, subFrac: 0.28, subLineS: 3.3, subGapS: 2.95, lagFrac: 0, letterGrowS: 0.5, sub3dAt: 0.6 } as const;
+/** ⛔ THE SUBTEXT FADES IN, IT DOES NOT REVEAL (Carl, 9 December 2026, a TAKE: *"what would solve the problem is to have the
+ *  subtext fade in and not reveal"*; D-101). The camera holds HOME until the 2D is gone (the 2D is laid on the 3D at HOME
+ *  only), and the letter-by-letter reveal kept the 2D subtext up to FILM 00:00:10:10. Now BOTH LINES fade in TOGETHER, as
+ *  blocks, over `subFadeS` from `FLOW_TIMES.sub[0]` (the 2D); the 3D subtext fades in under it as one block from the scene's
+ *  first frame (if later); the 2D dissolves once the 3D is fully in (`hero-bench.tsx`, `subDone`). The movement that fills a
+ *  slow load is now the CAMERA's (Carl: *"Its the camera that is moving"*), not the subtext's pace.
+ *  ⚰️ `subLineS`, `subGapS`, `letterGrowS`, `sub3dAt`: the reveal's (16–29 November), NO LONGER READ by the subtext — kept so
+ *  the take can be undone. */
+export const FLOW_OPENING = { headFadeS: 1.5, growFrac: 0.5, growS: 2.0, subFrac: 0.28, subLineS: 3.3, subGapS: 2.95, lagFrac: 0, letterGrowS: 0.5, sub3dAt: 0.6, subFadeS: 1.0 } as const;
 /** the flowing opening's nominal times (s on its clock): where the bench's HTML schedules its own reveal (one source) */
 export const FLOW_TIMES = (() => {
   const f = FLOW_OPENING;
@@ -1719,6 +1696,8 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       else {
         // ⛔ THE FLOWING OPENING (`FLOW_OPENING`): the depth squashed onto the FRONT FACE (`faceZ`, the text's front: from
         // HOME the flat text is the 2D) and grown back: the HEADLINE (one depth; the edge glow grows with it).
+        // ⛔ THE SUBTEXT (9 December 2026): ONE BLOCK fading in, full depth, over `subFadeS` (below). The light-from-black fade
+        // and its ⚠ below still hold; the per-letter schedule is ⚰️ history:
         // ⛔ THE SUBTEXT: each letter REVEALED ALREADY EXTRUDED (28 November 2026, Carl: *"Theres no point in pytting an
         // animation on something a human cannot see"*): full depth, FADING IN WITH ITS 2D LETTER — the 2D's own schedule
         // (`FLOW_SCRIPT`, `hero-bench.tsx`): a letter at share f of its line's ink starts at subLineS · acos(1 − 2f) / π and
@@ -1735,16 +1714,11 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
         const squash = (d: Node<"float">) => vec3(positionLocal.x, positionLocal.y, fz.add(positionLocal.z.sub(fz).mul(d.max(0.001))));
         (headMat as unknown as { positionNode: unknown }).positionNode = squash(headDepth);
         headMat.emissiveNode = headMat.emissiveNode.mul(headDepth);
-        const gl = glyphLeftX(subMesh.geometry);
-        const startS = new Float32Array(gl.length);
-        for (let i = 0; i < gl.length; i++) {
-          const r = pos.getY(i) > midY ? x1 : x2;
-          const share = Math.min(1, Math.max(0, (gl[i] - r[0]) / (r[1] - r[0])));
-          startS[i] = (FLOW_OPENING.subLineS * Math.acos(1 - 2 * share)) / Math.PI;
-        }
-        subMesh.geometry.setAttribute("glyphStart", new THREE.BufferAttribute(startS, 1));
+        // ⛔ 9 December 2026 (`FLOW_OPENING.subFadeS`): the whole subtext as ONE BLOCK, both lines on one clock, faded over
+        // `subFadeS` — no per-letter start. ⚰️ Was: each glyph's start from its share of its line's ink (`glyphLeftX`,
+        // subLineS · acos(1 − 2f) / π), faded over `letterGrowS` — the reveal (28 November)
         const clock = positionLocal.y.greaterThan(midY).select(subClock1, subClock2);
-        const a = clock.sub(attribute<"float">("glyphStart")).div(FLOW_OPENING.letterGrowS).clamp(0, 1);
+        const a = clock.div(FLOW_OPENING.subFadeS).clamp(0, 1);
         subMat.emissiveNode = subMat.emissiveNode.mul(a);
         (subMat as unknown as { outputNode: unknown }).outputNode = vec4(output.rgb.mul(a), output.a);
         subMat.maskNode = a.greaterThan(0);
@@ -2846,7 +2820,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     // 2: from halfway through the 2D's fade, or the scene's first frame if later
     if (flowOpen.growAt < 0) flowOpen.growAt = Math.max(FLOW_TIMES.growAt, flowOpen.t0);
     headDepth.value = easeSine((t - flowOpen.growAt) / f.growS);
-    // 3: the 3D subtext — BOTH lines revealed together (each letter already extruded, fading in over `letterGrowS`), left to
+    // 3: the 3D subtext — ⚰️ until 9 December (the take below replaces it): BOTH lines revealed together (each letter already extruded, fading in over `letterGrowS`), left to
     // right at the 2D's letter speed, from when the 2D's SECOND
     // line reaches its last few words (`sub3dAt`); never before 28% of the headline's growth.
     // ⛔ 29 November 2026, Carl: *"the 3d starts after fewer 2d are on. if that happens later you would get the flow right"*
@@ -2855,7 +2829,11 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     // would end ~4 s later), at the 2D's speed (Carl, 26 November: the extrusion at the reveal's speed), `sub3dAt` 0.6 of
     // line 2's time (~"for sore eyes."). The logo no longer waits for it (the 3D headline's rule, above).
     // ⚰️ Was: each line WITH its 2D reveal (`lagFrac` 0), so on a first visit it started with the 3D's first frame, behind
-    const s3 = Math.max(FLOW_TIMES.sub[1] + f.sub3dAt * f.subLineS, flowOpen.growAt + f.subFrac * f.growS);
+    // ⛔ 9 December 2026 (`FLOW_OPENING.subFadeS`, a take): the 3D subtext FADES IN AS ONE BLOCK, under the 2D, from the 2D's
+    // own start (`FLOW_TIMES.sub[0]`) or the scene's first frame if later — never after the 2D is up for long, so the 2D can
+    // go (`subDone`) and the camera may move. ⚰️ Was (29 November): from `sub3dAt` of the 2D's second line, both lines swept
+    // left to right at the 2D's speed (above)
+    const s3 = Math.max(FLOW_TIMES.sub[0], flowOpen.t0);
     flowOpen.subAt = [s3, s3];
     stepFlowSub();
     // 4: the logo, once the 3D HEADLINE is in (fully grown) — the text it leans on — and built. The SUBTEXT runs on its own
@@ -2880,7 +2858,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       reveal2.value = 1e9;
       // (the flowing opening: the headline fully deep; the subtext's letters run on to their end, its clock kept going)
       headDepth.value = 1;
-      if (flowing && opening.t < flowOpen.subAt[1] + FLOW_OPENING.subLineS + FLOW_OPENING.letterGrowS) {
+      if (flowing && opening.t < flowOpen.subAt[1] + FLOW_OPENING.subFadeS) {
         opening.t += delta;
         stepFlowSub();
       } else {
@@ -3349,7 +3327,8 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     },
     get openingInfo() {
       const r = (v: number) => Math.round(v * 100) / 100;
-      const sDone = (k: 0 | 1) => flowing && flowOpen.subAt[k] >= 0 && opening.t >= flowOpen.subAt[k] + FLOW_OPENING.subLineS + FLOW_OPENING.letterGrowS;
+      // the subtext's 3D fully in (its block fade done, 9 December 2026) — `hero-bench.tsx` dissolves the 2D then
+      const sDone = (k: 0 | 1) => flowing && flowOpen.subAt[k] >= 0 && opening.t >= flowOpen.subAt[k] + FLOW_OPENING.subFadeS;
       return { t: r(opening.t), ready: openingReady(), subAtS: r(opening.subT), fadeAtS: r(opening.fadeT), done: opening.done, lit: r(lit.value), logoOpacity: r(logoOpacity()), flowing, growAt: r(flowOpen.growAt), headDepth: r(headDepth.value), subExtrudeAt: [r(flowOpen.subAt[0]), r(flowOpen.subAt[1])] as [number, number], subDone: [sDone(0), sDone(1)] as [boolean, boolean] };
     },
     get blobs() {
