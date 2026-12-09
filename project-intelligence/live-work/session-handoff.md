@@ -6,7 +6,16 @@ session that reads it, once its replacement is written. The session ended on a P
 **The record:** D-101 in `decisions.md`, from *"⛔ PHASE 5's METHOD: A TIMECODED GUIDE"* (9 Dec) to the end; and
 `live-work/hero-shot-list.md`, `live-work/structural-note-hero-camera-direction-14-november.md` **v2.0**.
 
-## ⛔ FIRST: ASK CARL HOW WINDOWS UPDATE WENT (not site work)
+## ✔ WINDOWS UPDATE RESOLVED (9 December, 21:42) — the in-place reinstall ("Fix problems using Windows Update")
+
+Checked after it: **26H2 build 26300.10248** (KB5135566 installed), nothing pending; the AMD Radeon driver present (not a
+generic one — Chrome's 3D not on software); Text size 100% (the density unchanged); Wi-Fi / Bluetooth / the Xbox pad OK;
+node 25.9, npm, git, ffmpeg, Python working; the repo intact and level; 42.1 GB free. Left, Carl's: one more restart when
+convenient (a CBS reboot pending — normal after a reinstall); `C:\Windows.old` (the way back, ~10 days; his to remove; read as ~46 GB — Storage settings shows the true reclaimable
+figure).
+The history below is kept for the record.
+
+## (history) WINDOWS UPDATE — what failed and why (not site work)
 
 - **KB5135566** (the December cumulative update) fails STAGING with **0x80070306**: its patches would not apply to the store's
   base files (CBS.log `Hydration failed`, mostly Hyper-V / VM bus / WSL / IIS). DISM RestoreHealth **0x800f0915**: 1,641 of
