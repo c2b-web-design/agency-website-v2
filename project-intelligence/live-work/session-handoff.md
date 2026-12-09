@@ -20,6 +20,11 @@ started; everything below this section stands as written. Diagnosis by reading o
   `live-work/scripts/install-lenovo-driver-9-december.ps1` (installs that one update only; prints Result / code / restart
   needed); (2) `DISM /Online /Cleanup-Image /RestoreHealth` — **RUNNING when this was written**;
   (3) `sfc /scannow`; (4) restart, Retry KB5135566. **Ask Carl for DISM's and sfc's final lines and the Lenovo result.**
+- **DISM RESULT (13:41): 0x800f0915, "repair content could not be found".** CBS.log summary: 1,652 detected, 1,641 repaired
+  (FileFlags); **11 payload files unrepairable — ALL version 10.0.26100.10248** (the December update's own, half-staged:
+  ten IIS shared-library / web-engine files + CmAgent.dll), not the running 10075. WU serves no repair copy of an
+  uninstalled version. **Next given to Carl:** `sfc /scannow` (checks the RUNNING system) → Retry KB5135566 once → if it
+  fails, "Fix problems using Windows Update" (the dependable route).
 - **If DISM finds nothing to repair, or it fails again:** the standalone KB5135566 from the Microsoft Update Catalog, or
   Settings → System → Recovery → "Fix problems using Windows Update" (in-place reinstall, keeps files and apps). Carl chooses.
 - Read the new failure in `C:\Windows\Logs\CBS\CBS.log` (or the newest `CbsPersist_*.log`): grep `Hydration failed for component`.
