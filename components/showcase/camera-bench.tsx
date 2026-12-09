@@ -349,6 +349,11 @@ class BenchStore {
   private commit(chain: Chain, action = true) {
     this.chain = chain;
     this.derived = derive(chain);
+    // ⛔ THE PLAYHEAD NEVER OUTLIVES THE SHOT (Carl, 9 December 2026: *"if theres no clip there it should read zero"*): every
+    // chain change passes here, so a shorter shot clamps the playhead to its end — an empty timeline reads 0. Delete and the
+    // drag's end clamped for themselves; the Builder's take, withdrawn by its own path (`syncBuilderTake`), did not, and left
+    // the Vader move's 13.7 s on an empty timeline. Nothing that lengthens the shot is touched.
+    if (this.T > this.derived.end) this.T = this.derived.end;
     this.selection = this.selection.filter((id) => chain.clips.some((c) => c.id === id));
     if (!chain.tracks.includes(this.armedCam)) this.armedCam = chain.tracks[chain.tracks.length - 1];
     if (this.ui) this.ui.commit(chain, { action });

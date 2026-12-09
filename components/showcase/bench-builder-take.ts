@@ -56,8 +56,16 @@ export type BuilderTake = {
  *  (`arch-idea.tsx`, `?idea=arch`). `version` 5 only so the bench places it afresh (take 4's clip was withdrawn on
  *  9 November); the move is take 4's. ⚠ It is the BENCH's take, on every idea's timeline: on the hero's it flies through
  *  empty air. */
-export const BUILDER_TAKE: BuilderTake | null = {
+/** ⛔ REMOVED, NOT DELETED (9 December 2026, D-101). Carl, opening `?idea=story` for Phase 5: *"the barrel roll Vader move is
+ *  there. It shouldnt be."* → *"When opening a new project the timeline should be empty. Authorisation given to remove it
+ *  but not delete it."* Off the timeline (`BUILDER_TAKE` null: the bench withdraws the Builder's clip, `syncBuilderTake`);
+ *  the move KEPT here, exactly as restored on 14 November — to restore it, hand it back as `BUILDER_TAKE` with a new
+ *  `version`. ⚠ The bench keeps ONE timeline for every idea (`camera-bench.tsx`'s chain key), so a take lands on all of
+ *  them; an empty timeline per new project is Carl's rule, its mechanism not yet built. */
+export const VADER_MOVE_TAKE_4: BuilderTake = {
   version: 5,
   name: "The Vader move, take 4",
   barrel: { from: "default", to: [0, 429.05184025084225, -816], turns: 2, radiusCm: 120, spiralStartZ: 1714, spiralEndZ: 600, rollEase: 0.4, paceCms: 280, rampS: 2, landS: 2.5 },
 };
+
+export const BUILDER_TAKE: BuilderTake | null = null;
