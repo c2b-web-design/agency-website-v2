@@ -18,6 +18,17 @@ session that reads it, once its replacement is written. The session ended on a P
   PC, not Rebuild PC. To read a new failure: `C:\Windows\Logs\CBS\CBS.log`, grep `Hydration failed for component`.
 - A script Carl runs needs its FULL path: `powershell -ExecutionPolicy Bypass -File "C:\Users\Carl Buckley\agency-website-v2\project-intelligence\live-work\scripts\<file>"` (a relative path failed).
 
+## ⛔ PHASE 5 — THE NEXT SESSION's FIRST JOB (Carl, 9 December, before the restart)
+
+> "in the next session what we will do first is move the camera into position. We will need the subtext in shot. then get
+> the subtext to reveal at the appropriate time."
+
+→ **1. SHOT 1's MOVE: HOME → the position, the SUBTEXT IN SHOT** (the camera free once the 2D is gone; aimed at the text —
+*"no logo is there yet"*; position B's frame already held the subtext on the floor, to be checked with it as a requirement).
+**2. THE SUBTEXT's REVEAL at the appropriate time** — Carl's idea: revealed in 3D, letter by letter, up close, once the
+camera is in position (the 2D subtext dropped; the block-fade take in the code today would be replaced). Both need the hero to
+play a move (the player, structural): name the files and ask, and settle the gate's route (below) first.
+
 ## ⛔ PHASE 5 — WHERE IT STANDS
 
 **The method (Carl):** the camera bench perfects INDIVIDUAL shots; the hero PLAYS THEM BACK FROM THE BEGINNING on a refresh;
