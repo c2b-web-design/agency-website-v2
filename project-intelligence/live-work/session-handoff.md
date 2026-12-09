@@ -16,6 +16,12 @@ session that reads it, once its replacement is written. The session ended on a P
 - **Carl restarted to finish it, then: Retry KB5135566 ONCE.** If it fails again → Settings → System → Recovery →
   **"Fix problems using Windows Update" → Reinstall now** (keeps apps, files, settings; ~1 h, several restarts). Not Reset
   PC, not Rebuild PC. To read a new failure: `C:\Windows\Logs\CBS\CBS.log`, grep `Hydration failed for component`.
+- **AFTER THE RESTART (18:08):** the Lenovo driver finished ("Installation Successful" 18:07). **KB5135566 failed AGAIN at
+  18:39 with 0x800F0993** — the same failure in the new servicing stack's words (TurboStack staging: "Could not hydrate
+  coadmin.dll / uihelper.dll … 10.0.26100.10248"); **KB5043080 (the base package) failed to stage with it**; at 18:13 the
+  half-staged update could not be removed ("Absent … 0x800736b3"). Matches November's reported trio (0x80070306 /
+  0x800f0993 / 0x800f0989). Copilot's second opinion (pasted by Carl): Catalog first, then the in-place repair; the Builder,
+  with KB5043080 failing: **straight to "Fix problems using Windows Update" → Reinstall now.** Ask Carl the outcome.
 - A script Carl runs needs its FULL path: `powershell -ExecutionPolicy Bypass -File "C:\Users\Carl Buckley\agency-website-v2\project-intelligence\live-work\scripts\<file>"` (a relative path failed).
 
 ## ⛔ PHASE 5 — THE NEXT SESSION's FIRST JOB (Carl, 9 December, before the restart)
