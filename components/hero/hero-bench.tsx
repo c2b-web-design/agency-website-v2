@@ -9,6 +9,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import Container from "@/components/layout/container";
 import { BTN, Edges, FEEL, readPad, rigAt, stepRig, type Intent, type Rig } from "@/components/showcase/camera-pad";
 import { createHeroScene, FLOOR_Y, FLOW_OPENING, FLOW_TIMES, HERO_ENVIRONMENTS, HOME, type HeroEnvironment } from "./hero-scene";
+import { HERO_UNITS_PER_CM } from "./hero-frame";
 import { RAIN_MAX_DROPS } from "./hero-rain";
 import { LOGO_OUTLINE } from "@/components/about/logo-mark-outline";
 
@@ -57,6 +58,28 @@ function writePose(p: Pose) {
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
+
+/** ⛔ ONE RULER ON BOTH PAGES (Carl, 9 December 2026: *"why are the numbers different. i know how high from the ground the
+ *  camera is. 2 different numbers are telling me the same thing"*). The Camera panel reads in the CAMERA BENCH's ruler —
+ *  metres, x from the centre line · y above the floor · z out from the origin — and the TURN / TILT the bench's rig holds
+ *  (degrees, YXZ: turn + = left, tilt + = up), so the two pages' numbers match by eye. The scale is `hero-frame.ts`'s, the
+ *  one the bench converts by. Copy still gives the scene's raw units (and the bench reading beside them). */
+/** metres, two decimals, a plain hyphen for minus (the 26 October bench harness parses it), never "-0.00" — ⚠ THE SAME FORMAT as the camera bench's HUD (`signedM`) */
+const metres = (units: number) => {
+  const v = Math.round((units / HERO_UNITS_PER_CM / 100) * 100) / 100;
+  return `${v < 0 ? "-" : ""}${Math.abs(v).toFixed(2)}`;
+};
+// ⚠ THE SAME FORMAT as the camera bench's HUD (`camera-bench.tsx`'s `signedDeg`): change both together
+const signedDeg = (d: number) => {
+  const v = Math.round((((((d + 180) % 360) + 360) % 360) - 180) * 10) / 10;
+  return `${v < 0 ? "-" : "+"}${Math.abs(v).toFixed(1)}°`;
+};
+/** the camera's turn and tilt (degrees) from where it faces */
+const aimOf = (camera: THREE.Camera) => {
+  const d = camera.getWorldDirection(new THREE.Vector3());
+  return { turn: THREE.MathUtils.radToDeg(Math.atan2(-d.x, -d.z)), tilt: THREE.MathUtils.radToDeg(Math.atan2(d.y, Math.hypot(d.x, d.z))) };
+};
+const benchReading = (p: THREE.Vector3) => `${metres(p.x)} · ${metres(p.y - FLOOR_Y)} · ${metres(p.z)} m`;
 
 /**
  * ⛔ THE FLOWING OPENING's 2D (26 November 2026; `hero-scene.ts`, `FLOW_OPENING`, its header, for Carl's words and the four
@@ -210,7 +233,7 @@ export default function HeroBench() {
     };
 
     // the readout's values (the panel's Camera folder lists them)
-    const readout = { position: "", target: "", distance: "", fov: "", window: "", backend: "" };
+    const readout = { position: "", aim: "", target: "", distance: "", fov: "", window: "", backend: "" };
     const pose = (): Pose => ({
       position: camera.position.toArray().map(r1) as Pose["position"],
       target: (controls ? controls.target.toArray() : HOME.target).map(r1) as Pose["target"],
@@ -219,9 +242,13 @@ export default function HeroBench() {
     const refreshReadout = () => {
       const p = pose();
       const { w, h } = size();
-      readout.position = p.position.join(", ");
-      readout.target = p.target.join(", ");
-      readout.distance = String(r1(controls ? camera.position.distanceTo(controls.target) : camera.position.length()));
+      // the bench's ruler (`benchReading`, above): metres, the floor at 0; turn and tilt as the bench's rig holds them
+      const tgt = controls ? controls.target : new THREE.Vector3(...HOME.target);
+      const a = aimOf(camera);
+      readout.position = benchReading(camera.position);
+      readout.aim = `turn ${signedDeg(a.turn)} · tilt ${signedDeg(a.tilt)}`;
+      readout.target = benchReading(tgt);
+      readout.distance = `${metres(camera.position.distanceTo(tgt))} m`;
       readout.fov = `${p.fov}°`;
       readout.window = `${w} × ${h} layout px, zoom ${r1(zoom * 100) / 100}, DPR ${window.devicePixelRatio}`;
       readout.backend = backend;
@@ -561,7 +588,9 @@ export default function HeroBench() {
         copy: () => {
           refreshReadout();
           const { w, h } = size();
-          const text = `HOME ${JSON.stringify({ ...pose(), window: { w, h }, zoom, dpr: window.devicePixelRatio, backend })}`;
+          // the scene's RAW units (what the Builder builds from), and the bench's reading beside them (what Carl matches)
+          const bench = { position: readout.position, aim: readout.aim, target: readout.target };
+          const text = `HOME ${JSON.stringify({ ...pose(), bench, window: { w, h }, zoom, dpr: window.devicePixelRatio, backend })}`;
           navigator.clipboard.writeText(text).then(
             () => copyCtl.name("Copied"),
             () => copyCtl.name("Copy failed"),

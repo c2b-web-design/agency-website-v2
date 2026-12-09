@@ -67,6 +67,9 @@ type View = TransportView & {
   mmOnPage: boolean;
   fov: number;
   at: { x: number; y: number; z: number };
+  /** ⛔ the TURN and TILT of the camera shown (degrees, the rig's: turn + = left, tilt + = up; turn wrapped to ±180) — on the
+   *  HUD beside where it stands, so a hero position is matched by eye (Carl, 9 December 2026; the hero's panel reads the same) */
+  aim: { turn: number; tilt: number };
   /** the bench's measure (`BENCH_MEASURE`, frozen 9 November 2026 — was the LIVE measure); clips use the chain's units */
   units: { d: number; up: number; zc: number };
   rec: { at: number; length: number; cam: number } | null;
@@ -196,6 +199,17 @@ function savedRig(key: typeof CAMERA_KEY | typeof EYE_KEY = CAMERA_KEY): Rig | n
   return v1 ? rigAt(v1.x, v1.y + OLD_ORIGIN.y, v1.z + OLD_ORIGIN.z, v1.yaw, v1.pitch, v1.fov) : null;
 }
 /** what the store derives from a chain ON CHANGE, never per frame */
+/** degrees, signed, wrapped to ±180, one decimal — ⚠ THE SAME FORMAT as the hero's Camera panel (`hero-bench.tsx`'s
+ *  `signedDeg`), so the two pages' numbers match by eye; change both together */
+const signedDeg = (d: number) => {
+  const v = Math.round((((((d + 180) % 360) + 360) % 360) - 180) * 10) / 10;
+  return `${v < 0 ? "-" : "+"}${Math.abs(v).toFixed(1)}°`;
+};
+/** metres, two decimals, a plain hyphen for minus (the 26 October bench harness parses it), never "-0.00" — ⚠ THE SAME FORMAT as the hero's panel (`hero-bench.tsx`'s `metres`) */
+const signedM = (m: number) => {
+  const v = Math.round(m * 100) / 100;
+  return `${v < 0 ? "-" : ""}${Math.abs(v).toFixed(2)}`;
+};
 const derive = (chain: Chain) => ({ points: editPoints(chain), end: chainEnd(chain), numbers: numberClips(chain) });
 const NOTICE_MS = 4000;
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
@@ -1038,6 +1052,7 @@ class BenchStore {
       mmOnPage: !!this.ideaHome,
       fov: shot.fov,
       at: { x: shot.x, y: shot.y, z: shot.z },
+      aim: { turn: ((((shot.yaw + 180) % 360) + 360) % 360) - 180, tilt: shot.pitch },
       units: { d: m.d, up: m.up, zc: m.zc },
       rec: this.rec ? { at: this.rec.at, length: this.rec.sampler.length, cam: this.rec.cam } : null,
       view: this.view,
@@ -1996,8 +2011,12 @@ function CameraBenchInner() {
               {view && (
                 <>
                   <div>
-                    {((view.at.x * CM_PER_PX) / 100).toFixed(2)} · {(((view.at.y - world.floor) * CM_PER_PX) / 100).toFixed(2)} ·{" "}
-                    {(((view.at.z - world.z1) * CM_PER_PX) / 100).toFixed(2)} m
+                    {signedM((view.at.x * CM_PER_PX) / 100)} · {signedM(((view.at.y - world.floor) * CM_PER_PX) / 100)} ·{" "}
+                    {signedM(((view.at.z - world.z1) * CM_PER_PX) / 100)} m
+                  </div>
+                  {/* ⛔ ONE RULER ON BOTH PAGES (Carl, 9 December 2026): where it POINTS, as the hero's Camera panel shows it */}
+                  <div data-hud-aim>
+                    turn {signedDeg(view.aim.turn)} · tilt {signedDeg(view.aim.tilt)}
                   </div>
                   <div className="text-neutral-500">{view.mm.toFixed(0)} mm lens</div>
                   {/* third person: the position and lens above are the PiP camera's (where switching off puts Carl) */}
