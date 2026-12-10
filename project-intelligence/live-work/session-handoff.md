@@ -6,12 +6,15 @@ the session that reads it, once its replacement is written.
 **The record:** D-101 in `decisions.md`, every entry dated 10 December (from *"PHASE 5 GOES WITHOUT THE ARCHITECT"* to the
 end); R-122, **R-123**; `live-work/hero-shot-list.md` (SHOT 1, SHOT 2 / Cam 2).
 
-## ⛔⛔ FIRST: CARL IS RE-EVALUATING THE PROCESS — ASK HIM BEFORE STARTING ANYTHING
+## ⛔⛔ FIRST: "ONE CAMERA TO RULE THEM ALL" — THE PRINCIPLES STAND, THE HOW IS EASIER
 
 Carl, at the session's end: *"so this new camera information which im gonna call "One camera to rule them all" changes the
-process and the thinking. It makes it easier. So im going to re evalute for the next session."* → the scene has ONE camera;
-"Cam 1 / Cam 2" are its places at moments; each shot is placed for itself. **Open by asking how he wants the process to
-change.** The push-in plan below is the state BEFORE his re-evaluation, not an instruction.
+process and the thinking. It makes it easier."* … *"i didnt know i could ask you shoot this from this position, the camera
+spawns somewhere else, now shoot this etc i dont even have to shoot things in order"* … *"The virtual same way. The
+principles still apply, its how we go about it that will be easier and different."* → **the principles unchanged** (the four
+chunks, the edit's shape, the world's light, approval at a chunk's end); **the how:** the scene has ONE camera, each shot is
+placed for itself (position + when in the story, anchored to the scene's events), directed in ANY ORDER; no travel planned
+between shots. The push-in below is still the next subject unless Carl picks another shot first. ⛔ Carl: *"the re evaluation comes between sessions. i already know the route, in session we get down to the practicalities."* — he arrives with the route: take his lead and get to work.
 
 ## ⛔ THE NEXT SUBJECT — THE PUSH-IN (Carl's to place)
 
