@@ -6,6 +6,13 @@ the session that reads it, once its replacement is written.
 **The record:** D-101 in `decisions.md`, every entry dated 10 December (from *"PHASE 5 GOES WITHOUT THE ARCHITECT"* to the
 end); R-122, **R-123**; `live-work/hero-shot-list.md` (SHOT 1, SHOT 2 / Cam 2).
 
+## ⛔⛔ FIRST: CARL IS RE-EVALUATING THE PROCESS — ASK HIM BEFORE STARTING ANYTHING
+
+Carl, at the session's end: *"so this new camera information which im gonna call "One camera to rule them all" changes the
+process and the thinking. It makes it easier. So im going to re evalute for the next session."* → the scene has ONE camera;
+"Cam 1 / Cam 2" are its places at moments; each shot is placed for itself. **Open by asking how he wants the process to
+change.** The push-in plan below is the state BEFORE his re-evaluation, not an instruction.
+
 ## ⛔ THE NEXT SUBJECT — THE PUSH-IN (Carl's to place)
 
 After Cam 2's cut, back on Cam 1 (STORY ~4.3 s, the wobble ending), **a push-in as the blobs appear and the logo transforms.**
