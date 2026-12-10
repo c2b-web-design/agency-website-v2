@@ -65,6 +65,30 @@ process was at the time; `context-rules.md` forbids retroactive rewriting.
 
 ---
 
+## R-123 — The Hero, Phase 5 So Far: Shot 1's Arc, Cam 2's Cut (Take 2), The Subtext Reveal, The Opening's Smoothness (D-101): APPROVED SO FAR
+
+**Date:** 2026-12-10
+**Reviewer:** Human Founder
+**Subject:** `/proto/hero` from HOME (the player): the headline (the 2D held still until the start-up settles; the 3D fading in
+under it over 36 drawn frames; the hand-over spread across the growth) → shot 1's 4.4 s arc to Carl's end position (the aim
+turned so the text stays in shot) → the subtext revealed letter by letter in 3D at the camera's arrival (3.8 s) → the logo,
+its back on Cam 1 → CAM 2 from 0.4 s before lift-off to 0.4 s before the wobble's end (the front: the leap, the landing, the
+wobble) → Cam 1. `hero-direction.ts`, `hero-scene.ts`, `hero-bench.tsx`; the bench's copy (`camera-bench.tsx`). Commits
+`30ec640` and the one recording this entry.
+
+**Carl's verdict, verbatim:** *"Approved so far."* (Earlier the same day: the arc *"how i visualised it"* (R-122); the 300 ms
+cut *"a bit less rushed"*; the reveal *"very good"*; the fade-in *"Thats got it, well done"*; take 2 of the cut *"a lot
+smoother, better flow"*.)
+
+**Findings:**
+
+- ✔ **Approved so far**, at that level: the shot as it stands to Cam 1's return after the wobble.
+- ⚠ **Not covered:** the PUSH-IN after Cam 2 (not built: a curved move revealing the text's blob-lit sides, its end Carl's
+  to place); the site's page (the hero still on `/proto/hero`); Carl's machine's frame times were not measured (headless
+  figures only); any window but his.
+
+---
+
 ## R-122 — The Hero, Shot 1's Move On The Camera Bench: Cam 1, The Arc (D-101): ON THE WAY (not approved: mid-chunk)
 
 **Date:** 2026-12-10

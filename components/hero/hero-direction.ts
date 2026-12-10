@@ -115,19 +115,25 @@ export const CAM2 = { position: [224, 104, 183], target: [0, 96, 0], fov: 45 } a
 export const cam2Pose = () => poseLooking(CAM2.position, CAM2.target, CAM2.fov);
 
 /**
- * ⛔ THE EDIT (Carl, 10 December 2026: *"Cam 1 will show the back of the logo as it appears ... Cam 2 should show the leap but
- * just before the touchdown switch back to Cam 1"*). ONE SOURCE, in STORY time (0 = the lean: the logo fully in): Cam 2 IN at
- * `cam2InStoryS` (0.3 s, Carl's note on the hero; ~1.7 s of its front before the leap), OUT `cam2OutBeforeTouchdownS` before TOUCHDOWN (6 frames) — the
- * Builder's proposal, accepted by Carl to be judged in playback. THE HERO cuts on its own live clock (`hero-bench.tsx`: the
- * story time and the arrival's real touchdown, `hero-scene.ts`). THE BENCH's TIMELINE is one fixed clock — a FAST load with the
- * beats: the headline grown 2.75 s, the move 4.4 s, the reveal 3.8 s (Carl), the logo's fade 1.2 s (`OPENING.logoFadeS`) →
- * STORY 0 at `benchStory0S` 12.15 s; touchdown STORY 2.7 s (`ARRIVAL`, `events.md` 29 November). ⚠ The bench's numbers are
- * copies of `hero-scene.ts`'s, UNASSERTED (this file stays pure for the bench): change one there, change it here.
+ * ⛔ THE EDIT — ONE SOURCE, in STORY time (0 = the lean: the logo fully in), each cut ANCHORED TO THE SCENE's EVENTS (the hero
+ * reads them live: `hero.direction`, `hero-scene.ts`):
+ * - Cam 1 lingers on the leaning logo (its back) until `cam2InBeforeLiftoffS` before LIFT-OFF;
+ * - CAM 2 (the front) for the leap, the landing and the wobble, until `cam2OutBeforeEndS` before the ARRIVAL's END (the wobble
+ *   done); then back to Cam 1 (the push-in for the blobs: to come).
+ * ⛔ TAKE 2 (Carl, 10 December 2026: *"im not happy with the cut. Even though the direction is right it feels to quick, too
+ * jarring at this stage in the scene."* … *"We should linger on the logo with Cam 1 for longer. Just before the jump - then
+ * switch to Cam 2 and stay there longer. We should get the landing from Cam 2. As we are coming out of the wobble - then back
+ * to Cam 1 and the push in for the blobs appearance as the logo transforms."*). The 0.4 s leads are the Builder's, takes.
+ * ⚰️ Take 1: in at STORY 0 (then 0.3, Carl: *"300ms later"*), out 0.2 s before touchdown.
+ * THE BENCH's TIMELINE is one fixed clock — a FAST load with the beats: the headline grown 2.75 s, the move 4.4 s, the reveal
+ * 3.8 s (Carl), the logo's fade 1.2 s (`OPENING.logoFadeS`) → STORY 0 at `benchStory0S` 12.15 s; lift-off STORY 2.0 s
+ * (`ARRIVAL.holdS`), the arrival's end STORY 4.7 s (touchdown 2.7 + `LAND_WOBBLE` 2.0). ⚠ The bench's numbers are copies of
+ * `hero-scene.ts`'s, UNASSERTED (this file stays pure for the bench): change one there, change it here.
  */
 export const EDIT = (() => {
   const ms = (v: number) => Math.round(v * 1000) / 1000; // whole milliseconds: 12.15, not 12.149999…
-  // ⛔ Cam 2 IN 300 ms after STORY 0 (Carl, 10 December 2026, on the hero: *"The switch to Cam 2 should be 300ms later."*; ⚰️ was 0)
-  const cam2InStoryS = 0.3, cam2OutBeforeTouchdownS = 0.2, revealS = 3.8;
+  const cam2InBeforeLiftoffS = 0.4, cam2OutBeforeEndS = 0.4, revealS = 3.8;
   const benchStory0S = ms(SHOT1.benchHoldS + SHOT1.moveS + revealS + 1.2);
-  return { revealS, cam2InStoryS, cam2OutBeforeTouchdownS, benchStory0S, cam2InS: ms(benchStory0S + cam2InStoryS), cam2OutS: ms(benchStory0S + 2.7 - cam2OutBeforeTouchdownS) };
+  const benchLiftoff = 2.0, benchArrivalEnd = 2.7 + 2.0;
+  return { revealS, cam2InBeforeLiftoffS, cam2OutBeforeEndS, benchStory0S, cam2InS: ms(benchStory0S + benchLiftoff - cam2InBeforeLiftoffS), cam2OutS: ms(benchStory0S + benchArrivalEnd - cam2OutBeforeEndS) };
 })();

@@ -38,7 +38,7 @@ const b = await chromium.launch({ channel: "chrome", args: ARGS });
     const step = () => {
       const d = h.hero.direction;
       window.__rec.push({ ...d, cam: h.camera.position.toArray(), fade: h.hero.openingInfo.fadeAtS, directing: document.querySelector("[data-hero-directing]")?.dataset.heroDirecting });
-      if (!(d.storyStarted && d.storyT > 4)) requestAnimationFrame(step);
+      if (!(d.storyStarted && d.storyT > 5.5)) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   });
@@ -48,17 +48,17 @@ const b = await chromium.launch({ channel: "chrome", args: ARGS });
     const last = await p.evaluate(() => window.__rec.at(-1));
     if (out && last) {
       if (!shots.move && last.moveAt >= 0 && last.openingT >= last.moveAt + 2.2 && !last.storyStarted) { shots.move = true; await p.screenshot({ path: `${out}/1-mid-move.png` }); }
-      if (!shots.cam2 && last.storyStarted && last.storyT >= 1.2 && last.storyT < 2.3) { shots.cam2 = true; await p.screenshot({ path: `${out}/2-cam2.png` }); }
-      if (!shots.back && last.storyStarted && last.storyT >= 3.2) { shots.back = true; await p.screenshot({ path: `${out}/3-back-on-cam1.png` }); }
+      if (!shots.cam2 && last.storyStarted && last.storyT >= 3.2 && last.storyT < 3.6) { shots.cam2 = true; await p.screenshot({ path: `${out}/2-cam2.png` }); }
+      if (!shots.back && last.storyStarted && last.storyT >= 4.8) { shots.back = true; await p.screenshot({ path: `${out}/3-back-on-cam1.png` }); }
     }
-    if (last?.storyStarted && last.storyT > 4) break;
+    if (last?.storyStarted && last.storyT > 5.5) break;
     await p.waitForTimeout(40);
   }
   const rec = await p.evaluate(() => window.__rec);
   // what the edit says for each recorded moment
   const want = (r) => {
     if (r.storyStarted) {
-      const c2 = r.storyT >= dir.EDIT.cam2InStoryS && r.storyT < r.touchdownS - dir.EDIT.cam2OutBeforeTouchdownS;
+      const c2 = r.storyT >= r.liftoffS - dir.EDIT.cam2InBeforeLiftoffS && r.storyT < r.arrivalEndS - dir.EDIT.cam2OutBeforeEndS;
       return { seg: c2 ? "cam2" : "end", pos: hu(c2 ? dir.cam2Pose() : dir.shot1PoseAt(1)) };
     }
     if (r.moveAt >= 0 && r.openingT >= r.moveAt) return { seg: r.openingT < r.moveAt + dir.SHOT1.moveS ? "move" : "end", pos: hu(dir.shot1PoseAt(dir.shot1Ease((r.openingT - r.moveAt) / dir.SHOT1.moveS))) };
@@ -79,7 +79,7 @@ const b = await chromium.launch({ channel: "chrome", args: ARGS });
   const cutOut = rec.find((r, i) => i > 0 && r.storyStarted && want(rec[i - 1]).seg === "cam2" && want(r).seg === "end");
   console.log(`(a) frames recorded ${rec.length}; per segment ${JSON.stringify(segs)}; directing ${rec[0]?.directing}`);
   console.log(`    the move from opening ${moveAt?.toFixed(3)} s (the headline grown); the logo's fade began ${fadeAt} s (expected ≥ ${(moveAt + dir.SHOT1.moveS + dir.EDIT.revealS).toFixed(2)})`);
-  console.log(`    Cam 2 in at story ${cutIn?.storyT.toFixed(3)} s, out at story ${cutOut?.storyT.toFixed(3)} s (touchdown ${rec.at(-1).touchdownS.toFixed(3)} − 0.2)`);
+  console.log(`    Cam 2 in at story ${cutIn?.storyT.toFixed(3)} s (lift-off ${rec.at(-1).liftoffS} − 0.4), out at story ${cutOut?.storyT.toFixed(3)} s (the arrival's end ${rec.at(-1).arrivalEndS.toFixed(3)} − 0.4)`);
   console.log(`    worst camera vs the edit: ${worst.toFixed(3)} cm at ${JSON.stringify(worstAt)} -> ${worst < 0.5 && segs.home && segs.move && segs.cam2 && segs.end && fadeAt >= moveAt + dir.SHOT1.moveS + dir.EDIT.revealS - 0.02 ? "PASS" : "FAIL"}`);
   if (errs.length) console.log("    page errors:", errs);
   await ctx.close();

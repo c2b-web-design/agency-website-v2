@@ -669,8 +669,8 @@ export default function HeroBench() {
      * fine-tuning a position: no player), each frame, on the scene's OWN live clock (`hero.direction`, unrounded):
      * - HOME until the move's start (the 3D headline fully grown, `beatsAt`); then SHOT 1's ARC over `SHOT1.moveS`, eased;
      *   then the END held (through the reveal's slot and the logo's appearance — its back, Cam 1);
-     * - from STORY `EDIT.cam2InStoryS` CAM 2 (static), until `EDIT.cam2OutBeforeTouchdownS` before the arrival's REAL
-     *   touchdown; then back to CAM 1's END, held.
+     * - CAM 2 (static) from `EDIT.cam2InBeforeLiftoffS` before LIFT-OFF until `EDIT.cam2OutBeforeEndS` before the arrival's
+     *   END (the wobble done) — the scene's own live times; then back to CAM 1's END, held (take 2, 10 December).
      * Any fly input, a mouse drag or Home hands the camera to Carl for the rest of the load. The player never writes the
      * remembered pose. Structural (the hero's camera owned by the edit while it plays): Carl's word (*"Put the moves on the
      * Hero"*, files authorised), no Architect (his override, 10 December).
@@ -681,7 +681,8 @@ export default function HeroBench() {
       const d = hero.direction;
       let p: Shot1Pose | null = null;
       if (d.storyStarted) {
-        const cut2 = d.storyT >= EDIT.cam2InStoryS && d.storyT < d.touchdownS - EDIT.cam2OutBeforeTouchdownS;
+        // ⛔ take 2 (10 December 2026): from just before LIFT-OFF to just before the ARRIVAL's END (the wobble done) — `EDIT`
+        const cut2 = d.storyT >= d.liftoffS - EDIT.cam2InBeforeLiftoffS && d.storyT < d.arrivalEndS - EDIT.cam2OutBeforeEndS;
         p = cut2 ? cam2Pose() : shot1PoseAt(1);
       } else if (d.moveAt >= 0 && d.openingT >= d.moveAt) {
         p = shot1PoseAt(shot1Ease((d.openingT - d.moveAt) / SHOT1.moveS));
