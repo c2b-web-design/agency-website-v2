@@ -51,8 +51,10 @@ import { BTN, Edges, focalMm, readPad, rigAt, SENSOR_MM, stepRig, FEEL, type Int
 import {
   addTrack, applyEdit, chainEnd, clampDt, clipEnd, clipLength, clipPoseAt, deleteClips, EDGE_S, editPoints, emptyChain, gapsOf, isTrimmed, joinsOf, numberClips,
   newClipId, parityV1, parseChain, placeShape, poseAtT, recaptureStart, recordClip, replaceShape, Sampler, setTrim, shapeRefusal, sourceAt, startSpeed,
-  takesAt, trackPoseAt, trackPath, clipPath, type Chain, type Clip, type Edit, type Pose, type Shape, type Units,
+  takesAt, trackPoseAt, trackPath, clipPath, SAMPLE_HZ, type Chain, type Clip, type Edit, type Pose, type Sample, type Shape, type Units,
 } from "./bench-chain";
+// ⛔ SHOT 1's MOVE (10 December 2026; D-101): the hero's direction, the move's ONE SOURCE (pure, no three)
+import { cam2Pose, EDIT, SHOT1, shot1BenchPoseAt } from "@/components/hero/hero-direction";
 import { BenchTransport, type Tone, type TransportView } from "./bench-transport";
 import { BenchTimeline, camColour } from "./bench-timeline";
 import { BUILDER_TAKE, type BuilderTake } from "./bench-builder-take";
@@ -686,6 +688,46 @@ class BenchStore {
     this.posed = true;
     this.commit(chain);
     return { id };
+  }
+  /**
+   * ⛔ THE DIRECTED EDIT ONTO THE TIMELINE (Carl, 10 December 2026; D-101; `hero-direction.ts`, its ONE SOURCE): RECORDINGS, as
+   * if flown, at `SAMPLE_HZ`, in the chain's units —
+   * - CAM 1, shot 1's move (*"Cam 1 movement clip should go on the timeline"*): `SHOT1.benchClipS` from 0 (HOME held, the
+   *   arc, the END held);
+   * - CAM 2, static (*"Cam 2 should show the leap but just before the touchdown switch back to Cam 1"*): `EDIT.cam2InS` →
+   *   `EDIT.cam2OutS` on the Cam 2 track — over Cam 1 there (`sourceAt`: the top track wins).
+   * Placing again REPLACES the earlier copies (its own `dir-…` ids; ⚰️ and the first day's `shot1-…`); Carl's clips are never
+   * touched. ⛔ NEVER placed on load (Carl, 9 December: a new project opens with an EMPTY timeline): only by the dev hook
+   * `__benchPlaceEdit`. ⚠ The bench keeps ONE timeline for every idea, so it shows on each.
+   */
+  placeEdit(): { ids: string[] } | { refusal: string } {
+    if (this.rec) return { refusal: "The edit cannot be placed while recording: stop first (A)" };
+    if (this.edit) return { refusal: "The edit cannot be placed during a drag: let go first" };
+    const u = this.chain.units;
+    if (!u) return { refusal: "The bench has not measured its first frame yet: try again in a moment" };
+    const rec = (len: number, at: (T: number) => { x: number; y: number; z: number; yaw: number; pitch: number; fov: number }): Sample[] => {
+      const n = Math.round(len * SAMPLE_HZ);
+      const out: Sample[] = [];
+      for (let i = 0; i <= n; i++) {
+        const T = Math.min(len, i / SAMPLE_HZ);
+        const p = at(T);
+        out.push([T, p.x / u.d, (p.y - u.up) / u.d, (p.z - u.zc) / u.d, p.yaw, p.pitch, p.fov]);
+      }
+      return out;
+    };
+    this.acted();
+    const old = this.chain.clips.filter((c) => c.id.startsWith("dir-") || c.id.startsWith("shot1-"));
+    let chain = old.length ? deleteClips(this.chain, new Set(old.map((c) => c.id))) : this.chain;
+    const id1 = `dir-shot1-${newClipId()}`, id2 = `dir-cam2a-${newClipId()}`;
+    chain = recordClip(chain, 1, 0, rec(SHOT1.benchClipS, shot1BenchPoseAt), id1);
+    const c2 = cam2Pose();
+    chain = recordClip(chain, 2, EDIT.cam2InS, rec(EDIT.cam2OutS - EDIT.cam2InS, () => c2), id2);
+    this.mode = "fly";
+    this.T = 0;
+    this.posed = true;
+    this.commit(chain);
+    this.say(`The edit placed: Cam 1, shot 1 (HOME, the arc ${SHOT1.benchHoldS}–${(SHOT1.benchHoldS + SHOT1.moveS).toFixed(2)} s, the END held); Cam 2 ${EDIT.cam2InS.toFixed(2)}–${EDIT.cam2OutS.toFixed(2)} s${old.length ? " (replacing the earlier copy)" : ""}`);
+    return { ids: [id1, id2] };
   }
   /** ⛔ AN EDIT says what its new length does (T1a's rules: nothing ripples) — longer covers what follows on its track, as
    *  the newer take; shorter leaves a gap */
@@ -1739,8 +1781,13 @@ function CameraBenchInner() {
     if (process.env.NODE_ENV === "production") return;
     const w = window as unknown as { __benchPlace?: (s: Shape) => { id: string } | { refusal: string } };
     w.__benchPlace = (s) => store.placeShape(s);
+    // ⛔ 10 December 2026: the directed edit (shot 1 on Cam 1, Cam 2's first cut) as recordings (`placeEdit`) — the ONLY way
+    // it lands. ⚰️ `__benchPlaceShot1` (Cam 1 alone, the same day) folded into it
+    const w1 = window as unknown as { __benchPlaceEdit?: () => { ids: string[] } | { refusal: string } };
+    w1.__benchPlaceEdit = () => store.placeEdit();
     return () => {
       delete w.__benchPlace;
+      delete w1.__benchPlaceEdit;
     };
   }, [store]);
 

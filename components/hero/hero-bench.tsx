@@ -8,8 +8,10 @@ import { GUI } from "three/examples/jsm/libs/lil-gui.module.min.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import Container from "@/components/layout/container";
 import { BTN, Edges, FEEL, readPad, rigAt, stepRig, type Intent, type Rig } from "@/components/showcase/camera-pad";
-import { createHeroScene, FLOOR_Y, FLOW_OPENING, FLOW_TIMES, HERO_ENVIRONMENTS, HOME, type HeroEnvironment } from "./hero-scene";
+import { createHeroScene, FLOOR_Y, FLOW_OPENING, FLOW_TIMES, HERO_ENVIRONMENTS, HOME, SUBTEXT_2D, type HeroEnvironment } from "./hero-scene";
 import { HERO_UNITS_PER_CM } from "./hero-frame";
+// ⛔ 10 December 2026: THE DIRECTED EDIT, played (the player, below) — its ONE SOURCE
+import { cam2Pose, EDIT, shot1Ease, shot1PoseAt, SHOT1, type Shot1Pose } from "./hero-direction";
 import { RAIN_MAX_DROPS } from "./hero-rain";
 import { LOGO_OUTLINE } from "@/components/about/logo-mark-outline";
 
@@ -56,6 +58,20 @@ function writePose(p: Pose) {
     // a per-viewer convenience: a failed write is said nowhere
   }
 }
+/** ⛔ THE HERO RELOADS WHERE CARL LEFT IT (10 December 2026; Carl: *"i need to reload and to fine tune the postion, not to go
+ *  back Home every reload"*; D-101) — his 27 October rule for the benches restored: the remembered view BEATS `HOME`, the
+ *  flowing opening included. AWAY from HOME (any position or target coordinate more than `AWAY_TOL` scene units off, or
+ *  another lens) the flowing opening starts THERE WITHOUT ITS 2D LAYER (it registers with the 3D at HOME only): the 3D
+ *  headline grows alone. HOME (the button, or the pad's View) is remembered too, so the opening is seen from HOME again by
+ *  pressing it and reloading. ONE rule, twice: `awayFromHome` (the scene) and `AWAY_JS` (the same test as text, for
+ *  `FLOW_SCRIPT`, which runs as the HTML is parsed, before React) */
+const AWAY_TOL = 1;
+function awayFromHome(p: Pose | null): boolean {
+  if (!p) return false;
+  const off = (a: readonly number[], b: readonly number[]) => a.some((v, i) => Math.abs(v - b[i]) > AWAY_TOL);
+  return off(p.position, HOME.position) || off(p.target, HOME.target) || Math.abs(p.fov - HOME.fov) > 0.01;
+}
+const AWAY_JS = `try{var P=JSON.parse(localStorage.getItem(${JSON.stringify(CAMERA_KEY)})||"null"),H=${JSON.stringify(HOME)},F=function(a,b){for(var i=0;i<3;i++)if(Math.abs(a[i]-b[i])>${AWAY_TOL})return true;return false;};if(P&&P.position&&P.target&&(F(P.position,H.position)||F(P.target,H.target)||Math.abs(P.fov-H.fov)>0.01))return;}catch(e){}`;
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -145,7 +161,15 @@ const FLOW_HEAD_WEIGHT = 625;
 // (at 625 the letters are narrower: the lines 532/543 and 394/402 px against the 3D's, ~0.8 px a gap — +0.0102 em of tracking
 // gives the width back; the left edges already matched)
 const FLOW_HEAD_TRACK_EM = -0.025 + FLOW_TRACK_EM + 0.0102;
-const FLOW_FADE_OUT_MS = 250;
+// ⛔ 10 December 2026: ONE SOURCE with the scene's beats (`FLOW_OPENING.textOutS`: the camera is free once the 2D headline is gone). Was 250 here
+const FLOW_FADE_OUT_MS = FLOW_OPENING.textOutS * 1000;
+/** ⛔ the headline's 2D → 3D hand-over (10 December 2026, `animate`): from this 3D depth, over this long — a take */
+// ⛔ TAKE 2, the same day (Carl: *"its still there"*): MEASURED at his window (1896 × 946 device px; `live-work/scripts/hero-2d-
+// 3d-registration-10-december.mjs`, the 3D frozen): the 2D and 3D REGISTER (best shift 0, 0 px) but differ in SHADING — the
+// 3D face's bevelled edges darker than the 2D's flat fill (the 2D's bright area +7.6% at weight 625; other weights worse:
+// its tracking was fitted at 625). No 2D setting copies shading, so the change is spread across the growth with the
+// extrusion's own change, not made a moment. ⚰️ Take 1: { depth: 0.6, ms: 500 }
+const HEAD_HANDOVER = { depth: 0.1, ms: 1400 } as const;
 const FLOW_KEYFRAMES = "@keyframes heroFlowIn{from{opacity:0}to{opacity:1}}";
 const FLOW_SUB = ["We show you what your website could be, ", "then we build you a site for sore eyes."] as const;
 // ⛔ 9 December 2026: THE SUBTEXT FADES IN AS BLOCKS — every letter of both lines one fade, `subFadeS` from `FLOW_TIMES.sub[0]`
@@ -156,7 +180,9 @@ const FLOW_SUB = ["We show you what your website could be, ", "then we build you
 // *"There appears to be a slight stall after the W on the word "We""*). ⚰️ Was 0.12 s: where the eased front moves slowly
 // (each line's start and end) a letter finished before the next began, and the screen stood still — MEASURED
 // (`live-work/scripts/hero-flow-letter-gaps-28-november.mjs`): W→e 277 ms, t→h 148 ms, two of 54 ms. From 0.4 s none
-const FLOW_SCRIPT = `(function(){var o=new URLSearchParams(location.search).get("open")||"";if(o==="a")return;var L=document.getElementById("hero-flow-2d");if(!L)return;L.style.display="block";var z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;var S=document.getElementById("hero-flow-stage");S.style.width=(1896/z)+"px";S.style.height=(946/z)+"px";S.style.setProperty("--flow-s",String(L.getBoundingClientRect().height/946));document.getElementById("hero-flow-zoomed").style.zoom=String(${FLOW_REF_ZOOM}/z);var h=document.getElementById("hero-flow-head");h.style.animation="heroFlowIn ${FLOW_OPENING.headFadeS}s cubic-bezier(0.37,0,0.63,1) 0s both";[1,2].forEach(function(n){var sp=document.getElementById("hero-flow-sub"+n).querySelectorAll("span");for(var i=0;i<sp.length;i++){sp[i].style.animation="heroFlowIn ${FLOW_OPENING.subFadeS}s linear ${FLOW_TIMES.sub[0]}s both";}});})();`;
+// ⛔ 10 December 2026 (`SUBTEXT_2D` false — the 2D subtext DROPPED, the 3D revealed up close; first hidden by `SUBTEXT_HIDDEN`): its fade-in left out of the script — its
+// letters stay at their React opacity 0; the dissolve on `subDone` (below) then fades letters already at 0 (no effect)
+const FLOW_SCRIPT = `(function(){var o=new URLSearchParams(location.search).get("open")||"";if(o==="a")return;${AWAY_JS}var L=document.getElementById("hero-flow-2d");if(!L)return;L.style.display="block";var z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;var S=document.getElementById("hero-flow-stage");S.style.width=(1896/z)+"px";S.style.height=(946/z)+"px";S.style.setProperty("--flow-s",String(L.getBoundingClientRect().height/946));document.getElementById("hero-flow-zoomed").style.zoom=String(${FLOW_REF_ZOOM}/z);var h=document.getElementById("hero-flow-head");h.style.animation="heroFlowIn ${FLOW_OPENING.headFadeS}s cubic-bezier(0.37,0,0.63,1) 0s both";${!SUBTEXT_2D ? "" : `[1,2].forEach(function(n){var sp=document.getElementById("hero-flow-sub"+n).querySelectorAll("span");for(var i=0;i<sp.length;i++){sp[i].style.animation="heroFlowIn ${FLOW_OPENING.subFadeS}s linear ${FLOW_TIMES.sub[0]}s both";}});`}})();`;
 
 export default function HeroBench() {
   const box = useRef<HTMLDivElement>(null);
@@ -260,6 +286,7 @@ export default function HeroBench() {
 
     function goHome() {
       rig = null;
+      directing.on = false; // Carl's camera from here, this load (the player)
       applyPose({ position: HOME.position, target: HOME.target, fov: HOME.fov });
       writePose(pose());
       refreshReadout();
@@ -636,6 +663,41 @@ export default function HeroBench() {
     window.addEventListener("blur", blur);
     const edges = new Edges();
     let rig: Rig | null = null;
+    /**
+     * ⛔ THE PLAYER — THE DIRECTED EDIT, PLAYED ON THE HERO (Carl, 10 December 2026: *"Put the moves on the Hero."*; D-101;
+     * `hero-direction.ts`, its one source). On a load that STARTS AT HOME in the flowing opening (away from HOME, Carl is
+     * fine-tuning a position: no player), each frame, on the scene's OWN live clock (`hero.direction`, unrounded):
+     * - HOME until the move's start (the 3D headline fully grown, `beatsAt`); then SHOT 1's ARC over `SHOT1.moveS`, eased;
+     *   then the END held (through the reveal's slot and the logo's appearance — its back, Cam 1);
+     * - from STORY `EDIT.cam2InStoryS` CAM 2 (static), until `EDIT.cam2OutBeforeTouchdownS` before the arrival's REAL
+     *   touchdown; then back to CAM 1's END, held.
+     * Any fly input, a mouse drag or Home hands the camera to Carl for the rest of the load. The player never writes the
+     * remembered pose. Structural (the hero's camera owned by the edit while it plays): Carl's word (*"Put the moves on the
+     * Hero"*, files authorised), no Architect (his override, 10 December).
+     */
+    const directing = { on: false };
+    const directTarget = new THREE.Vector3();
+    function direct() {
+      const d = hero.direction;
+      let p: Shot1Pose | null = null;
+      if (d.storyStarted) {
+        const cut2 = d.storyT >= EDIT.cam2InStoryS && d.storyT < d.touchdownS - EDIT.cam2OutBeforeTouchdownS;
+        p = cut2 ? cam2Pose() : shot1PoseAt(1);
+      } else if (d.moveAt >= 0 && d.openingT >= d.moveAt) {
+        p = shot1PoseAt(shot1Ease((d.openingT - d.moveAt) / SHOT1.moveS));
+      }
+      if (!p) return; // HOME: where the load put it
+      const k = HERO_UNITS_PER_CM;
+      camera.position.set(p.x * k, p.y * k + FLOOR_Y, p.z * k);
+      directTarget.set(p.target[0] * k, p.target[1] * k + FLOOR_Y, p.target[2] * k);
+      camera.lookAt(directTarget);
+      if (camera.fov !== p.fov) {
+        camera.fov = p.fov;
+        camera.updateProjectionMatrix();
+      }
+      if (controls) controls.target.copy(directTarget);
+      refreshReadout();
+    }
     const clamp = (v: number) => Math.max(-1, Math.min(1, v));
     function fly(dt: number) {
       const pad = readPad();
@@ -658,6 +720,7 @@ export default function HeroBench() {
         speed,
       };
       const active = intent.forward !== 0 || intent.right !== 0 || intent.up !== 0 || intent.turn !== 0 || intent.tilt !== 0 || intent.lens !== 0;
+      if (active) directing.on = false; // any fly input: Carl's camera from here, this load (the player)
       if (!active && !rig) return;
       if (!rig) {
         const e = new THREE.Euler().setFromQuaternion(camera.quaternion, "YXZ");
@@ -705,10 +768,10 @@ export default function HeroBench() {
     };
     window.addEventListener("resize", flowScale);
     const flowOut = { head: false, sub: [false, false] };
-    const dissolve = (id: string) => {
+    const dissolve = (id: string, ms = FLOW_FADE_OUT_MS) => {
       const el = document.getElementById(id);
       if (!el) return;
-      el.style.transition = `opacity ${FLOW_FADE_OUT_MS}ms linear`;
+      el.style.transition = `opacity ${ms}ms linear`;
       el.style.opacity = "0";
     };
     function animate() {
@@ -727,6 +790,7 @@ export default function HeroBench() {
       }
       fly(dt);
       hero.update(dt);
+      if (directing.on) direct(); // ⛔ THE PLAYER (10 December 2026): the edit on the scene's clock, this frame
       // ⛔ PHASE 2, THE RAIN: the scene's GPU step before the draw (D-101, 14 November 2026 — the one new call)
       hero.compute(renderer!);
       buildMouldLine();
@@ -735,9 +799,16 @@ export default function HeroBench() {
       // ⛔ THE FLOWING OPENING: the HTML headline goes as the 3D starts growing back from under it; each line once its 3D letters are all in
       if (flowing) {
         const o = hero.openingInfo;
-        if (!flowOut.head && o.growAt >= 0 && o.t >= o.growAt) {
+        // ⛔ THE HAND-OVER ONCE THE 3D's GLOW HAS GROWN (10 December 2026; Carl: *"A slight jump in intensity that gives the
+        // illusion of movement."*; D-101). MEASURED (`live-work/scripts/hero-growth-brightness-10-december.mjs`): the 3D face
+        // starts DARKER than the 2D (its edge glow grows with the depth): dissolved at the growth's start, the headline's text
+        // dimmed 196.6 → 186.4 (at 20–30% depth) and came back to 193.6 — a pulse, hidden inside the 2D's own fade-in until the
+        // settle gate (`SETTLE`) held the 2D still. NOW the 2D stays over the growing 3D (registered at HOME; the move waits
+        // for the growth's end) and dissolves from `HEAD_HANDOVER.depth` over `HEAD_HANDOVER.ms` — done before the move.
+        // ⚰️ Was: at the growth's start, over `FLOW_FADE_OUT_MS` (250 ms)
+        if (!flowOut.head && o.growAt >= 0 && o.headDepth >= HEAD_HANDOVER.depth) {
           flowOut.head = true;
-          dissolve("hero-flow-headwrap");
+          dissolve("hero-flow-headwrap", HEAD_HANDOVER.ms);
         }
         for (const k of [0, 1] as const) {
           if (!flowOut.sub[k] && o.subDone[k]) {
@@ -778,11 +849,16 @@ export default function HeroBench() {
       controls = new OrbitControls(camera, renderer.domElement);
       controls.minDistance = 500;
       controls.maxDistance = 5000;
-      // (the flowing opening: from HOME, where the 2D registers with the 3D — not the remembered pose)
-      applyPose((flowing ? null : readPose()) ?? { position: HOME.position, target: HOME.target, fov: HOME.fov });
+      // ⛔ 10 December 2026 (`awayFromHome`): the remembered pose in BOTH openings — away from HOME the flowing opening's 2D
+      // layer is never shown (`AWAY_JS`). ⚰️ Was: the flowing opening always from HOME, the remembered pose ignored
+      applyPose(readPose() ?? { position: HOME.position, target: HOME.target, fov: HOME.fov });
+      container.dataset.heroStartedAway = String(awayFromHome(readPose()));
+      directing.on = flowing && !awayFromHome(readPose());
+      container.dataset.heroDirecting = String(directing.on);
       controls.addEventListener("change", refreshReadout);
       controls.addEventListener("start", () => {
         rig = null; // the mouse takes the camera; the next fly input starts from where it leaves it
+        directing.on = false; // and the player hands it over, this load
       });
       controls.addEventListener("end", () => writePose(pose()));
 

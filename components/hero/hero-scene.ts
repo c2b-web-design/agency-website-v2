@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { ClippingGroup, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, PMREMGenerator, type Node, type WebGPURenderer } from "three/webgpu";
-import { acesFilmicToneMapping, cameraWorldMatrix, float, getShadowMaterial, interleavedGradientNoise, lights, materialColor, mix, mx_cell_noise_float, mx_noise_float, mx_noise_vec3, normalView, output, pmremTexture, positionLocal, positionViewDirection, positionWorld, pow4, roughness, screenCoordinate, smoothstep, texture, transformNormalToView, normalLocal, uniform, vec2, vec3, vec4 } from "three/tsl";
+import { acesFilmicToneMapping, attribute, cameraWorldMatrix, float, getShadowMaterial, interleavedGradientNoise, lights, materialColor, mix, mx_cell_noise_float, mx_noise_float, mx_noise_vec3, normalView, output, pmremTexture, positionLocal, positionViewDirection, positionWorld, pow4, roughness, screenCoordinate, smoothstep, texture, transformNormalToView, normalLocal, uniform, vec2, vec3, vec4 } from "three/tsl";
 import { MarchingCubes } from "three/examples/jsm/objects/MarchingCubes.js";
 import { FontLoader } from "three/addons/loaders/FontLoader.js";
 import { heroTextLayout } from "@/components/showcase/hero-text";
@@ -19,6 +19,8 @@ import { createHeroHeat, type HeroHeat, type HeroHeatInfo, type HeroHeatSettings
 import { createHeroFloor, type HeroFloorInfo, type HeroFloorSettings } from "./hero-floor";
 import { faceMaps, landedMaps, type FaceRequest, type FaceResult, type FlowCheck, type FlowData, type InkGrid, type LandedRequest, type LandedResult, type MapsMessage, type MapsReply, type RunoffCheck, type RunoffData } from "./hero-maps.worker";
 import { GOLD_F0_LINEAR, LOGO_BLUE_DEFAULTS, LOGO_GOLD_DEFAULTS, LOGO_JUDGING_STUDIO, platinumBlueF0 } from "@/components/about/logo-mark-material";
+// ⛔ 10 December 2026: the directed move's length and the reveal's, ONE SOURCE with the bench and the player (pure)
+import { EDIT, SHOT1 } from "./hero-direction";
 
 /**
  * ⛔ THE HERO's SCENE — the marching scene, as the site will draw it (11 November 2026, session 1; D-101; the structural
@@ -164,8 +166,44 @@ function tContact(headline: THREE.BufferGeometry): THREE.Vector3 {
   return best;
 }
 
-// ⚰️ `glyphLeftX` (each glyph's left x per vertex, for the subtext's letter-by-letter schedule; 26 November 2026) REMOVED
-// 9 December 2026 with the reveal (the subtext now fades in as one block): it is in git before that day, to undo the take.
+/**
+ * ⛔ EACH GLYPH's LEFT X, per vertex (the flowing opening's letter-by-letter extrusion; 26 November 2026; ⛔ RESTORED 10 December
+ * 2026 from git — `f3d89ec^` — for the reveal up close). The layout merges
+ * the glyphs into one non-indexed geometry with no record of which triangle is which letter (`heroTextLayout`); a glyph is a
+ * set of triangles sharing corners, so triangles are joined where a corner's (x, y) is shared (union-find; z left out: a
+ * glyph's front and back share their outline's x, y), and each vertex gets its part's least x. A letter in two parts (i's dot)
+ * gives two parts with near the same x. ⚠ Unasserted: no two glyphs touch (true of the subtext's tracking).
+ */
+function glyphLeftX(g: THREE.BufferGeometry): Float32Array {
+  const pos = g.getAttribute("position");
+  const tris = Math.floor(pos.count / 3);
+  const parent = new Int32Array(tris);
+  for (let i = 0; i < tris; i++) parent[i] = i;
+  const find = (a: number): number => {
+    while (parent[a] !== a) a = parent[a] = parent[parent[a]];
+    return a;
+  };
+  const corner = new Map<number, number>();
+  for (let v = 0; v < tris * 3; v++) {
+    const key = Math.round(pos.getX(v) * 100) * 1048576 + Math.round(pos.getY(v) * 100);
+    const t = (v / 3) | 0;
+    const other = corner.get(key);
+    if (other === undefined) corner.set(key, t);
+    else {
+      const a = find(t);
+      const b = find(other);
+      if (a !== b) parent[a] = b;
+    }
+  }
+  const left = new Float32Array(tris).fill(Infinity);
+  for (let v = 0; v < tris * 3; v++) {
+    const r = find((v / 3) | 0);
+    left[r] = Math.min(left[r], pos.getX(v));
+  }
+  const out = new Float32Array(pos.count);
+  for (let v = 0; v < pos.count; v++) out[v] = left[find((v / 3) | 0)];
+  return out;
+}
 
 async function buildText(): Promise<{ group: THREE.Group; unitsPerCm: number; sketch: SketchFrame; dispose(): void }> {
   const loader = new FontLoader();
@@ -699,7 +737,8 @@ export const OPENING_LIGHTS_A = [0.3, 3.0] as const;
  *     ⛔ AMENDED 29 November 2026 (Carl: *"let the 3d start as the 2d is reaching the last few words on the second line"*):
  *     the 3D letters no longer come WITH the 2D's; BOTH lines' 3D letters reveal together, left to right at the same speed,
  *     from `sub3dAt` of the way through the 2D's second line (`stepFlow`); `lagFrac` is no longer read;
- *  4. the leaning logo fades in once the 3D HEADLINE is fully grown, and built; the subtext runs on its own, to be paced
+ *  4. the leaning logo fades in once the 3D HEADLINE is fully grown, and built — ⛔ AND (10 December 2026) the beats' end:
+ *     the move and the subtext's reveal (`FLOW_OPENING`, THE BEATS; 0 long until chunk 3); the subtext runs on its own, to be paced
  *     around the logo (29 November 2026, Carl: *"change the rule. Can you tie it to just the 3d text so the subtext wotks
  *     independently"*; ⚰️ 28 November: once the subtext's last line was fully 3D, *"it should be when the text and subtext
  *     have loaded"*; ⚰️ 26 November: the headline fully 3D — "it leans on the t; it does not need the subtext")
@@ -717,8 +756,26 @@ export const OPENING_LIGHTS_A = [0.3, 3.0] as const;
  *  first frame (if later); the 2D dissolves once the 3D is fully in (`hero-bench.tsx`, `subDone`). The movement that fills a
  *  slow load is now the CAMERA's (Carl: *"Its the camera that is moving"*), not the subtext's pace.
  *  ⚰️ `subLineS`, `subGapS`, `letterGrowS`, `sub3dAt`: the reveal's (16–29 November), NO LONGER READ by the subtext — kept so
- *  the take can be undone. */
-export const FLOW_OPENING = { headFadeS: 1.5, growFrac: 0.5, growS: 2.0, subFrac: 0.28, subLineS: 3.3, subGapS: 2.95, lagFrac: 0, letterGrowS: 0.5, sub3dAt: 0.6, subFadeS: 1.0 } as const;
+ *  the take can be undone.
+ *  ⛔ THE BEATS (Carl, 10 December 2026; D-101): *"the beats are- camera moves-subtext reveals-logo appears"*; *"we cannot move
+ *  until the text has appeared"*. Run FORWARDS from the text (the logo's build end is not known in advance, so nothing can
+ *  be counted back from it live): the 2D headline gone (`growAt` + `textOutS`, the camera free) → the camera's move
+ *  (`moveS`) → the subtext's reveal (`revealS`) → the logo, which ALSO waits for the reveal's end (`stepFlow`, 4). Carl:
+ *  *"Implement your recemmendation."* ⛔ SET 10 December 2026 (chunk 3): the move starts once the 3D headline is FULLY GROWN
+ *  (*"Wait while its fully grown"*: `growAt` + `growS`, later than the 2D's going), `moveS` 4.4 s and `revealS` 3.8 s from
+ *  `hero-direction.ts` (`SHOT1`, `EDIT`: one source with the bench and the player). ⚰️ Was: 0 and 0, the move free at the
+ *  2D's going. ⚠ The subtext is still hidden (`SUBTEXT_HIDDEN`): its 3.8 s is held at the END with nothing new.
+ *  `textOutS`: the 2D's dissolve (s), ONE SOURCE with `hero-bench.tsx` (was its `FLOW_FADE_OUT_MS` 250). */
+export const FLOW_OPENING = { headFadeS: 1.5, growFrac: 0.5, growS: 2.0, subFrac: 0.28, subLineS: 3.3, subGapS: 2.95, lagFrac: 0, letterGrowS: 0.5, sub3dAt: 0.6, subFadeS: 1.0, textOutS: 0.25, moveS: SHOT1.moveS, revealS: EDIT.revealS } as const;
+/** ⛔ THE SUBTEXT HIDDEN, FOR NOW (Carl, 10 December 2026: *"for now, hide the subtext so it has no effect on the scene"*;
+ *  D-101): the 3D subtext's mesh not drawn (no light, glow, shadow or reflection from it; its geometry still placed, so the
+ *  layout and the logo's lean are unchanged) and the 2D subtext never faded in (`hero-bench.tsx`). Its clock still runs,
+ *  drawing nothing. ⚠ Hidden, its material is not compiled by the warm-up: showing it again may cost a compile at that
+ *  moment (the reveal's chunk). */
+export const SUBTEXT_HIDDEN = false; // ⛔ 10 December 2026: SHOWN again — revealed up close (Carl: *"Now put the subtext reveal in"*)
+/** ⛔ THE 2D SUBTEXT DROPPED (Carl's idea, 9 December 2026: revealed in 3D only, up close — the 2D registers at HOME only, and
+ *  the reveal comes after the camera has left it; D-101): `hero-bench.tsx` never fades it in */
+export const SUBTEXT_2D = false;
 /** the flowing opening's nominal times (s on its clock): where the bench's HTML schedules its own reveal (one source) */
 export const FLOW_TIMES = (() => {
   const f = FLOW_OPENING;
@@ -1065,7 +1122,10 @@ export type HeroScene = {
    */
   startOpeningAt(seconds: number): void;
   /** the opening's read-out: its clock, the logo built, when its fade began (−1 = not yet), the end, the lights, the logo's opacity */
-  openingInfo: { t: number; ready: boolean; subAtS: number; fadeAtS: number; done: boolean; lit: number; logoOpacity: number; flowing: boolean; growAt: number; headDepth: number; subExtrudeAt: [number, number]; subDone: [boolean, boolean] };
+  /** ⛔ THE DIRECTION's CLOCK (10 December 2026; `hero-bench.tsx`'s player): UNROUNDED — the opening's time and the move's
+   *  start on it (−1 = not yet), the story's time and the arrival's real touchdown (NaN before the logo) */
+  direction: { openingT: number; moveAt: number; storyStarted: boolean; storyT: number; touchdownS: number };
+  openingInfo: { t: number; ready: boolean; subAtS: number; fadeAtS: number; done: boolean; lit: number; logoOpacity: number; flowing: boolean; growAt: number; headDepth: number; subExtrudeAt: [number, number]; subDone: [boolean, boolean]; beats: { moveAt: number; arriveAt: number; revealEnd: number } };
   /** the blobs' centres this frame, world units (born blobs only) — a READ-OUT for checks */
   blobs: number[][];
   /** THE FLOW MAP (`FLOW`), once the logo is in — a READ-OUT for checks: its texture (half floats, RGBA) and frame (cm) */
@@ -1272,6 +1332,15 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
    *  width over which a letter grows (x) */
   const flowOpen = { t0: -1, growAt: -1, subAt: [-1, -1] as [number, number] };
   const headDepth = uniform(flowing ? 0 : 1);
+  /** ⛔ THE 3D HEADLINE FADES IN UNDER THE 2D (10 December 2026; Carl: *"its still there. its just before the extrusion."*;
+   *  D-101). MEASURED at his window (`live-work/scripts/hero-hold-brightness-10-december.mjs`, 1896 × 946): the 3D's FIRST
+   *  FRAME, drawn under the still 2D, thickened the headline in one step — lit pixels 22,897 → 25,043 (+9.4%), the 3D's letters
+   *  reaching just past the 2D's edges. Now its light rises from black over `HEAD_IN_FRAMES` DRAWN frames (counted per frame,
+   *  not per second: a start-up stall cannot make it jump), and the growth waits for it (`SETTLE`). ⚠ Over the page's black,
+   *  as the subtext's fade: no transparency */
+  const headFadeIn = uniform(flowing ? 0 : 1);
+  const HEAD_IN_FRAMES = 36;
+  let headInFrames = 0;
   // each subtext line's clock (s since its 3D letters began: −1e9 before, 1e9 = all in) — read per letter by its fade
   const subClock1 = uniform(flowing ? -1e9 : 1e9);
   const subClock2 = uniform(flowing ? -1e9 : 1e9);
@@ -1349,6 +1418,15 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   scene.add(cloth.group);
   disposables.push(cloth);
   const PRIMER_FRAMES = 3;
+  /** ⛔ THE CLOTH's MAP PREFILTERED IN THE DARK AGAIN (10 December 2026; Carl, after the measurement: *"yes, proceed"*; D-101).
+   *  MEASURED (`live-work/scripts/hero-move-stutter-measure-10-december.mjs`): its upload and prefilter, started once the
+   *  logo's fade was built (`primeCloth`, 29 November), landed 2.9–3.2 s into shot 1's move — three frames of 67–84 ms,
+   *  Carl's *"slight stutter as the movement was completing"*. Unseen while the camera held HOME. Back with the opening's
+   *  maps before the first frame (as 20–28 November). ⚠ 29 November moved it OUT for a measured cost (the 3D's first frame
+   *  ~3.0–3.3 s, the 3D subtext ~2.4 s behind the 2D, the logo's build behind it); since then the 2D subtext is dropped and
+   *  the logo waits for the beats (~8 s) — the first frame's cost is re-measured with this switch (false = 29 November's way) */
+  const CLOTH_MAP_IN_THE_DARK = true;
+  let clothInPrimer = false;
   let primer: THREE.Mesh | null = null;
   let primerFrames = 0;
   // the prefilter's pipelines built and the primer in the scene (`primePrefilter`): the warm-up waits for it
@@ -1381,10 +1459,15 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   // the judging studio — what the logo and the liquid sample. ⚰️ Was: the cloth's environment too (20 November), so the 3D's
   // first frame and the logo's build waited for a map first used in phase 3 (MEASURED in Carl's Chrome, Incognito: the 3D's
   // first frame ~3.0–3.3 s, the 3D subtext ~2.4 s behind the 2D). The cloth's is prefiltered later (`primeCloth`)
-  Promise.all([loadStudioHdri(STUDIO_HDRI_SRC, HERO_LOGO_METAL.room), courtyardReady]).then(([studio]) => {
+  // ⛔ 10 December 2026 (`CLOTH_MAP_IN_THE_DARK`; Carl: *"yes, proceed"*): the cloth's map BACK with the opening's (its own
+  // failure leaves it out, not the others)
+  const clothMapEarly = CLOTH_MAP_IN_THE_DARK ? cloth.envReady.catch((e: unknown) => (console.warn("[hero] the cloth's map", e), null)) : Promise.resolve(null);
+  Promise.all([loadStudioHdri(STUDIO_HDRI_SRC, HERO_LOGO_METAL.room), courtyardReady, clothMapEarly]).then(([studio, , clothMap]) => {
     if (disposed || !envs.courtyard) return primerMapsIn([]);
-    primerMapsIn([studio, envs.courtyard.reflect, judging]);
-    primer = makePrimer([studio, envs.courtyard.reflect, judging], "hero reflection-map primer");
+    const maps = clothMap ? [studio, envs.courtyard.reflect, judging, clothMap] : [studio, envs.courtyard.reflect, judging];
+    primerMapsIn(maps);
+    primer = makePrimer(maps, "hero reflection-map primer");
+    clothInPrimer = !!clothMap;
     // (NOT in the scene yet: `primePrefilter` adds it once its pipelines are built — drawn before, three would build them
     // synchronously, or SKIP a pass still building and cache a wrong map)
   }).catch((e: unknown) => {
@@ -1713,18 +1796,32 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
         const fz = float(faceZ);
         const squash = (d: Node<"float">) => vec3(positionLocal.x, positionLocal.y, fz.add(positionLocal.z.sub(fz).mul(d.max(0.001))));
         (headMat as unknown as { positionNode: unknown }).positionNode = squash(headDepth);
+        (headMat as unknown as { outputNode: unknown }).outputNode = vec4(output.rgb.mul(headFadeIn), output.a); // the fade-in from black (`headFadeIn`)
         headMat.emissiveNode = headMat.emissiveNode.mul(headDepth);
-        // ⛔ 9 December 2026 (`FLOW_OPENING.subFadeS`): the whole subtext as ONE BLOCK, both lines on one clock, faded over
-        // `subFadeS` — no per-letter start. ⚰️ Was: each glyph's start from its share of its line's ink (`glyphLeftX`,
-        // subLineS · acos(1 − 2f) / π), faded over `letterGrowS` — the reveal (28 November)
+        // ⛔ THE REVEAL UP CLOSE (Carl, 10 December 2026: *"Now put the subtext reveal in. Cam 1 is in position - reveal - then
+        // logo"*; D-101): the 29 November reveal RESTORED — each glyph's start from its share of its line's ink (`glyphLeftX`),
+        // over the line's time `revealS` − `letterGrowS` (3.3 s) on the eased front (lineS · acos(1 − 2f) / π), each letter
+        // fading in over `letterGrowS`; both lines together; the whole `revealS` (3.8 s, `EDIT.revealS` — one source with the
+        // beats). 3D ONLY (the 2D subtext dropped: `SUBTEXT_2D`). ⚰️ 9 December's take: ONE BLOCK over `subFadeS`
+        const gl = glyphLeftX(subMesh.geometry);
+        const lineS = FLOW_OPENING.revealS - FLOW_OPENING.letterGrowS;
+        const startS = new Float32Array(gl.length);
+        for (let i = 0; i < gl.length; i++) {
+          const r = pos.getY(i) > midY ? x1 : x2;
+          const share = Math.min(1, Math.max(0, (gl[i] - r[0]) / (r[1] - r[0])));
+          startS[i] = (lineS * Math.acos(1 - 2 * share)) / Math.PI;
+        }
+        subMesh.geometry.setAttribute("glyphStart", new THREE.BufferAttribute(startS, 1));
         const clock = positionLocal.y.greaterThan(midY).select(subClock1, subClock2);
-        const a = clock.div(FLOW_OPENING.subFadeS).clamp(0, 1);
+        const a = clock.sub(attribute<"float">("glyphStart")).div(FLOW_OPENING.letterGrowS).clamp(0, 1);
         subMat.emissiveNode = subMat.emissiveNode.mul(a);
         (subMat as unknown as { outputNode: unknown }).outputNode = vec4(output.rgb.mul(a), output.a);
         subMat.maskNode = a.greaterThan(0);
       }
       subMesh.material = subMat;
       disposables.push(subMat);
+      // ⛔ 10 December 2026 (`SUBTEXT_HIDDEN`): not drawn, for now
+      subMesh.visible = !SUBTEXT_HIDDEN;
     }
     scene.add(text);
     // ⛔ THE LOGO ON THE 3D t (`leanInSketch`): once its geometry and the text's frame are both in
@@ -2645,9 +2742,11 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     // the fade alone ~4.7 s, ~6.7 s beside the opaque). Safe since the fade STANDS IN until O is built (`update`): nothing
     // waits for O. ⚰️ Probe 1's "one after the other" failed only on the swap, which the stand-in now covers
     let oDone: Promise<void> = Promise.resolve();
-    const fDone = settle("F", fadeCalls, () => {
-      fadeBuilt = true;
-      if (disposed) return;
+    // ⛔ O ASKED FOR WITH F (10 December 2026; `O_WITH_F`; D-101): asked for once F was done (above), O's SYNCHRONOUS gather
+    // landed 2.7 s into shot 1's move — one 67 ms frame on a first load (`hero-move-stutter-measure-10-december.mjs`). Asked
+    // for HERE, its gather falls in the still window the settle gate holds (`SETTLE`). The cost November weighed (side by
+    // side, F slower) now has slack: the logo waits for the beats (the headline grown + 4.4 + 3.8 s) — measured below.
+    const askO = () => {
       const om = logo?.material;
       const od = parts?.depth.visible ?? false;
       const oCalls =
@@ -2661,8 +2760,31 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       if (logo && om) logo.material = om;
       if (parts) parts.depth.visible = od;
       oDone = settle("O", oCalls, () => (opaqueBuilt = true));
-      // the cloth's map, now the logo's entrance is built (its own dry run and primer; the cloth's build waits for it)
-      void primeCloth(renderer);
+    };
+    if (O_WITH_F) askO();
+    const fDone = settle("F", fadeCalls, () => {
+      fadeBuilt = true;
+      if (disposed) return;
+      if (O_WITH_F) {
+        if (!clothInPrimer) void primeCloth(renderer);
+        return;
+      }
+      const om = logo?.material;
+      const od = parts?.depth.visible ?? false;
+      const oCalls =
+        logo && parts
+          ? gather([logo], () => {
+              logo!.material = parts.opaque;
+              parts.depth.visible = false;
+              return [renderer.compileAsync(logo!, camera, scene)];
+            })
+          : [];
+      if (logo && om) logo.material = om;
+      if (parts) parts.depth.visible = od;
+      oDone = settle("O", oCalls, () => (opaqueBuilt = true));
+      // the cloth's map, now the logo's entrance is built (its own dry run and primer; the cloth's build waits for it) —
+      // ⛔ only when it was NOT made with the opening's (`CLOTH_MAP_IN_THE_DARK`, 10 December 2026)
+      if (!clothInPrimer) void primeCloth(renderer);
     });
     // T — touchdown
     const tDone = settle("T", gather([view, heatPlane], () => [renderer.compileAsync(view, camera, scene), renderer.compileAsync(heatPlane, camera, scene)]), () => (touchBuilt = true));
@@ -2784,9 +2906,42 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   /** the logo's ENTRANCE is built: its fade, its depth, the floor web (`warmScene`'s F; 29 November 2026, D-101). ⚰️ Was
    *  `warmed`, the whole story's build: the logo waited ~1.6–4 s past its due on a first visit (Carl's Chrome, Incognito) */
   const openingReady = () => fadeBuilt;
+  /** ⛔ THE BEATS' TIMES on the opening's clock (10 December 2026, `FLOW_OPENING`; D-101): the camera free (the 2D headline
+   *  gone), its arrival, the reveal's end; −1 until the headline's growth has a start. ONE SOURCE for the logo's gate (`stepFlow`)
+   *  and the read-out (`openingInfo.beats`) — the move's player, when built, reads the same */
+  /**
+   * ⛔ THE SETTLE GATE (Carl, 10 December 2026: *"the text appears to jump slightly as its extruding"* → *"yes, fix it and
+   * proceed"*; D-101). MEASURED (`live-work/scripts/hero-growth-frames-10-december.mjs`): frames of 100–284 ms in the
+   * growth's first ~0.5 s, in both orders of the cloth's map — the load's START-UP landing on it: the warm-up's first,
+   * synchronous gathers (`warmScene`), the rain's step program (`rain.warm`), the compute programs' background compiles
+   * (`precompileCompute`), the reflection maps' prefilter (the primer's frames), the logo's maps arriving from the worker.
+   * The growth used to start at the scene's first frame. NOW it starts once (a) those are ISSUED — the maps prefiltered and
+   * the primer gone, the warm-up begun, the rain's program built once its map is in — and then (b) `frames` updates in a row
+   * each ≤ `smoothS`; or at the CEILING, `ceilingS` after the first frame (a device that never settles is not held). Until
+   * then the 2D headline holds, STILL (its fade ends at `headFadeS` 1.5 s): a stall on a still picture is not seen — the
+   * "in the dark" lesson, in the still. The order is unchanged (headline → extrusion → move → reveal → logo); every beat
+   * after the growth moves with it (`beatsAt`). `loadTimes.growAfterFirstFrameS` / `growSettled` (1 = settled, 0 = the ceiling).
+   */
+  const SETTLE = { frames: 8, smoothS: 0.025, ceilingS: 4 } as const;
+  /** ⛔ the logo's OPAQUE build asked for WITH its fade's (`warmScene`, 10 December 2026): false = after F (28 November's order) */
+  const O_WITH_F = true;
+  const settle = { quiet: 0 };
+  let lastDelta = 1;
+  const beatsAt = () => {
+    if (flowOpen.growAt < 0) return { moveAt: -1, arriveAt: -1, revealEnd: -1 };
+    // ⛔ 10 December 2026: from the 3D headline FULLY GROWN (Carl). ⚰️ Was `growAt` + `textOutS` (the 2D's going)
+    const moveAt = flowOpen.growAt + FLOW_OPENING.growS;
+    const arriveAt = moveAt + FLOW_OPENING.moveS;
+    return { moveAt, arriveAt, revealEnd: arriveAt + FLOW_OPENING.revealS };
+  };
   function resetOpening() {
     flowOpen.t0 = -1;
     flowOpen.growAt = -1;
+    settle.quiet = 0;
+    if (flowing) {
+      headInFrames = 0;
+      headFadeIn.value = 0;
+    }
     flowOpen.subAt = [-1, -1];
     if (flowing) {
       headDepth.value = 0;
@@ -2817,8 +2972,25 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     light.intensity = KEY_I;
     ambientLight.intensity = AMBIENT_I;
     if (flowOpen.t0 < 0) flowOpen.t0 = t;
-    // 2: from halfway through the 2D's fade, or the scene's first frame if later
-    if (flowOpen.growAt < 0) flowOpen.growAt = Math.max(FLOW_TIMES.growAt, flowOpen.t0);
+    // 2: from halfway through the 2D's fade, or the scene's first frame if later — ⛔ AND (10 December 2026) ONCE THE LOAD's
+    // START-UP HAS SETTLED (`SETTLE`): the 2D headline holds, still, until then
+    // the 3D headline's light from black, one step per drawn frame (`headFadeIn`)
+    if (headInFrames < HEAD_IN_FRAMES) headFadeIn.value = easeSine(++headInFrames / HEAD_IN_FRAMES);
+    if (flowOpen.growAt < 0) {
+      const issued = prefiltered && !primer && (warming || warmed) && (!landedIn || rainWarmed) && headInFrames >= HEAD_IN_FRAMES;
+      settle.quiet = issued && lastDelta <= SETTLE.smoothS ? settle.quiet + 1 : 0;
+      const ceiling = t >= flowOpen.t0 + SETTLE.ceilingS;
+      if (t >= FLOW_TIMES.growAt && (settle.quiet >= SETTLE.frames || ceiling)) {
+        flowOpen.growAt = t;
+        loadTimes.growSettled = ceiling && settle.quiet < SETTLE.frames ? 0 : 1;
+        loadTimes.growAtS = Math.round(t * 100) / 100;
+        loadTimes.growAfterFirstFrameS = Math.round((t - flowOpen.t0) * 100) / 100;
+        performance.mark("hero:GrowStart");
+      } else {
+        headDepth.value = 0;
+        return; // nothing after the growth's start may run before it (the move, the subtext, the logo: `beatsAt`)
+      }
+    }
     headDepth.value = easeSine((t - flowOpen.growAt) / f.growS);
     // 3: the 3D subtext — ⚰️ until 9 December (the take below replaces it): BOTH lines revealed together (each letter already extruded, fading in over `letterGrowS`), left to
     // right at the 2D's letter speed, from when the 2D's SECOND
@@ -2833,7 +3005,9 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     // own start (`FLOW_TIMES.sub[0]`) or the scene's first frame if later — never after the 2D is up for long, so the 2D can
     // go (`subDone`) and the camera may move. ⚰️ Was (29 November): from `sub3dAt` of the 2D's second line, both lines swept
     // left to right at the 2D's speed (above)
-    const s3 = Math.max(FLOW_TIMES.sub[0], flowOpen.t0);
+    // ⛔ 10 December 2026 (THE BEATS; Carl: *"Cam 1 is in position - reveal - then logo"*): the reveal starts at the CAMERA's
+    // ARRIVAL (`beatsAt().arriveAt`: the headline grown + the move), both lines together, `revealS` long; the logo after it
+    const s3 = beatsAt().arriveAt;
     flowOpen.subAt = [s3, s3];
     stepFlowSub();
     // 4: the logo, once the 3D HEADLINE is in (fully grown) — the text it leans on — and built. The SUBTEXT runs on its own
@@ -2843,8 +3017,12 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     // the page. Nothing is static."* (D-101). ⚰️ Was (28 November): once the subtext's last letter was fully in, in 3D
     // (`flowOpen.subAt[1] + subLineS + letterGrowS`) — on a first visit the 3D subtext ran ~1.9–2.4 s behind the 2D, and the
     // logo with it. ⚰️ Before that (26 November): this same rule, the headline fully 3D
+    // ⛔ 10 December 2026 (THE BEATS, `FLOW_OPENING`; D-101): AND the beats run forwards from the text — the 2D headline gone,
+    // the move, the reveal — so the logo also waits for the reveal's end (`beatsAt`: the headline grown + 4.4 + 3.8 s, so
+    // from 10 December always after `headIn`; and the build, `openingReady`)
     const headIn = flowOpen.growAt + f.growS;
-    if (opening.fadeT < 0 && logo && openingReady() && t >= headIn) opening.fadeT = t;
+    const b = beatsAt();
+    if (opening.fadeT < 0 && logo && openingReady() && t >= Math.max(headIn, b.revealEnd)) opening.fadeT = t;
     if (opening.fadeT >= 0 && t >= opening.fadeT + OPENING.logoFadeS) {
       opening.done = true;
       storyT = 0;
@@ -2852,13 +3030,14 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   }
   /** ⛔ THE OPENING's CLOCK (`OPENING`): the lights, the subtext, the logo's fade; the story starts at its end */
   function stepOpening(delta: number) {
+    lastDelta = delta; // (the settle gate's frame length: `SETTLE`)
     if (opening.done) {
       lit.value = 1;
       reveal1.value = 1e9;
       reveal2.value = 1e9;
       // (the flowing opening: the headline fully deep; the subtext's letters run on to their end, its clock kept going)
       headDepth.value = 1;
-      if (flowing && opening.t < flowOpen.subAt[1] + FLOW_OPENING.subFadeS) {
+      if (flowing && opening.t < flowOpen.subAt[1] + FLOW_OPENING.revealS) {
         opening.t += delta;
         stepFlowSub();
       } else {
@@ -2908,6 +3087,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       (primer.material as THREE.Material).dispose();
       primer = null;
       performance.mark("hero:PrimerDone");
+      if (clothInPrimer) clothPrefilteredIn(); // (10 December 2026: the cloth's map made with the opening's)
     }
     // THE CLOTH's PRIMER (`primeCloth`): the same, then the cloth's own build may be asked for
     if (clothPrimer && clothPrimer.parent && ++clothPrimerFrames > PRIMER_FRAMES) {
@@ -3325,11 +3505,14 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       storyT = 0;
       danceT = 0;
     },
+    get direction() {
+      return { openingT: opening.t, moveAt: beatsAt().moveAt, storyStarted: opening.done && !!logo, storyT, touchdownS: arrival ? arrival.touchdown : NaN };
+    },
     get openingInfo() {
       const r = (v: number) => Math.round(v * 100) / 100;
       // the subtext's 3D fully in (its block fade done, 9 December 2026) — `hero-bench.tsx` dissolves the 2D then
-      const sDone = (k: 0 | 1) => flowing && flowOpen.subAt[k] >= 0 && opening.t >= flowOpen.subAt[k] + FLOW_OPENING.subFadeS;
-      return { t: r(opening.t), ready: openingReady(), subAtS: r(opening.subT), fadeAtS: r(opening.fadeT), done: opening.done, lit: r(lit.value), logoOpacity: r(logoOpacity()), flowing, growAt: r(flowOpen.growAt), headDepth: r(headDepth.value), subExtrudeAt: [r(flowOpen.subAt[0]), r(flowOpen.subAt[1])] as [number, number], subDone: [sDone(0), sDone(1)] as [boolean, boolean] };
+      const sDone = (k: 0 | 1) => flowing && flowOpen.subAt[k] >= 0 && opening.t >= flowOpen.subAt[k] + FLOW_OPENING.revealS;
+      return { t: r(opening.t), ready: openingReady(), subAtS: r(opening.subT), fadeAtS: r(opening.fadeT), done: opening.done, lit: r(lit.value), logoOpacity: r(logoOpacity()), flowing, growAt: r(flowOpen.growAt), headDepth: r(headDepth.value), subExtrudeAt: [r(flowOpen.subAt[0]), r(flowOpen.subAt[1])] as [number, number], subDone: [sDone(0), sDone(1)] as [boolean, boolean], beats: ((b) => ({ moveAt: r(b.moveAt), arriveAt: r(b.arriveAt), revealEnd: r(b.revealEnd) }))(beatsAt()) };
     },
     get blobs() {
       return blobRead;

@@ -20,6 +20,10 @@ distance in the bench's metres — so the two pages' numbers are matched by eye;
 **The rule for every shot (Carl, 9 December):** judge everything in the frame, not the subject alone; enhance the story AND
 show the work in the best light, literally (the lighting is Phase 5's, with the camera).
 
+**⛔ EVERY SHOT IN FOUR CHUNKS, IN THIS ORDER (Carl, 10 December):** *"First we establish position. Then what sort of
+movement between positions. Then timing, when does it happen and how fast. Then what does the camera do, zoom, pan etc."* →
+**1 POSITION · 2 MOVEMENT (its kind, between the positions) · 3 TIMING (when, how fast) · 4 THE CAMERA (zoom, pan …).**
+
 **Status words:** SET (Carl's word) · APPROX (Carl's, to be refined) · PROPOSED (the Builder's, not ruled) · OPEN.
 
 ---
@@ -28,13 +32,16 @@ show the work in the best light, literally (the lighting is Phase 5's, with the 
 
 | | |
 |---|---|
+| **Chunk now** | ✔ 1 POSITION, ✔ 2 MOVEMENT (the arc), ✔ 3 TIMING (4.4 s from the headline grown) — on the bench (R-122, on the way). **Next (Carl, 10 December, when he asks): back on Cam 1 after the Cam 2 cut (14.65 s), a slight PUSH-IN as the blobs appear**; then approval → the edit on the page → the subtext's reveal |
+| **Sequence** | ⛔ SET (Carl, 10 December): **the text appears → the camera moves into position → the subtext appears** (revealed while the camera is next to it; *"We will then alter the time the subtext will reveal"* — after the position) |
 | **In** | FILM 00:00:00:00 (STORY −00:00:04:00) — SET (Home is shot 1, set in stone) |
 | **Out** | the cut to shot 2 — OPEN |
 | **Position A** | HOME: (0, −49.2, 2566.2) → target (0, 0, 0), fov 45° · cm (0, 88.0, 581.8) · **bench 0.00 · 0.88 · 5.82 m, turn +0.0°, tilt +1.1°, 22 mm** — SET |
 | **Leaves Home** | ⛔ **NOT BEFORE THE 2D IS GONE** — SET (Carl, 9 December: *"the camera mustnt move until the 2d is gone"*). With the subtext now FADING IN (a take, 9 December), the 2D is gone at **~FILM 00:00:02:17** (computed; the guide film to be filmed again) — just before the logo's fade (00:00:02:25). ⚰️ Under the reveal it was FILM 00:00:10:10. The exact start after it: OPEN (*"as the leaning logo appears"* possible again) |
-| **Position B** | (−2586.2, 43.6, 1107.4) → target (−0.1, −4.2, 0), fov 45° · cm (−586.3, 109.1, 251.1) · **bench −5.86 · 1.09 · 2.51 m, turn −66.8°, tilt −1.0°** — APPROX |
+| **Position B — the END** | ⛔ **SET (Carl, 10 December, chunk 1: *"This is shot 1 end position."*)** · his Camera panel: **bench −5.52 · 0.58 · 1.84 m, turn −70.4°, tilt +2.7°, target −0.03 · 0.85 · −0.11 m, distance 5.83 m, fov 45°**, window 1401 × 695 layout px · hero units (computed from the panel, to the cm): (−2434.8, −181.7, 811.6) → target (−13.2, −62.6, −48.5) · against Home: the SAME distance (5.83 vs 5.82 m), **70.4° round to the left, 30 cm LOWER (58 cm off the floor), looking UP 2.7°**, the target 14 cm lower · Checked on his still: the headline whole, BOTH subtext lines whole on the floor (the requirement met). ⚠ The Controls panel covered the right ~18% of the frame (the canvas is the full window); the visitor sees that strip too |
+| ⚰️ **Position B, 9 December** | (−2586.2, 43.6, 1107.4) → target (−0.1, −4.2, 0), fov 45° · cm (−586.3, 109.1, 251.1) · **bench −5.86 · 1.09 · 2.51 m, turn −66.8°, tilt −1.0°** — APPROX; ⚰️ SUPERSEDED by the END above (10 December) |
 | **Arrives** | OPEN (the logo fully in 00:00:03:28, the jump 00:00:06:00 → touchdown 00:00:06:21, the first blob 00:00:09:10, the dance 00:00:11:01 → 00:00:18:01) |
-| **Move** | an ORBIT about the same target: 66.8° to the left, out 582 → 638 cm, up 21 cm — the numbers' reading; its ease OPEN |
+| **Move** | ⛔ **AN ARC — SET (Carl, 10 December, chunk 2)**; the path and the AIM change TOGETHER, continuously — **no re-aim** (*"it must be a smooth movement"*); the aim corrected leftward during the arc so the text and subtext are NEVER out of shot; the END frame as set. Round the origin it is a constant radius (5.82 → 5.83 m), 71.6° of azimuth, 30 cm down. MEASURED (`scripts/shot1-arc-text-in-frame-10-december.mjs`): the aim swung straight loses the text off the left edge (17–93% of the arc, worst ~166 layout px out); corrected continuously (the text's centre moved evenly on screen from HOME's place to the END's) it is IN SHOT throughout — a pan peaking **7.4° left at ~60%**, 0° at both ends; tightest to the left edge ~32 layout px at ~68%. ⚰️ 9 Dec: an orbit 66.8°, out 56 cm, up 21 cm (position B) |
 | **Lens** | 45° throughout — OPEN (a slight narrowing at the end would bring the logo closer: PROPOSED, not ruled) |
 | **In the frame** | the text's depth revealed (flat from Home); its colour change, close; the logo fading in, the jump (mid-move), the landing; the blobs born; the amber web wide on the floor |
 | **Known trades** | from the left, the lean and the landed logo are seen from BEHIND (face to +X; READ from the pose matrices; edge-on from Home CONFIRMED on the guide film, FILM 00:00:09:10) |
@@ -47,8 +54,12 @@ show the work in the best light, literally (the lighting is Phase 5's, with the 
 |---|---|
 | **In** | the cut — OPEN |
 | **Out** | OPEN |
-| **Position** | (578.2, 182.7, 803.4) → target (−4.7, 111.5, −6.5), fov 45° · cm (131.1, 140.6, 182.1); 227 cm from the target, 35.7° to the RIGHT, 4.1° above it, the aim raised ~25 cm · **bench 1.31 · 1.41 · 1.82 m, turn +35.7°, tilt −4.1°** — APPROX |
+| **Position** | ⛔ **SET (Carl, 10 December, chunk 1; *"this is all from the same static position for Cam 2"*): bench 2.24 · 1.04 · 1.83 m, turn +50.8°, tilt −1.5°, target 0.00 · 0.96 · 0.00 m, distance 2.89 m, fov 45°** (window 1401 × 695) · hero units (computed, to the cm): (988.0, 21.2, 807.2) → target (0, −14.1, 0). Brief: *"close to the plinth, looking left"*, the FRONT of the logo, *"not in the middle of the blobs"* |
+| **Movement** | ⛔ STATIC for its first use (Carl: *"the same static position"*) — chunk 2 |
+| **Seen from it (Carl's five stills, 10 December)** | (1) the LEAN: the red logo FACE ON, filling the left half; the headline behind it, cut by it (*"buil"*, *"be seen."* show); the right half black. (2) the BLOBS: large, close to the lens (one cut by the frame's top), each reflecting the logo ("c2b" in them); the amber disc in the foreground; the text behind a blob. (3) the logo RE-FORMING, very close, filling the right, cut by the right edge; the headline small on the left. (4) the RAIN and the STEAM over the red logo, cut by the right edge; the floor turning blue. Only the cut's moment is used (a quick drop-in) |
+| ⚰️ Position, 9 December | (578.2, 182.7, 803.4) → target (−4.7, 111.5, −6.5), fov 45° · cm (131.1, 140.6, 182.1); 227 cm from the target, 35.7° to the RIGHT, 4.1° above it, the aim raised ~25 cm · **bench 1.31 · 1.41 · 1.82 m, turn +35.7°, tilt −4.1°** — APPROX, superseded |
 | **Move** | *"Cam 2 may not be static"* — OPEN |
+| **Its place in the edit** | ⛔ SET (Carl, 10 December, of shot 1's END frame and the dark space right of the plinth): *"there will be a Cam 2 just in front of the plinth, closer and looking left. Cam 1 will have several seconds of footage but we will drop in Cam 2 footage over it."* → Cam 1's END frame stands as it is; the space on its right is served by the CUT to Cam 2, not by re-framing Cam 1 (the 9 December edit shape: a long Cam 1 base, Cam 2 dropped in) |
 | **Lens** | 45° — OPEN |
 | **In the frame** | the blobs filling the frame; the text through them on the left, tinted by the scene's light |
 | **Light** | OPEN |

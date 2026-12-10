@@ -1,0 +1,133 @@
+/**
+ * ⛔ SHOT 1's MOVE — CAM 1: HOME → the END, an ARC with the aim turned continuously so the headline and the subtext are never
+ * out of shot (Carl, 10 December 2026; D-101, `live-work/hero-shot-list.md`, SHOT 1). The ONE SOURCE of the move: the camera
+ * bench places it as a Cam 1 clip (Carl: *"Cam 1 movement clip should go on the timeline"*); the hero will play the bench.
+ *
+ * THE FOUR CHUNKS (Carl: *"First we establish position. Then what sort of movement between positions. Then timing ... Then
+ * what does the camera do"*):
+ * 1. POSITION — HOME (set in stone) → the END (Carl's Camera panel: *"This is shot 1 end position."*).
+ * 2. MOVEMENT — *"The movement should be an arc"*; *"the path and the aim happen at the same time continuallt keeping the
+ *    text/subtext in shot"*: round the vertical through the origin, azimuth, horizontal radius and height each linear in the
+ *    move's progress s; the look-at point linear from HOME's target to the END's; then a PAN (a turn about the vertical)
+ *    from `SHOT1.panDeg`, solved so the text's horizontal centre moves evenly from where HOME shows it to where the END
+ *    shows it — 0° at both ends (the two frames exact), 7.4° left at its most (~60%).
+ * 3. TIMING — `moveS` 4.4 s (*"4.4s sounds good for momement. Its slower and gentler"*), from the 3D headline FULLY GROWN
+ *    (*"Wait while its fully grown"*); eased in and out (a raised cosine) — ⚠ the ease is the Builder's, PROVISIONAL.
+ * 4. THE CAMERA — the lens unchanged (45° vertical); no roll.
+ *
+ * ⛔ GENERATED, the pan table: `project-intelligence/live-work/scripts/shot1-move-generate-10-december.mjs` (the hero's own
+ * camera at HOME and its text meshes, Carl's window 1401 × 695; every vertex of both texts in shot at 101 steps, the
+ * tightest 0.046 of the half-frame at ~68%). ⚠ RE-RUN IT if the text's layout, HOME or the END changes — nothing checks it.
+ * The world is the camera bench's: the hero's, in CENTIMETRES, the floor at 0 (`hero-frame.ts`). Pure: no three, no imports.
+ */
+export const SHOT1 = {
+  /** HOME (the hero's `HOME`, read from its camera: `[0, -49.20000000000013, 2566.2]` → `[0, 0, 0]`, hero units) */
+  home: { position: [0.0, 88.0324, 581.7892], target: [0.0, 99.1867, 0.0] },
+  /** the END — Carl's Camera panel, 10 December 2026: −5.52 · 0.58 · 1.84 m → −0.03 · 0.85 · −0.11 m (to the cm) */
+  end: { position: [-552, 58, 184], target: [-3, 85, -11] },
+  /** the pan (°, + = LEFT) at s = 0, 0.01 … 1 (the last pinned to 0: the solve's residual there was −0.012°) */
+  panDeg: [
+    0, 0.1984, 0.3951, 0.5901, 0.7833, 0.9749, 1.1646, 1.3525, 1.5385, 1.7227,
+    1.905, 2.0853, 2.2637, 2.44, 2.6143, 2.7866, 2.9567, 3.1247, 3.2905, 3.454,
+    3.6153, 3.7713, 3.9245, 4.0753, 4.2236, 4.3694, 4.5127, 4.6534, 4.7915, 4.9269,
+    5.0596, 5.1894, 5.3163, 5.4403, 5.5613, 5.6793, 5.7941, 5.9058, 6.0142, 6.1192,
+    6.2209, 6.319, 6.4136, 6.5045, 6.5917, 6.6751, 6.7545, 6.8299, 6.9012, 6.9682,
+    7.0309, 7.0892, 7.1428, 7.1918, 7.2359, 7.2751, 7.3091, 7.3379, 7.3613, 7.3791,
+    7.3912, 7.3973, 7.3974, 7.3911, 7.3784, 7.359, 7.3326, 7.2991, 7.2584, 7.2122,
+    7.1581, 7.096, 7.0255, 6.9463, 6.8581, 6.7607, 6.6536, 6.5365, 6.4087, 6.2699,
+    6.12, 5.9585, 5.7849, 5.5987, 5.3994, 5.1866, 4.9597, 4.7181, 4.4612, 4.1885,
+    3.8993, 3.5929, 3.2687, 2.9259, 2.5639, 2.182, 1.7793, 1.3552, 0.9145, 0.4626,
+    0,
+  ] as readonly number[],
+  /** the move's length, s (Carl) */
+  moveS: 4.4,
+  /** the vertical field of view, ° (HOME's lens, unchanged) */
+  fov: 45,
+  /** ⛔ ON THE BENCH's TIMELINE ONLY: HOME held this long before the move — the 3D headline fully grown on a FAST load
+   *  (`FLOW_TIMES.growAt` 0.75 + `FLOW_OPENING.growS` 2.0, `hero-scene.ts`; ⚠ a copy, unasserted: the hero starts the move on
+   *  its own event, later on a slow load) */
+  benchHoldS: 2.75,
+  /** ⛔ ON THE BENCH's TIMELINE ONLY: the clip's whole length — the END held past the blobs (Carl: *"a continuous shot up until
+   *  the blobs at least"*): on a fast load the move ends 7.15 s, the reveal 10.95 s, the logo's fade to the lean 12.15 s, the
+   *  blobs born STORY 5.33 → 7.03 s and dancing to 17.03 s → ~29.2 s. Trim it on the bench */
+  benchClipS: 30,
+} as const;
+
+/** the raised-cosine ease (in and out) — PROVISIONAL */
+export const shot1Ease = (x: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2;
+
+/** the pan at progress s (°), Catmull–Rom through the table */
+function panAt(s: number): number {
+  const p = SHOT1.panDeg;
+  const n = p.length - 1;
+  const f = Math.min(1, Math.max(0, s)) * n;
+  const i = Math.min(n - 1, Math.floor(f));
+  const u = f - i;
+  const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(n, i + 2)];
+  return b + 0.5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)));
+}
+
+export type Shot1Pose = { x: number; y: number; z: number; yaw: number; pitch: number; fov: number; target: [number, number, number] };
+
+/** ⛔ THE POSE at the move's progress s (0 = HOME, 1 = the END): position in cm, `target` the look-at point (cm), and the
+ *  bench rig's angles — `yaw` (+ = left) and `pitch` (+ = up), degrees, three's YXZ (forward = (−cos p sin y, sin p, −cos p cos y)) */
+export function shot1PoseAt(s: number): Shot1Pose {
+  const { home, end } = SHOT1;
+  const L = (a: number, b: number) => a + (b - a) * s;
+  const az = (q: readonly number[]) => Math.atan2(q[0], q[2]);
+  const rh = (q: readonly number[]) => Math.hypot(q[0], q[2]);
+  const A = L(az(home.position), az(end.position)), R = L(rh(home.position), rh(end.position));
+  const x = R * Math.sin(A), y = L(home.position[1], end.position[1]), z = R * Math.cos(A);
+  const t = [L(home.target[0], end.target[0]), L(home.target[1], end.target[1]), L(home.target[2], end.target[2])];
+  // the look direction, turned about the vertical by the pan (+ = left: −z toward −x)
+  const th = (panAt(s) * Math.PI) / 180;
+  const dx0 = t[0] - x, dy = t[1] - y, dz0 = t[2] - z;
+  const dx = dx0 * Math.cos(th) + dz0 * Math.sin(th), dz = -dx0 * Math.sin(th) + dz0 * Math.cos(th);
+  const len = Math.hypot(dx, dy, dz);
+  const yaw = (Math.atan2(-dx, -dz) * 180) / Math.PI;
+  const pitch = (Math.asin(dy / len) * 180) / Math.PI;
+  return { x, y, z, yaw, pitch, fov: SHOT1.fov, target: [x + dx, y + dy, z + dz] };
+}
+
+/** the pose on the BENCH's timeline at clip time T (s): HOME held `benchHoldS`, the move over `moveS`, the END held */
+export const shot1BenchPoseAt = (T: number) => shot1PoseAt(shot1Ease((T - SHOT1.benchHoldS) / SHOT1.moveS));
+
+/** a pose looking from `position` at `target` (cm), in the bench rig's angles (as `shot1PoseAt`) */
+export function poseLooking(position: readonly number[], target: readonly number[], fov: number): Shot1Pose {
+  const [x, y, z] = position;
+  const dx = target[0] - x, dy = target[1] - y, dz = target[2] - z;
+  const len = Math.hypot(dx, dy, dz);
+  return {
+    x, y, z, fov,
+    yaw: (Math.atan2(-dx, -dz) * 180) / Math.PI,
+    pitch: (Math.asin(dy / len) * 180) / Math.PI,
+    target: [target[0], target[1], target[2]],
+  };
+}
+
+/**
+ * ⛔ CAM 2 — STATIC, its first use: THE FRONT OF THE LOGO, the leap (Carl, 10 December 2026; D-101). Position: Carl's Camera
+ * panel (*"this is all from the same static position for Cam 2"*): 2.24 · 1.04 · 1.83 m → 0.00 · 0.96 · 0.00 m, 45° (to the
+ * cm; his panel read turn +50.8°, tilt −1.5°). *"close to the plinth, looking left"*, *"not in the middle of the blobs"*.
+ * ⚠ Static NOW: *"When the blobs appear and do their dance then its going to move and get funky!"* (a later chunk).
+ */
+export const CAM2 = { position: [224, 104, 183], target: [0, 96, 0], fov: 45 } as const;
+export const cam2Pose = () => poseLooking(CAM2.position, CAM2.target, CAM2.fov);
+
+/**
+ * ⛔ THE EDIT (Carl, 10 December 2026: *"Cam 1 will show the back of the logo as it appears ... Cam 2 should show the leap but
+ * just before the touchdown switch back to Cam 1"*). ONE SOURCE, in STORY time (0 = the lean: the logo fully in): Cam 2 IN at
+ * `cam2InStoryS` (0.3 s, Carl's note on the hero; ~1.7 s of its front before the leap), OUT `cam2OutBeforeTouchdownS` before TOUCHDOWN (6 frames) — the
+ * Builder's proposal, accepted by Carl to be judged in playback. THE HERO cuts on its own live clock (`hero-bench.tsx`: the
+ * story time and the arrival's real touchdown, `hero-scene.ts`). THE BENCH's TIMELINE is one fixed clock — a FAST load with the
+ * beats: the headline grown 2.75 s, the move 4.4 s, the reveal 3.8 s (Carl), the logo's fade 1.2 s (`OPENING.logoFadeS`) →
+ * STORY 0 at `benchStory0S` 12.15 s; touchdown STORY 2.7 s (`ARRIVAL`, `events.md` 29 November). ⚠ The bench's numbers are
+ * copies of `hero-scene.ts`'s, UNASSERTED (this file stays pure for the bench): change one there, change it here.
+ */
+export const EDIT = (() => {
+  const ms = (v: number) => Math.round(v * 1000) / 1000; // whole milliseconds: 12.15, not 12.149999…
+  // ⛔ Cam 2 IN 300 ms after STORY 0 (Carl, 10 December 2026, on the hero: *"The switch to Cam 2 should be 300ms later."*; ⚰️ was 0)
+  const cam2InStoryS = 0.3, cam2OutBeforeTouchdownS = 0.2, revealS = 3.8;
+  const benchStory0S = ms(SHOT1.benchHoldS + SHOT1.moveS + revealS + 1.2);
+  return { revealS, cam2InStoryS, cam2OutBeforeTouchdownS, benchStory0S, cam2InS: ms(benchStory0S + cam2InStoryS), cam2OutS: ms(benchStory0S + 2.7 - cam2OutBeforeTouchdownS) };
+})();

@@ -65,6 +65,27 @@ process was at the time; `context-rules.md` forbids retroactive rewriting.
 
 ---
 
+## R-122 — The Hero, Shot 1's Move On The Camera Bench: Cam 1, The Arc (D-101): ON THE WAY (not approved: mid-chunk)
+
+**Date:** 2026-12-10
+**Reviewer:** Human Founder
+**Subject:** `/proto/camera?idea=story` — shot 1's move as a Cam 1 clip (`components/hero/hero-direction.ts`, placed by
+`camera-bench.tsx`'s `placeShot1`): HOME held 2.75 s, the arc 4.4 s (raised-cosine ease; the aim turned continuously so the
+text and subtext stay in shot), the END held to 30 s. Played and rewound by Carl on the bench (*"All i will do on the bench is
+press play and rewind."*).
+
+**Carl's verdict, verbatim:** *"It looks great. The arc looks good, with easing i see and is how i visualised it."*
+
+**Findings:**
+
+- ✔ **The arc, its path and its easing accepted by eye** — "how i visualised it". ⚠ Recorded at that level: the word
+  "approved" was not used; the ease was the Builder's provisional choice and now stands as seen. Carl, after: *"its not approved yet because approval only comes at the end of a chunk. Dont worry, its well on the
+  way."* → a verdict DURING a chunk is a progress note; APPROVAL is given at the chunk's end.
+- ⚠ **Not covered:** the move in the HERO (not yet played there: the hero's beats wait for the player); the subtext's reveal
+  (hidden); Cam 2; any window but the bench's at Carl's size.
+
+---
+
 ## R-121 — Film 01, The Who We Are Button, Captioned And Graded: `film1-review-5.mp4` (D-107): APPROVED
 
 **Date:** 2026-12-02
