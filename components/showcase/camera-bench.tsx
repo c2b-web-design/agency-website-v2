@@ -54,7 +54,7 @@ import {
   takesAt, trackPoseAt, trackPath, clipPath, SAMPLE_HZ, type Chain, type Clip, type Edit, type Pose, type Sample, type Shape, type Units,
 } from "./bench-chain";
 // ⛔ SHOT 1's MOVE (10 December 2026; D-101): the hero's direction, the move's ONE SOURCE (pure, no three)
-import { cam2Pose, EDIT, SHOT1, shot1BenchPoseAt } from "@/components/hero/hero-direction";
+import { BLOBS_SHOT, cam1BenchPoseAt, cam2Pose, EDIT, SHOT1 } from "@/components/hero/hero-direction";
 import { BenchTransport, type Tone, type TransportView } from "./bench-transport";
 import { BenchTimeline, camColour } from "./bench-timeline";
 import { BUILDER_TAKE, type BuilderTake } from "./bench-builder-take";
@@ -693,7 +693,8 @@ class BenchStore {
    * ⛔ THE DIRECTED EDIT ONTO THE TIMELINE (Carl, 10 December 2026; D-101; `hero-direction.ts`, its ONE SOURCE): RECORDINGS, as
    * if flown, at `SAMPLE_HZ`, in the chain's units —
    * - CAM 1, shot 1's move (*"Cam 1 movement clip should go on the timeline"*): `SHOT1.benchClipS` from 0 (HOME held, the
-   *   arc, the END held);
+   *   arc, the END held) — and from the cut back (`EDIT.cam2OutS`) THE BLOBS' SHOT, its arc then its END held (`cam1BenchPoseAt`,
+   *   11 December);
    * - CAM 2, static (*"Cam 2 should show the leap but just before the touchdown switch back to Cam 1"*): `EDIT.cam2InS` →
    *   `EDIT.cam2OutS` on the Cam 2 track — over Cam 1 there (`sourceAt`: the top track wins).
    * Placing again REPLACES the earlier copies (its own `dir-…` ids; ⚰️ and the first day's `shot1-…`); Carl's clips are never
@@ -719,14 +720,14 @@ class BenchStore {
     const old = this.chain.clips.filter((c) => c.id.startsWith("dir-") || c.id.startsWith("shot1-"));
     let chain = old.length ? deleteClips(this.chain, new Set(old.map((c) => c.id))) : this.chain;
     const id1 = `dir-shot1-${newClipId()}`, id2 = `dir-cam2a-${newClipId()}`;
-    chain = recordClip(chain, 1, 0, rec(SHOT1.benchClipS, shot1BenchPoseAt), id1);
+    chain = recordClip(chain, 1, 0, rec(SHOT1.benchClipS, cam1BenchPoseAt), id1); // shot 1, then the blobs' shot (11 December)
     const c2 = cam2Pose();
     chain = recordClip(chain, 2, EDIT.cam2InS, rec(EDIT.cam2OutS - EDIT.cam2InS, () => c2), id2);
     this.mode = "fly";
     this.T = 0;
     this.posed = true;
     this.commit(chain);
-    this.say(`The edit placed: Cam 1, shot 1 (HOME, the arc ${SHOT1.benchHoldS}–${(SHOT1.benchHoldS + SHOT1.moveS).toFixed(2)} s, the END held); Cam 2 ${EDIT.cam2InS.toFixed(2)}–${EDIT.cam2OutS.toFixed(2)} s${old.length ? " (replacing the earlier copy)" : ""}`);
+    this.say(`The edit placed: Cam 1, shot 1 (HOME, the arc ${SHOT1.benchHoldS}–${(SHOT1.benchHoldS + SHOT1.moveS).toFixed(2)} s, the END held); Cam 2 ${EDIT.cam2InS.toFixed(2)}–${EDIT.cam2OutS.toFixed(2)} s; Cam 1 again, the blobs' arc ${EDIT.cam2OutS.toFixed(2)}–${(EDIT.cam2OutS + BLOBS_SHOT.moveS).toFixed(2)} s${old.length ? " (replacing the earlier copy)" : ""}`);
     return { ids: [id1, id2] };
   }
   /** ⛔ AN EDIT says what its new length does (T1a's rules: nothing ripples) — longer covers what follows on its track, as

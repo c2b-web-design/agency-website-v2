@@ -11,7 +11,7 @@ import { BTN, Edges, FEEL, readPad, rigAt, stepRig, type Intent, type Rig } from
 import { createHeroScene, FLOOR_Y, FLOW_OPENING, FLOW_TIMES, HERO_ENVIRONMENTS, HOME, SUBTEXT_2D, type HeroEnvironment } from "./hero-scene";
 import { HERO_UNITS_PER_CM } from "./hero-frame";
 // ⛔ 10 December 2026: THE DIRECTED EDIT, played (the player, below) — its ONE SOURCE
-import { cam2Pose, EDIT, shot1Ease, shot1PoseAt, SHOT1, type Shot1Pose } from "./hero-direction";
+import { blobsPoseAt, BLOBS_SHOT, cam2Pose, EDIT, shot1Ease, shot1PoseAt, SHOT1, type Shot1Pose } from "./hero-direction";
 import { RAIN_MAX_DROPS } from "./hero-rain";
 import { LOGO_OUTLINE } from "@/components/about/logo-mark-outline";
 
@@ -670,7 +670,9 @@ export default function HeroBench() {
      * - HOME until the move's start (the 3D headline fully grown, `beatsAt`); then SHOT 1's ARC over `SHOT1.moveS`, eased;
      *   then the END held (through the reveal's slot and the logo's appearance — its back, Cam 1);
      * - CAM 2 (static) from `EDIT.cam2InBeforeLiftoffS` before LIFT-OFF until `EDIT.cam2OutBeforeEndS` before the arrival's
-     *   END (the wobble done) — the scene's own live times; then back to CAM 1's END, held (take 2, 10 December).
+     *   END (the wobble done) — the scene's own live times; then back to CAM 1's END (take 2, 10 December), and from that cut
+     *   THE BLOBS' SHOT: the push that arcs round the front to Carl's END over `BLOBS_SHOT.moveS`, eased, then held (take 1,
+     *   11 December; `blobsPoseAt`).
      * Any fly input, a mouse drag or Home hands the camera to Carl for the rest of the load. The player never writes the
      * remembered pose. Structural (the hero's camera owned by the edit while it plays): Carl's word (*"Put the moves on the
      * Hero"*, files authorised), no Architect (his override, 10 December).
@@ -683,7 +685,9 @@ export default function HeroBench() {
       if (d.storyStarted) {
         // ⛔ take 2 (10 December 2026): from just before LIFT-OFF to just before the ARRIVAL's END (the wobble done) — `EDIT`
         const cut2 = d.storyT >= d.liftoffS - EDIT.cam2InBeforeLiftoffS && d.storyT < d.arrivalEndS - EDIT.cam2OutBeforeEndS;
-        p = cut2 ? cam2Pose() : shot1PoseAt(1);
+        // ⛔ 11 December 2026: from the cut back to Cam 1, the blobs' shot (before the arrival's end is known: NaN, shot 1's END)
+        const backAt = d.arrivalEndS - EDIT.cam2OutBeforeEndS;
+        p = cut2 ? cam2Pose() : d.storyT >= backAt ? blobsPoseAt(shot1Ease((d.storyT - backAt) / BLOBS_SHOT.moveS)) : shot1PoseAt(1);
       } else if (d.moveAt >= 0 && d.openingT >= d.moveAt) {
         p = shot1PoseAt(shot1Ease((d.openingT - d.moveAt) / SHOT1.moveS));
       }

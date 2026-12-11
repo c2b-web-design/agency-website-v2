@@ -119,7 +119,7 @@ export const cam2Pose = () => poseLooking(CAM2.position, CAM2.target, CAM2.fov);
  * reads them live: `hero.direction`, `hero-scene.ts`):
  * - Cam 1 lingers on the leaning logo (its back) until `cam2InBeforeLiftoffS` before LIFT-OFF;
  * - CAM 2 (the front) for the leap, the landing and the wobble, until `cam2OutBeforeEndS` before the ARRIVAL's END (the wobble
- *   done); then back to Cam 1 (the push-in for the blobs: to come).
+ *   done); then back to Cam 1 and THE BLOBS' SHOT (`BLOBS_SHOT`, below: the push that arcs round the front; 11 December).
  * ⛔ TAKE 2 (Carl, 10 December 2026: *"im not happy with the cut. Even though the direction is right it feels to quick, too
  * jarring at this stage in the scene."* … *"We should linger on the logo with Cam 1 for longer. Just before the jump - then
  * switch to Cam 2 and stay there longer. We should get the landing from Cam 2. As we are coming out of the wobble - then back
@@ -137,3 +137,47 @@ export const EDIT = (() => {
   const benchLiftoff = 2.0, benchArrivalEnd = 2.7 + 2.0;
   return { revealS, cam2InBeforeLiftoffS, cam2OutBeforeEndS, benchStory0S, cam2InS: ms(benchStory0S + benchLiftoff - cam2InBeforeLiftoffS), cam2OutS: ms(benchStory0S + benchArrivalEnd - cam2OutBeforeEndS) };
 })();
+
+/**
+ * ⛔ THE BLOBS' SHOT — CAM 1 AGAIN, THE PUSH THAT ARCS ROUND (Carl, 11 December 2026; D-101). From the cut back to Cam 1
+ * (`EDIT.cam2OutBeforeEndS` before the arrival's END, the wobble done) the camera leaves shot 1's END: *"i like the push in
+ * past the text and getting closer to the logo coming apart. we can, like screenshot 5, arc around while keeping the blobs as
+ * the primary subject of interest"* … *"A moving camera and moving blobs."*
+ * 1. POSITION — the START is shot 1's END (where the cut lands); the END Carl's (*"if we cut to about here, we get close to the
+ *    blobs and get the tint of the text in"*), read from the bench's remembered camera: 1.92 · 0.83 · 1.95 m → −0.25 · 0.76 ·
+ *    0.15 m (to the cm). ⚠ Cam 2's bearing (turn +50.2° vs +50.8°), ~35 cm closer: reached by the MOVE, never by a cut back.
+ * 2. MOVEMENT — take 1, the Builder's: round the vertical through the origin (as shot 1), ~116° round the FRONT; the radius
+ *    FRONT-LOADED (1 − (1 − s)²: the push in past the text first), the azimuth BACK-LOADED (s²: the swing round the front in the
+ *    second half, as the text's blob-lit faces turn to the camera); height linear; the aim linear between the two look-at
+ *    points (both on the logo: the blobs the subject). The path stays 1.8 – 2.9 m in front of the text (its slab z −8 … 0 cm,
+ *    `live-work/scripts/hero-text-bounds-11-december.mjs`); 7.9 m long.
+ * 3. TIMING — `moveS` 4.8 s, PLACEHOLDER: shot 1's average pace (7.3 m in 4.4 s, Carl's *"slower and gentler"*); the raised
+ *    cosine. Chunk 3 is Carl's.
+ * 4. THE CAMERA — the lens unchanged (45°); no roll.
+ */
+export const BLOBS_SHOT = {
+  start: SHOT1.end,
+  /** Carl's "about here", 11 December 2026 (raw hero units `[846.4, -70.7, 861]` → `[-108.4, -103, 66.8]`) */
+  end: { position: [192, 83, 195], target: [-25, 76, 15] },
+  moveS: 4.8,
+  fov: 45,
+} as const;
+
+/** ⛔ THE POSE at the blobs' shot's progress s (0 = shot 1's END, 1 = Carl's END) — take 1's path (above) */
+export function blobsPoseAt(s: number): Shot1Pose {
+  const { start, end } = BLOBS_SHOT;
+  const c = Math.min(1, Math.max(0, s));
+  const L = (a: number, b: number, u: number) => a + (b - a) * u;
+  const az = (q: readonly number[]) => Math.atan2(q[0], q[2]);
+  const rh = (q: readonly number[]) => Math.hypot(q[0], q[2]);
+  const fr = 1 - (1 - c) * (1 - c), fa = c * c;
+  const A = L(az(start.position), az(end.position), fa), R = L(rh(start.position), rh(end.position), fr);
+  const position = [R * Math.sin(A), L(start.position[1], end.position[1], c), R * Math.cos(A)];
+  const target = [0, 1, 2].map((k) => L(start.target[k], end.target[k], c));
+  return poseLooking(position, target, BLOBS_SHOT.fov);
+}
+
+/** ⛔ CAM 1's whole clip on the BENCH's timeline at clip time T (s): shot 1 (`shot1BenchPoseAt`), then from `EDIT.cam2OutS`
+ *  (the cut back) the blobs' shot over `BLOBS_SHOT.moveS`, its END held */
+export const cam1BenchPoseAt = (T: number) =>
+  T >= EDIT.cam2OutS ? blobsPoseAt(shot1Ease((T - EDIT.cam2OutS) / BLOBS_SHOT.moveS)) : shot1BenchPoseAt(T);

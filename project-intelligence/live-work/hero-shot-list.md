@@ -32,7 +32,7 @@ movement between positions. Then timing, when does it happen and how fast. Then 
 
 | | |
 |---|---|
-| **Chunk now** | ✔ 1 POSITION, ✔ 2 MOVEMENT (the arc), ✔ 3 TIMING (4.4 s from the headline grown) — on the bench (R-122, on the way). **Next (Carl, 10 December, when he asks): back on Cam 1 after the Cam 2 cut (14.65 s), a slight PUSH-IN as the blobs appear**; then approval → the edit on the page → the subtext's reveal |
+| **Chunk now** | ✔ 1 POSITION, ✔ 2 MOVEMENT (the arc), ✔ 3 TIMING (4.4 s from the headline grown) — on the bench (R-122, on the way). ⚰️ *Next (10 December): the push-in* — built 11 December as SHOT 3 below; the edit is on the page (10 December) |
 | **Sequence** | ⛔ SET (Carl, 10 December): **the text appears → the camera moves into position → the subtext appears** (revealed while the camera is next to it; *"We will then alter the time the subtext will reveal"* — after the position) |
 | **In** | FILM 00:00:00:00 (STORY −00:00:04:00) — SET (Home is shot 1, set in stone) |
 | **Out** | the cut to shot 2 — OPEN |
@@ -64,6 +64,18 @@ movement between positions. Then timing, when does it happen and how fast. Then 
 | **In the frame** | the blobs filling the frame; the text through them on the left, tinted by the scene's light |
 | **Light** | OPEN |
 | **Why (Carl)** | *"a first cut and youre in the thick of it ... From the sedate Home to here in the space of several seconds is quite a transformation, a journey."* |
+
+## SHOT 3 — Cam 1 again: the blobs' shot, the push that arcs round (11 December)
+
+| | |
+|---|---|
+| **In** | the cut back from Cam 2 (0.4 s before the arrival's END; bench 16.45 s) — SET (10 December's take 2) |
+| **Position A** | shot 1's END (where the cut lands) — SET |
+| **Position B — the END** | ⛔ **SET (Carl, 11 December, chunk 1: *"if we cut to about here, we get close to the blobs and get the tint of the text in"*)**, read from the bench's remembered camera: **bench 1.92 · 0.83 · 1.95 m → target −0.25 · 0.76 · 0.15 m, turn +50.2°, tilt −1.5°, fov 45°** · hero units (846.4, −70.7, 861) → (−108.4, −103, 66.8). Cam 2's bearing, ~35 cm closer: reached by the MOVE, never by a cut back |
+| **Move** | Carl: *"the push in past the text and getting closer to the logo coming apart ... arc around while keeping the blobs as the primary subject"*; *"A moving camera and moving blobs."* Take 1 (`hero-direction.ts` `BLOBS_SHOT`): ~116° round the front, the radius front-loaded, the azimuth back-loaded, height and aim linear; 1.8–2.9 m in front of the text; 7.9 m |
+| **Timing** | 4.8 s, the raised cosine (bench 16.45 → 21.25 s); then the END HELD through the dance |
+| **Verdict** | ✔ *"That looks great. Timing and speed are good."* (11 December; progress — approval at the chunk's end) |
+| **Out** | OPEN — Carl's two stills from the held END (a blob large right; the re-forming logo's c large, cut by the right edge) are the next shot's starting point |
 
 ---
 
