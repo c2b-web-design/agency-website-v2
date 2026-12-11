@@ -8,6 +8,7 @@ import { heroTextMaterial } from "@/components/showcase/hero-text-material";
 import { HERO_LEAN, HERO_LOGO_METAL, HERO_LOGO_PLACE, HERO_LOGO_RED, LAND_WOBBLE, wobbleAngle } from "@/components/showcase/hero-logo";
 import { loadStudioHdri, STUDIO_HDRI_SRC } from "@/lib/studio-hdri";
 import { buildLogoMarkGeometry, LOGO_MARK_DEFAULTS } from "@/components/about/logo-mark-geometry";
+import { LOGO_R_CAP } from "@/components/about/logo-mark-outline";
 import type { DeskMarkResult } from "@/components/about/desk-mark.worker";
 import { createHeroRain, HIT, type HeroRainInfo, type HeroRainSettings } from "./hero-rain";
 import type { HeroCodeSettings } from "./hero-code-drops";
@@ -870,6 +871,25 @@ function arrivalPlan(g: THREE.BufferGeometry, lean: Lean, sketch: SketchFrame, l
       out.multiplyMatrices(sketch.toWorld, local(t));
     },
   };
+}
+
+/**
+ * ⛔ THE LOGO's FRONT BEVEL IN CM, for the steam's edge (11 December 2026; D-101; `hero-steam.ts` `SteamShape.bevel`): the
+ * desk mark's profile (`logo-mark-geometry.ts`, `makeProfile`, NOT exported — /about's approved file, read, not changed)
+ * COPIED from the same inputs (`LOGO_MARK_DEFAULTS`, `LOGO_R_CAP`) at the hero's scale. ⚠ A COPY: the one check is the
+ * built logo's thickness (`thicknessCm`, its geometry's z extent) against the copy's `top` — a mismatch throws, so a changed
+ * profile cannot pass silently through the thickness; a change to the chamfer alone would.
+ */
+function steamBevel(thicknessCm: number) {
+  const p = LOGO_MARK_DEFAULTS, s = HERO_LOGO_PLACE.heightCm;
+  const k = p.bevelRise, lipW = p.lipW, theta = Math.atan(k);
+  const B0 = Math.min(p.bevelW, 0.9 * LOGO_R_CAP);
+  const rho = Math.max(0, Math.min(p.edgeRound, (0.9 * (B0 - lipW)) / (Math.sin(theta) - Math.tan(theta / 2))));
+  const T = rho * Math.tan(theta / 2);
+  const B = Math.min(B0, 0.9 * LOGO_R_CAP - T);
+  const top = p.depth, wallH = top - k * (B - lipW), arcEnd = B + T, d1 = arcEnd - rho * Math.sin(theta);
+  if (Math.abs(top * s - thicknessCm) > 0.05) throw new Error(`[hero] the steam's bevel copy (${(top * s).toFixed(2)} cm) is not the logo's thickness (${thicknessCm.toFixed(2)} cm)`);
+  return { lip: lipW * s, d1: d1 * s, arcEnd: arcEnd * s, rho: rho * s, wallH: wallH * s, top: top * s, k };
 }
 
 /** /about's desk-mark geometry at `heightCm`, off the main thread by /about's worker (read, not changed); inline if the
@@ -1856,6 +1876,9 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
         g.computeBoundingBox();
         const bb = g.boundingBox!;
         cloth.setColliderShape({ tex, minX: d.minX, minY: d.minY, sizeX: d.sizeX, sizeY: d.sizeY, zMin: bb.min.z, zMax: bb.max.z });
+        // ⛔ 11 December 2026: the same shape, with the FRONT BEVEL's profile, stops the STEAM's draw at the logo's real surface
+        // (`hero-steam.ts`, `EDGE`; `steamBevel`, checked against the built logo's thickness)
+        steam.setShape({ tex, minX: d.minX, minY: d.minY, sizeX: d.sizeX, sizeY: d.sizeY, zMin: bb.min.z, zMax: bb.max.z, bevel: steamBevel(bb.max.z - bb.min.z) });
         // the drying's grid laid over the same face (`hero-dry.ts`)
         dry.setFace(d.minX, d.minY, d.sizeX, d.sizeY);
         loadTimes.sdfInkCells = d.check.inkCells;

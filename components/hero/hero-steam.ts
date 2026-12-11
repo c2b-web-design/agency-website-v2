@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { MeshBasicNodeMaterial, Storage3DTexture, type Node, type WebGPURenderer } from "three/webgpu";
-import { Break, float, frameId, Fn, hash, If, instanceIndex, instancedArray, interleavedGradientNoise, Loop, max, min, mx_noise_float, cameraPosition, positionWorld, screenCoordinate, select, smoothstep, step, storageTexture, texture, texture3D, textureLoad, textureStore, uniform, uvec2, uvec3, vec3, vec4 } from "three/tsl";
+import { Break, float, frameId, Fn, hash, If, instanceIndex, instancedArray, interleavedGradientNoise, Loop, max, min, mx_noise_float, cameraPosition, positionWorld, screenCoordinate, select, smoothstep, step, storageTexture, texture, texture3D, textureLoad, textureStore, uniform, uvec2, uvec3, vec2, vec3, vec4 } from "three/tsl";
 import { snoiseVec3 } from "three/addons/tsl/math/curlNoise.js";
 import { steamBoxFor, steamSolidMask, type SteamBox, type SteamInk, type SteamLogo, type SteamMask } from "./hero-maps.worker";
 
@@ -147,6 +147,9 @@ export type HeroSteam = {
   /** ⛔ THE LOGO's TEMPERATURE FIELD (`hero-heat.ts`; 16 November 2026, session 3) — given BEFORE `setLogo` (the emitters
    *  read it from their first build) */
   setHeat(tex: THREE.Texture | null): void;
+  /** ⛔ THE LOGO's EXACT SHAPE FOR THE DRAW (11 December 2026; `EDGE`): its flat distance field (the cloth's, `inkSdfData`,
+   *  local cm on its face) and its depth (local z, cm) — the march stops at the logo's real surface, not the solid mask */
+  setShape(shape: SteamShape): void;
   /** the story's delta; seconds since the first drops landed (NaN = none); the red left (1 − wash, used when `localHeat` is
    *  off or no field is given); the camera (world) */
   update(delta: number, sinceFirstLanding: number, redLeft: number, camera: THREE.Vector3): void;
@@ -218,6 +221,34 @@ export async function precompileCompute(renderer: WebGPURenderer, nodes: readonl
 }
 
 type Logo = SteamLogo & { mask?: SteamMask };
+/** the logo's flat distance field (RGBA half floats, R = signed cm, − inside) over its face, and its local z range (cm) */
+export type SteamShape = {
+  tex: THREE.Texture; minX: number; minY: number; sizeX: number; sizeY: number; zMin: number; zMax: number;
+  /** the FRONT bevel's profile (cm; heights above the back, `zMin`), as `logo-mark-geometry.ts`'s `makeProfile`: at inset d
+   *  from the outline the front is at `wallH` (d < lip), the 45° chamfer `wallH + k (d − lip)` (to d1), the round (centre
+   *  `top − rho` at inset `arcEnd`), then the flat face `top` */
+  bevel: { lip: number; d1: number; arcEnd: number; rho: number; wallH: number; top: number; k: number };
+};
+
+/**
+ * ⛔ THE STEAM's EDGE AGAINST THE LOGO (11 December 2026; D-101). Carl, from the rain's close-up (~1.7 m): *"Youll notice the
+ * anti aliasing as the rain falls. This is noticable when we are close up."* MEASURED (`live-work/scripts/hero-steam-edge-
+ * check-11-december.mjs`, steam on / off at his pose): a BLACK SERRATED BAND along the logo's edges wherever steam is behind
+ * it — the march stopped at the SOLID MASK (1.25 cm cells, the bevel not modelled), fatter and blockier than the drawn logo,
+ * so rays just past the edge stopped short and drew no steam. Carl: *"The steam was approved but it was from the Home
+ * position- not this close. You are authorised to fix it given the new camera position."* → the DRAW stops where the logo's
+ * EXACT shape (its flat distance field — the cloth's collider's — with its front bevel's profile) is reached; the solid mask stays
+ * the SIMULATION's wall (unchanged) and the draw's stop only until the shape is given.
+ * ⛔ TAKES, looked at (steam on, Carl's rain close-up, ×3): a STRAIGHT EXTRUSION (outline × full depth) at 0 left a 1-px dark
+ *  serration on the front edges (the field stands proud of the chamfer); pulled 0.8 cm inside, the steam crossed the bevel
+ *  (Carl: *"part of the bevel disappears and you can see the outline of a curve before the bevel fills in"*, filmed). NOW
+ *  the solid as built: inside the outline AND below the front's profile at that inset (`SteamShape.bevel`), each
+ * ray's hit found BEFORE the march (`hitT`) and the march spread over the visible stretch only; the steam faded where the
+ * simulation's fluid share is low (`steamAt`). Filmed at Carl's close-up (`hero-rain-closeup-film-11-december.mjs`): the
+ * bevel whole in every frame; the edge's pixel-to-pixel flicker 1.68 (take 1) → 1.13, steam OFF 1.17; frame cost unchanged
+ * (`hero-steam-frame-cost-11-december.mjs`: 33 ms median either way, headless here).
+ */
+
 type Box = SteamBox;
 
 /**
@@ -347,6 +378,15 @@ export function createHeroSteam(floorY: number): HeroSteam {
     shadowCm: uniform(6),
     // ⛔ the LOCAL temperature (`heatCellsFor`): 1 = each puff × the heat left under it; 0 = the whole logo's red left
     local: uniform(0),
+    // ⛔ THE EDGE (`EDGE`, `setShape`): 1 once the logo's exact shape is given; world → the logo's local cm (the landed pose)
+    shapeOn: uniform(0),
+    toLogo: uniform(new THREE.Matrix4()),
+    sdfMin: uniform(new THREE.Vector2(0, 0)),
+    sdfSize: uniform(new THREE.Vector2(1, 1)),
+    zRange: uniform(new THREE.Vector2(0, 0)),
+    // the front bevel (`SteamShape.bevel`): (lip, d1, arcEnd, rho) and (wallH, top, k)
+    bevelA: uniform(new THREE.Vector4(0, 0, 0, 0)),
+    bevelB: uniform(new THREE.Vector3(0, 0, 1)),
   };
 
   // the draw's textures, swapped when the simulation is rebuilt (a 1-cell placeholder until then)
@@ -358,6 +398,85 @@ export function createHeroSteam(floorY: number): HeroSteam {
   placeholder.needsUpdate = true;
   const dyeNode = texture3D(placeholder);
   const maskNode = texture3D(placeholder);
+  const sdfPlaceholder = new THREE.DataTexture(new Uint16Array([THREE.DataUtils.toHalfFloat(1000), 0, 0, 0]), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType);
+  sdfPlaceholder.needsUpdate = true;
+  const sdfNode = texture(sdfPlaceholder);
+  /** ⛔ IS A POINT OF THE LOGO's FRAME (cm) INSIDE THE METAL, AS BUILT (`EDGE`): inside the outline (the flat field ≤ 0;
+   *  off the field's edge, outside), above the back, and below the front's height at that inset (`makeProfile`'s) */
+  const insideLogo = Fn(([p]: [Node<"vec3">]) => {
+    const uv = p.xy.sub(u.sdfMin).div(u.sdfSize);
+    const onField = step(0, uv.x).mul(step(0, uv.y)).mul(step(uv.x, 1)).mul(step(uv.y, 1));
+    const flat = sdfNode.sample(uv.clamp(0, 1)).level(LOD0).r;
+    const d = flat.negate();
+    const lip = u.bevelA.x, d1 = u.bevelA.y, arcEnd = u.bevelA.z, rho = u.bevelA.w;
+    const wallH = u.bevelB.x, top = u.bevelB.y, k = u.bevelB.z;
+    const a = d.sub(arcEnd);
+    const front = select(d.lessThan(lip), wallH, select(d.lessThanEqual(d1), wallH.add(k.mul(d.sub(lip))), select(d.lessThan(arcEnd), top.sub(rho).add(rho.mul(rho).sub(a.mul(a)).max(0).sqrt()), top)));
+    const h = p.z.sub(u.zRange.x);
+    return onField.mul(step(flat, 0)).mul(step(0, h)).mul(step(h, front));
+  });
+  /** the distance (cm) to the STRAIGHT EXTRUSION (the outline × the full depth — the cloth's `logoDistance`), which holds the
+   *  logo: a safe step toward it from outside */
+  const prismDistance = Fn(([p]: [Node<"vec3">]) => {
+    const uv = p.xy.sub(u.sdfMin).div(u.sdfSize);
+    const uvc = uv.clamp(0, 1);
+    const flat = sdfNode.sample(uvc).level(LOD0).r.add(uv.sub(uvc).mul(u.sdfSize).length());
+    const depth = max(u.zRange.x.sub(p.z), p.z.sub(u.zRange.y));
+    const q = vec2(flat, depth);
+    return max(q, vec2(0)).length().add(min(max(q.x, q.y), 0));
+  });
+  /**
+   * ⛔ WHERE THE RAY MEETS THE METAL (world t; `noHit` when it does not), found BEFORE the march (11 December 2026; `EDGE`).
+   * Testing the march's own samples let a ray skip the thin chamfer wedge between two samples (~dt apart) and draw the steam
+   * behind over the bevel (filmed: a dithered grey across it). Here: in the logo's frame, SPHERE-TRACED to the straight
+   * extrusion (`prismDistance`), then inside it in `HIT.stepCm` steps until the bevelled solid (`insideLogo`) is reached or
+   * the extrusion left — the march stops at that t.
+   */
+  const HIT = { iterations: 72, stepCm: 0.25, nearCm: 0.05 } as const;
+  const noHit = float(1e30);
+  const hitT = Fn(([ro, rd, tNear, tFar]: [Node<"vec3">, Node<"vec3">, Node<"float">, Node<"float">]) => {
+    const roL = u.toLogo.mul(vec4(ro, 1)).xyz;
+    const ahead = u.toLogo.mul(vec4(ro.add(rd), 1)).xyz.sub(roL);
+    const cmPerUnit = ahead.length();
+    const rdL = ahead.div(cmPerUnit);
+    const sEnd = tFar.mul(cmPerUnit);
+    const sc = tNear.mul(cmPerUnit).toVar();
+    const hit = noHit.toVar();
+    Loop({ start: 0, end: HIT.iterations, type: "int" }, () => {
+      const pl = roL.add(rdL.mul(sc));
+      const dp = prismDistance(pl);
+      If(dp.greaterThan(HIT.nearCm), () => {
+        sc.addAssign(dp);
+      }).Else(() => {
+        If(insideLogo(pl).greaterThan(0.5), () => {
+          hit.assign(sc.div(cmPerUnit));
+          Break();
+        });
+        sc.addAssign(HIT.stepCm);
+      });
+      If(sc.greaterThan(sEnd), () => {
+        Break();
+      });
+    });
+    return hit;
+  });
+
+  /**
+   * ⛔ THE STEAM's DENSITY AT A POINT, BESIDE THE METAL TOO (11 December 2026; `EDGE`). The simulation holds NO steam in a
+   * solid cell (`advectDye`: vec4(0) there; a fluid cell's 4th channel is 1), so a filtered read beside the logo averaged
+   * real steam with the metal's zeros: a dark rim one simulation cell (2.5 cm) deep, stepped like the cells — the band
+   * still seen once the march stopped at the exact surface (measured, `hero-steam-edge-check-11-december.mjs`). The 4th
+   * channel, filtered the same way, IS the fluid's share of the read: divided out, the read is the nearby steam's own
+   * density (none where the share is ~0: inside the metal, or before the first step).
+   */
+  const STEAM_SHARE_MIN = 0.25;
+  const steamAt = (p: Node<"vec3">) => {
+    const s = dyeNode.sample(p).level(LOD0);
+    // ⚠ CAPPED at ×4 (`STEAM_SHARE_MIN`): a read with a tiny fluid share is mostly guess, and dividing by it lit the air in
+    // front of the chamfer (solid to the simulation: the mask is the straight extrusion) as a flickering checker (filmed)
+    // and FADED OUT where the share is low (the simulation has no steam there: the air in front of the chamfer is solid to it)
+    return s.r.max(0).div(s.a.max(STEAM_SHARE_MIN)).mul(smoothstep(0.3, 0.6, s.a));
+  };
 
   // THE DRAW (header): the march through the box, front faces depth-tested; from inside, the back faces untested
   const march = Fn(() => {
@@ -372,7 +491,12 @@ export function createHeroSteam(floorY: number): HeroSteam {
     const thi = max(ta, tb);
     const tNear = max(max(tlo.x, tlo.y), max(tlo.z, 0));
     const tFar = min(min(thi.x, thi.y), thi.z);
-    const dt = tFar.sub(tNear).max(0).div(u.steps.toFloat()).toVar();
+    // the metal, once the shape is given: the ray's hit (`hitT`); the steps are spread over the VISIBLE stretch only, box entry
+    // to the hit (11 December 2026: spread to the box's far side, a dense layer lying on the metal got one sample in one
+    // pixel and none in the next — a flickering checker on the chamfer, filmed)
+    const tStop = select(u.shapeOn.greaterThan(0.5), hitT(ro, rd, tNear, tFar), noHit).toVar();
+    const tEnd = min(tFar, tStop);
+    const dt = tEnd.sub(tNear).max(0).div(u.steps.toFloat()).toVar();
     // dithered start (the example's): no banding
     const jitter = interleavedGradientNoise(screenCoordinate).add(float(frameId).mul(0.618033988749895)).fract();
     const t = tNear.add(dt.mul(jitter)).toVar();
@@ -381,17 +505,25 @@ export function createHeroSteam(floorY: number): HeroSteam {
     const stepCm = dt.div(u.upc);
     const toLight = u.lightDir.mul(u.shadowCm.mul(u.upc)).div(u.boxSize);
     Loop({ start: 0, end: u.steps, type: "int" }, () => {
-      const uvw = ro.add(rd.mul(t)).sub(u.boxMin).div(u.boxSize).toVar();
-      // the metal: the ray stops (steam behind the logo is hidden by it)
-      If(maskNode.sample(uvw).level(LOD0).r.greaterThan(0.5), () => {
+      const pw = ro.add(rd.mul(t)).toVar();
+      const uvw = pw.sub(u.boxMin).div(u.boxSize).toVar();
+      // the metal: the ray stops (steam behind the logo is hidden by it) — at its EXACT hit once the shape is given
+      // (`EDGE`, `hitT`), at the solid mask until then
+      const metal = float(0).toVar();
+      If(u.shapeOn.greaterThan(0.5), () => {
+        metal.assign(step(tStop, t));
+      }).Else(() => {
+        metal.assign(step(0.5, maskNode.sample(uvw).level(LOD0).r));
+      });
+      If(metal.greaterThan(0.5), () => {
         Break();
       });
       const e = min(uvw, vec3(1).sub(uvw));
-      const d = dyeNode.sample(uvw).level(LOD0).r.max(0).mul(smoothstep(0, 0.04, min(e.x, min(e.y, e.z))));
+      const d = steamAt(uvw).mul(smoothstep(0, 0.04, min(e.x, min(e.y, e.z))));
       If(d.greaterThan(0.002), () => {
         // the example's cheap self-shadow: two taps toward the key
-        const s1 = dyeNode.sample(uvw.add(toLight.mul(0.5))).level(LOD0).r.max(0);
-        const s2 = dyeNode.sample(uvw.add(toLight.mul(1.5))).level(LOD0).r.max(0);
+        const s1 = steamAt(uvw.add(toLight.mul(0.5)));
+        const s2 = steamAt(uvw.add(toLight.mul(1.5)));
         const tau = s1.add(s2).mul(u.thickness).mul(u.shadowCm).mul(2);
         const lit = tau.negate().exp().add(0.35);
         const a = float(1).sub(d.mul(u.thickness).mul(stepCm).negate().exp());
@@ -421,6 +553,7 @@ export function createHeroSteam(floorY: number): HeroSteam {
   group.add(mesh);
 
   let logo: Logo | null = null;
+  let shapeGiven = false;
 
   /** THE SIMULATION (header) — rebuilt when the cell size changes */
   function buildSim(l: Logo, cellCm: number) {
@@ -755,7 +888,21 @@ export function createHeroSteam(floorY: number): HeroSteam {
     setLogo(g, landed, unitsPerCm, ink, mask) {
       if (logo) return;
       logo = { g, landed: landed.clone(), upc: unitsPerCm, ink, mask };
+      u.toLogo.value.copy(landed).invert();
+      // the exact stop needs both the shape and the landed pose
+      u.shapeOn.value = shapeGiven ? 1 : 0;
       rebuild();
+    },
+    setShape(shape) {
+      sdfNode.value = shape.tex;
+      u.sdfMin.value.set(shape.minX, shape.minY);
+      u.sdfSize.value.set(shape.sizeX, shape.sizeY);
+      u.zRange.value.set(shape.zMin, shape.zMax);
+      const bv = shape.bevel;
+      u.bevelA.value.set(bv.lip, bv.d1, bv.arcEnd, bv.rho);
+      u.bevelB.value.set(bv.wallH, bv.top, bv.k);
+      shapeGiven = true;
+      u.shapeOn.value = logo ? 1 : 0;
     },
     setLight(dir) {
       u.lightDir.value.copy(dir).normalize();
