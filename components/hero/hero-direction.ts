@@ -309,12 +309,56 @@ export function solidPoseAt(T: number, hardS: number, landS: number, dropCm: num
  * cloth hung above the blue logo, both centred: *"here is the establishing shot after the close up."*
  * 1. POSITION — read from the bench's remembered camera: 1.54 · 1.28 · 3.39 m → 1.54 · 1.35 · −0.01 m, turn 0.0°, tilt
  *    +1.1°, 45° (raw `[677.7, 128.2, 1496.9]` → `[677.7, 157, -5.6]`): square on to the logo's face, centred on it.
- * 2. MOVEMENT — static (take 1; a slow rise suits a re-establishing shot — Carl's to rule).
+ * 2. MOVEMENT — `DRY_MOVE` below (take 2). ⚰️ Take 1: static.
  * 3. TIMING — the CUT from the rain close-up (still) as the cloth STARTS to fade in (`clothInS`, live; ~STORY 32.7 s on this
  *    PC): the rain, the code drops and the wash told in the close-up, the drying in the wide.
  */
 export const DRY_SHOT = { position: [153.6, 128.3, 339.4], target: [153.6, 134.8, -1.3], fov: 45 } as const;
 export const dryPose = () => poseLooking(DRY_SHOT.position, DRY_SHOT.target, DRY_SHOT.fov);
+
+/**
+ * ⛔ THE DRYING WIDE's MOVE — A SLOW CRANE UP, STILL FOR THE FALL (11 December 2026, session 2; D-101). The film craft
+ * delegated (Carl: *"we will finish Phase 5 off and you can do your thing with it"*); the Builder's take, not ruled.
+ * - HOLD → MOVE → HOLD (Carl's rule): the cut lands on the still wide (`holdS`; the cut came ON the close-up's move, Carl's
+ *   exception, and the wide is where that energy settles); then the camera RISES `riseCm` (the aim unchanged: it tilts down
+ *   onto the same point), the raised cosine; STILL from `endAfterCircleS` after the circle starts — before the logo comes
+ *   down the front (Carl: a fall is seen through a STILL frame).
+ * - WHY: the move runs with the logo's climb to the cloth (the world causes it, §14a); the rise brings the lens nearer the
+ *   height of the OUTLINE through the cloth (~2 m: seen more square on) and looks down onto the landing (MEASURED,
+ *   `live-work/scripts/hero-dry-geometry-11-december.mjs` + its projection: the static wide holds the whole drying in −1.01 …
+ *   0.89 of the half-frame, the landing's front corner just OUT at the bottom; risen 30 cm, −0.99 … 0.89).
+ * - ⛔ NO EASE BACK (`backFrac` 0): run 1 eased back 10% and brought the "t" of "built" in at the frame's left edge (the text
+ *   OUT of frame from the re-forming on, D-101). The static wide only just keeps it out (its right edge at ~−1.02 of the
+ *   half-frame, at Carl's 1401 × 695): ANY pull back, lateral move or wider lens here brings it in. ⚰️ Run 1: backFrac 0.1.
+ * - R-113 (the gold never seen changing): the rise only makes the cloth hide MORE of what is behind it; checked on frames.
+ * - TIMING on this PC: the move 33.7 → 38.3 s STORY (the cloth fading in → the logo through the cloth); the fall 38.5 → 40.4
+ *   s in the still frame; the cloth out, the marble, the plinth after (what follows: OPEN).
+ */
+export const DRY_MOVE = { holdS: 1.0, endAfterCircleS: 3.6, riseCm: 30, backFrac: 0 } as const;
+
+/** the drying wide's pose at its move's progress s (0 = `DRY_SHOT`, 1 = risen) */
+export function dryPoseAt(s: number): Shot1Pose {
+  const c = Math.min(1, Math.max(0, s));
+  const { position: p, target: t } = DRY_SHOT;
+  const pos = [0, 1, 2].map((i) => p[i] + (p[i] - t[i]) * DRY_MOVE.backFrac * c + (i === 1 ? DRY_MOVE.riseCm * c : 0));
+  return poseLooking(pos, t, DRY_SHOT.fov);
+}
+
+/**
+ * ⛔ SHOT 6 — THE PLINTH's RISE: THE NEXT ESTABLISHING SHOT (Carl, 11 December 2026, session 2; D-101). Carl's still: *"The
+ * next establishing shot will be this for the plinth rise. Then we can work out whats in between."* — LOW, from the logo's
+ * front RIGHT, looking left and slightly up: the gold large, the plinth's edge a diagonal, the text small on the left.
+ * 1. POSITION — read from the hero's remembered camera (Carl's Chrome): raw `[1242.3, -171.6, 915.6]` →
+ *    `[449.2, -207.2, -193.8]`, 45° · bench 2.82 · 0.60 · 2.08 m → 1.02 · 0.52 · −0.44 m.
+ * 2. MOVEMENT — static (take 1).
+ * 3. TIMING — the CUT from the drying wide (still through the fall) ON THE CIRCLE's LANDING (live: the scene's
+ *    `circleInfo.landAt`): the plinth rises from that touchdown over 5 s, so the cut comes at it; the eye carries the landing
+ *    across the cut. Filmed first (`live-work/scripts/hero-plinth-cut-film-11-december.mjs`). The cloth stays in shot and is
+ *    LIFTED OUT back at 45° (`hero-scene.ts` `CLOTH_EXIT`; Carl: *"leave it in"*).
+ * 4. THE CAMERA — 45°, no roll.
+ */
+export const PLINTH_SHOT = { position: [281.6, 60.3, 207.6], target: [101.8, 52.2, -43.9], fov: 45 } as const;
+export const plinthPose = () => poseLooking(PLINTH_SHOT.position, PLINTH_SHOT.target, PLINTH_SHOT.fov);
 
 /**
  * ⛔ THE RAIN CLOSE-UP's MOVE — A SUBTLE PUSH AND PAN RIGHT, CUT ON THE MOVE (Carl, 11 December 2026; D-101). Carl: *"with the

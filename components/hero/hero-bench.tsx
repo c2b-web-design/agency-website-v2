@@ -11,7 +11,7 @@ import { BTN, Edges, FEEL, readPad, rigAt, stepRig, type Intent, type Rig } from
 import { createHeroScene, FLOOR_Y, FLOW_OPENING, FLOW_TIMES, HERO_ENVIRONMENTS, HOME, SUBTEXT_2D, type HeroEnvironment } from "./hero-scene";
 import { HERO_UNITS_PER_CM } from "./hero-frame";
 // ⛔ 10 December 2026: THE DIRECTED EDIT, played (the player, below) — its ONE SOURCE
-import { BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, dryPose, EDIT, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
+import { BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, DRY_MOVE, dryPoseAt, EDIT, plinthPose, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
 import { RAIN_MAX_DROPS } from "./hero-rain";
 import { LOGO_OUTLINE } from "@/components/about/logo-mark-outline";
 
@@ -543,8 +543,9 @@ export default function HeroBench() {
       f.add(hero.circle, "goldS", 0.05, 2, 0.05).name("gold change (s)");
       f.add(hero.circle, "letGo").name("cloth lets go (takes 1–2; off = drapes)");
       f.add(hero.circle, "releaseCm", 0, 60, 1).name("lets go: past its plane (cm)");
-      f.add(hero.circle, "fadeOutLeadS", -3, 3, 0.05).name("cloth fade out: before touchdown (s; − = after)");
-      f.add(hero.circle, "fadeOutS", 0.1, 5, 0.1).name("cloth fade out (s)");
+      f.add(hero.circle, "fadeOutLeadS", -3, 3, 0.05).name("cloth lifted out: before touchdown (s; − = after)");
+      // ⚰️ 11 December 2026 s2: the cloth is LIFTED OUT (`CLOTH_EXIT`, hero-scene.ts), not faded: the "cloth fade out (s)" dial
+      // (`fadeOutS`) removed from the panel
 
       // ⛔ DRIED TO GOLD (`hero-dry.ts`): since 26 November 2026 the whole logo at once (phase 3's circle), so the regions below
       // (built 22 November for the passes: 1 the top third, 2 where the c meets the 2, 3 where the b meets the 2, 4 what's left)
@@ -703,7 +704,17 @@ export default function HeroBench() {
         if (Number.isNaN(washAt) && (hero.rainInfo?.wash ?? 0) >= RAIN_MOVE.washStart) washAt = d.storyT;
         if (d.storyT >= washAt) p = rainMovePoseAt(d.storyT - washAt);
         // ⛔ 11 December 2026: the drying's establishing shot, cut to as the cloth starts to fade in (`DRY_SHOT`)
-        if (d.storyT >= d.clothInS) p = dryPose();
+        // and (session 2) its move: held, a slow crane up with the logo's climb, still before the fall (`DRY_MOVE`); its
+        // end from the circle's start as the scene plans it (the cloth's fade-in + beat), known from the cut
+        if (d.storyT >= d.clothInS) {
+          const from = d.clothInS + DRY_MOVE.holdS;
+          const to = d.clothInS + hero.circle.fadeInS + hero.circle.beatS + DRY_MOVE.endAfterCircleS;
+          p = dryPoseAt(shot1Ease((d.storyT - from) / Math.max(0.01, to - from)));
+        }
+        // ⛔ 11 December 2026 s2: SHOT 6, the plinth's rise, cut to ON THE CIRCLE's LANDING (`PLINTH_SHOT`; the scene's landing
+        // on its own clock, story = the arrival's end + it; NaN until the circle takes off: no cut)
+        const landS = d.arrivalEndS + hero.circleInfo.landAt;
+        if (d.storyT >= landS) p = plinthPose();
       } else if (d.moveAt >= 0 && d.openingT >= d.moveAt) {
         p = shot1PoseAt(shot1Ease((d.openingT - d.moveAt) / SHOT1.moveS));
       }

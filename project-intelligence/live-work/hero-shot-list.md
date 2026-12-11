@@ -97,9 +97,20 @@ movement between positions. Then timing, when does it happen and how fast. Then 
 | | |
 |---|---|
 | **Position** | ⛔ SET — Carl: *"here is the establishing shot after the close up."* bench 1.54 · 1.28 · 3.39 m → 1.54 · 1.35 · −0.01 m, turn 0.0°, tilt +1.1°, 45°: square on, centred, the cloth above the logo (`DRY_SHOT`) |
-| **Movement** | STATIC (take 1) — OPEN (the film review: a slow rise suits a re-establishing shot) |
+| **Movement** | PROPOSED, take 2 (the Builder's, 11 December s2 — built UNASKED; Carl: *"you dont have to discard it. Im curious to see what youve come up with"*): `DRY_MOVE` — hold 1 s on the cut → a slow CRANE UP 30 cm, the aim fixed (STORY ~33.7 → 38.3, with the logo's climb to the cloth) → STILL before the logo comes down the front (the fall in a still frame). ⚰️ Run 1 also eased back 10%: brought the "t" of "built" into frame, dropped. ⚰️ Take 1: static |
+| **Measured** | `scripts/hero-dry-geometry-11-december.mjs`, `hero-dry-move-check-11-december.mjs` (run 1): the gold's change HIDDEN behind the cloth (0 gold pixels across it); the static wide keeps the "t" out by ~2% of the half-frame only; the plinth's front cut by the frame's bottom once risen, the top half empty. ⚠ Take 2 (rise only) not yet re-checked on frames |
 | **In the frame** | the cloth fading in (32.7), the circle 34.7–40.4 (the gold hidden behind the cloth, R-113), the cloth gone ~42 |
-| **Out** | OPEN — then the plinth, the gold logo; the last move lands EXACTLY on HOME (the bookend; the story loops) |
+| **Out** | OPEN — what lies between it and shot 6: *"Then we can work out whats in between"* (Carl) |
+
+## SHOT 6 — the plinth's rise: the next establishing shot (11 December, session 2)
+
+| | |
+|---|---|
+| **Position** | ⛔ SET in principle (Carl's still: *"The next establishing shot will be this for the plinth rise."*) — LOW, from the logo's front RIGHT, looking LEFT and slightly UP: the gold logo large, upper right, its b cut by nothing; the marble plinth's front edge a long diagonal to the lower right; the marble floor's veins in the foreground; the headline and subtext small on the left, in depth. Read from the hero's remembered camera (Carl's Chrome, 11 December s2): raw `[1242.3, -171.6, 915.6]` → `[449.2, -207.2, -193.8]`, 45° · **bench 2.82 · 0.59 · 2.08 m → 1.02 · 0.52 · −0.44 m** |
+| **The cloth in it** | Carl: *"We either keep it in or when we cut have it not be there as if the disappearance happens out of site. This brings up the issue of continuity, cause and effect."* FILMED (`scripts/hero-plinth-cut-film-11-december.mjs`, frame-stepped; shot 5's end still through the fall → CUT on the landing's frame → shot 6): the cloth a broad band across the top ~quarter of the frame (its folds and wavy hem: it reads as the cloth, not a sliver), still 0.5 s, faded by +1.7 s; the marble spreading below meanwhile; the plinth's rise carries the frame after. Carl: *"yes, i concur, leave it in. However, its exit could be better ... lift it out of the scene, but not straight up. Have it go back at 45deg"* → `hero-scene.ts` `CLOTH_EXIT` (take 1: 350 cm at 45° up and back, 2.5 s, eased in, no fade); filmed: it leaves the frame's upper left, clear by +1.9 s |
+| **In** | ⛔ the CUT on the circle's LANDING (from shot 5, still through the fall) — IN THE EDIT (`PLINTH_SHOT`, Carl: *"Yes, proceed"*); checked: the cut on the landing's frame (STORY ~40.4) |
+| **Movement / timing / camera** | OPEN |
+| **Then** | the last move lands EXACTLY on HOME (the bookend; the story loops) |
 
 ---
 

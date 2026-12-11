@@ -1078,7 +1078,8 @@ export type HeroSettings = {
  *   behind the cloth's plane on the way up ("just as the logo nears the cloth"): behind the opaque cloth from HOME. Carl's
  *   camera hides it in the direction (R-113's rule kept: the visitor never sees it change).
  * - THE WEB FLOOR: from take-off, shrinking (eased) to nothing at touchdown. THE MARBLE and the plinth from TOUCHDOWN.
- * - THE CLOTH LEAVES: faded out from `fadeOutLeadS` before touchdown (negative: after it) over `fadeOutS`, then laid asleep.
+ * - THE CLOTH LEAVES: from `fadeOutLeadS` before touchdown (negative: after it) LIFTED OUT back at 45° (`CLOTH_EXIT`, 11
+ *   December 2026 s2), then laid asleep. ⚰️ Was: faded out over `fadeOutS` (now unused, kept as a dial for history).
  * - THE LANDING: the logo's own landing wobble (`LAND_WOBBLE`).
  * ⚰️ THE FOUR PASSES (R-111 – R-113) DELETED on Carl's word after R-119 (26 November 2026: *"Delete the four passes' code"*):
  *   pass 1's jump, passes 2–4's swivel, gymnast and flip, the staged pose, the cloth's rise from the floor and its
@@ -1635,6 +1636,22 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   /** the cloth faded out and laid asleep after the circle: not hung again until a replay. ⚰️ Its departure back and down
    *  (23 November) went with the passes */
   let departed = false;
+  /**
+   * ⛔ THE CLOTH's EXIT — LIFTED OUT, BACK AT 45° (Carl, 11 December 2026, session 2; D-101). Shot 6 (the plinth's rise) sees
+   * the cloth at the top of its frame as it went; filmed (`live-work/scripts/hero-plinth-cut-film-11-december.mjs`), Carl:
+   * *"yes, i concur, leave it in. However, its exit could be better as you have suggested. It needs resolution. lift it out
+   * of the scene, but not straight up. Have it go back at 45deg"*. From the moment the fade began (`circle.fadeOutLeadS`
+   * after touchdown) the HAND that hung it carries it `distanceCm` along a line `angleDeg` above the horizontal, AWAY from
+   * the camera (world −z), over `seconds`, eased IN only (hoisted from rest, leaving at speed); the fabric trails its pins
+   * (the cloth's own step). Fully opaque throughout: no fade. Laid asleep (invisible, not stepped) at the end — by then out
+   * of shot 6's frame (its hem must clear the frame's top: ~74 cm more rise than depth gain buys; at 45° the hem gains on
+   * the frame's top ~0.66 cm per cm back from that camera, so out at ~60% of the way). ⚰️ Was: faded out over
+   * `circle.fadeOutS` 1.2 s in place (take 4, 26 November). Distance and time: the Builder's, take 1.
+   */
+  const CLOTH_EXIT = { distanceCm: 350, angleDeg: 45, seconds: 2.5 } as const;
+  /** where the cloth was hung (the hand, cm): the exit's start */
+  let hungZ = 0;
+  let hungY = 0;
   /** ⛔ THE MARBLE's ENTRANCE (`hero-marble.ts`, `setReveal`; Carl, 26 November 2026: *"When the gold logo touches the floor
    *  again the marble should appear."*): the circle's TOUCHDOWN (story s, NaN = not yet) — the marble's circle opens from it
    *  over `marble.settings.spreadS`. ⚰️ Was the cloth's departure's start (23 November) */
@@ -3259,8 +3276,8 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     rain.update(delta, emitT >= 0 ? emitT - phase1End : NaN);
     // ⛔ THE CLOTH (`hero-cloth.ts`): on its own clock from load, stepped by the bench's/story's time
     // ⛔ THE CLOTH's ARRIVAL (`clothArrival`) — PHASE 3's CIRCLE (`circle`): HUNG over the logo, its centre the circle's top,
-    // `delayS` after the last code drop; faded in; faded out from `fadeOutLeadS` before touchdown (negative: after), then
-    // laid asleep
+    // `delayS` after the last code drop; faded in; from `fadeOutLeadS` before touchdown (negative: after) LIFTED OUT back at
+    // 45° (`CLOTH_EXIT`; ⚰️ faded out until 11 December 2026 s2), then laid asleep
     if (cloth.asleep && Number.isNaN(fadeInAt) && !departed && logo) {
       const cb = rain.info?.codeBand ?? null;
       const due = Number.isFinite(phase1End) && emitT - phase1End >= (cb ? cb[1] : rain.settings.seconds) + clothArrival.delayS;
@@ -3273,6 +3290,8 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
         handCm = (c.z - CLOTH_PLACE.position.z) / CM;
         handYCm = (c.y + 2 * circle.radiusCm * (unitsPerCm ?? CM) - (cloth.pinsY - (cloth.sizeCm.height / 2) * CM)) / CM;
         cloth.hang(handCm, handYCm);
+        hungZ = handCm;
+        hungY = handYCm;
         fadeInAt = emitT;
       }
     }
@@ -3281,14 +3300,22 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       let op = Number.isNaN(fadeInAt) ? 0 : smooth((emitT - fadeInAt) / Math.max(0.01, circle.fadeInS));
       if (circlePlan && !Number.isNaN(circleAt)) {
         const outAt = circleAt + circlePlan.seconds - circle.fadeOutLeadS;
-        const u = (emitT - outAt) / Math.max(0.01, circle.fadeOutS);
-        if (u > 0) op = Math.min(op, 1 - smooth(u));
+        // ⛔ 11 December 2026 s2: LIFTED OUT back at 45° (`CLOTH_EXIT`), no longer faded (⚰️ `circle.fadeOutS`)
+        const u = (emitT - outAt) / Math.max(0.01, CLOTH_EXIT.seconds);
+        if (u > 0 && !departed) {
+          const e = 1 - Math.cos((Math.min(1, u) * Math.PI) / 2); // ease in only
+          const a = (CLOTH_EXIT.angleDeg * Math.PI) / 180;
+          handCm = hungZ - CLOTH_EXIT.distanceCm * Math.cos(a) * e;
+          handYCm = hungY + CLOTH_EXIT.distanceCm * Math.sin(a) * e;
+        }
         if (u >= 1 && !departed && !cloth.asleep) {
+          op = 0;
           handCm = layZ;
           handYCm = layY;
           layY = cloth.layOnFloor(layZ);
           departed = true;
         }
+        if (departed) op = 0;
       }
       clothOpacity = op;
       cloth.setOpacity(op);
