@@ -159,6 +159,10 @@ export const BLOBS_SHOT = {
   start: SHOT1.end,
   /** Carl's "about here", 11 December 2026 (raw hero units `[846.4, -70.7, 861]` → `[-108.4, -103, 66.8]`) */
   end: { position: [192, 83, 195], target: [-25, 76, 15] },
+  /** ⛔ A BEAT ON THE CUT (11 December 2026; Carl's hold rule, *"We should not cut on a moving camera"*, and the film review: the
+   *  shot opened ON the move): shot 1's END held this long after the cut back before the arc starts. Taken from the mirrored
+   *  move (`BLOBS_MOVE.moveS` 5.2 → 4.7), so the 2 s holds Carl set stay 2 s */
+  beatS: 0.5,
   moveS: 4.8,
   fov: 45,
 } as const;
@@ -177,10 +181,67 @@ export function blobsPoseAt(s: number): Shot1Pose {
   return poseLooking(position, target, BLOBS_SHOT.fov);
 }
 
+/**
+ * ⛔ THE BLOBS' SHOT, PART 2 — HOLD, A MIRRORED ARC THAT CLIMBS, HOLD (Carl, 11 December 2026; D-101). The arc above lands at
+ * Carl's END and the camera then sat still ~9.2 s to the cut. Carl: *"At the start of the 9.2 seconds it should hold, not
+ * move immediately. Then at the end of the movement, hold from that POV. We should not cut on a moving camera. It needs to
+ * move left, away from Cam 2."* … *"Lets have the holds at 2s each. That gives us 5.2s to execute the movement. i asked about
+ * the angle for mirroring it on the other side, but if we arc it, let it climb in height slowly while keeping the lens on
+ * the blobs."* … *"so it will do a mirrored arc and climb just over half a meter?"* (yes) … *"we can leave them in for now.
+ * WE can always zoom slightly to keep them out of shot if we have to."* (the text's right end enters the frame's left).
+ * - POSITION: from the END (44.6° from the z axis, 2.74 m out, 0.83 m up) round the FRONT to its MIRROR (−44.6°, the same
+ *   2.74 m), climbing `climbCm` to the top of the headline's top line (1.36 m; `live-work/scripts/hero-headline-lines-11-
+ *   december.mjs`).
+ * - THE AIM: from the END's look-at point (unchanged, so the hold carries on) to `endTarget`, where the blobs' centre is in
+ *   the end hold (`live-work/scripts/hero-blob-centroid-11-december.mjs`: ~(−0.15, 1.21, 0.02) m dancing → ~(0.65, 1.12,
+ *   −0.25) m at STORY ~17.3 s, gathering toward the c).
+ * - TIMING: `holdS` after the arc lands, the move over `moveS`, the raised cosine; then held to the cut (as the blobs become
+ *   one, live: ~2.0 s on this PC — the end hold is the cut's time less the move's end).
+ * - THE LENS: 45° to the z axis's crossing, then zoomed in to `endFovDeg` by the move's end (no text in the end hold).
+ */
+export const BLOBS_MOVE = {
+  holdS: 2,
+  /** 5.2 s (the 9.2 s less Carl's two 2 s holds) less the beat on the cut back (`BLOBS_SHOT.beatS`) */
+  moveS: 4.7,
+  /** the mirror of the END's angle from the z axis (°) */
+  endAzDeg: -44.6,
+  /** the climb (cm): 0.83 → 1.36 m */
+  climbCm: 53,
+  /** the look-at point at the move's end (cm) */
+  endTarget: [65, 112, -25],
+  /** ⛔ THE ZOOM (Carl: *"The speed and the flow are good. the text left in shot as we swing around is not. As we cross the z
+   *  axis, gently zoom in so there is no text in the end hold position."*): the vertical field of view at the move's end (°),
+   *  from 45° — from crossing the z axis (the azimuth's 0) to the move's end, the raised cosine of that stretch. MEASURED
+   *  (`live-work/scripts/hero-end-hold-zoom-11-december.mjs`, every text vertex from the end pose at Carl's window 1401 × 695):
+   *  no text at 37.2° or narrower; 35° leaves the nearest letter ~6% past the frame's left edge. ⚠ At Carl's window: a wider
+   *  window shows more to the sides */
+  endFovDeg: 35,
+} as const;
+
+/** ⛔ THE POSE at the move's progress s (0 = the arc's END, 1 = the mirrored, raised end) */
+export function blobsMovePoseAt(s: number): Shot1Pose {
+  const c = Math.min(1, Math.max(0, s));
+  const { end } = BLOBS_SHOT;
+  const L = (a: number, b: number) => a + (b - a) * c;
+  const a0 = Math.atan2(end.position[0], end.position[2]);
+  const A = L(a0, (BLOBS_MOVE.endAzDeg * Math.PI) / 180);
+  const R = Math.hypot(end.position[0], end.position[2]);
+  const position = [R * Math.sin(A), end.position[1] + BLOBS_MOVE.climbCm * c, R * Math.cos(A)];
+  const target = [0, 1, 2].map((k) => L(end.target[k], BLOBS_MOVE.endTarget[k]));
+  // the zoom: from the z axis's crossing (the azimuth 0) to the move's end
+  const c0 = a0 / (a0 - (BLOBS_MOVE.endAzDeg * Math.PI) / 180);
+  const z = shot1Ease((c - c0) / (1 - c0));
+  return poseLooking(position, target, BLOBS_SHOT.fov + (BLOBS_MOVE.endFovDeg - BLOBS_SHOT.fov) * z);
+}
+
 /** ⛔ CAM 1's whole clip on the BENCH's timeline at clip time T (s): shot 1 (`shot1BenchPoseAt`), then from `EDIT.cam2OutS`
- *  (the cut back) the blobs' shot over `BLOBS_SHOT.moveS`, its END held */
-export const cam1BenchPoseAt = (T: number) =>
-  T >= EDIT.cam2OutS ? blobsPoseAt(shot1Ease((T - EDIT.cam2OutS) / BLOBS_SHOT.moveS)) : shot1BenchPoseAt(T);
+ *  (the cut back) the blobs' shot over `BLOBS_SHOT.moveS`, a hold, the mirrored arc (`BLOBS_MOVE`), held */
+export const cam1BenchPoseAt = (T: number) => {
+  const arcAt = EDIT.cam2OutS + BLOBS_SHOT.beatS; // the beat on the cut back
+  const moveAt = arcAt + BLOBS_SHOT.moveS + BLOBS_MOVE.holdS; // 11 December: the hold, the mirrored arc, the hold
+  if (T >= moveAt) return blobsMovePoseAt(shot1Ease((T - moveAt) / BLOBS_MOVE.moveS));
+  return T >= EDIT.cam2OutS ? blobsPoseAt(shot1Ease((T - arcAt) / BLOBS_SHOT.moveS)) : shot1BenchPoseAt(T);
+};
 
 /**
  * ⛔ THE SOLIDIFYING AND THE RAIN — ONE ANGLE, CAUGHT ON THE FALL (Carl, 11 December 2026; D-101). His rain close-up (*"Looking
@@ -204,7 +265,13 @@ export const cam1BenchPoseAt = (T: number) =>
 export const SOLID_SHOT = {
   /** the rain close-up (cm): raw hero units `[261.7, -247.6, 594.3]` → `[594.6, -214.2, -21.1]` */
   rain: { position: [59.3, 43.1, 134.7], target: [134.8, 50.6, -4.8] },
-  fov: 45,
+  /** ⛔ A LONGER LENS, THE SAME FRAME (11 December 2026; the film review, Carl: *"Implement them ... Make it more professional
+   *  looking without losing the core ideas behind the shots."*): Carl placed the close-up at 45° (~29 mm full-frame); a
+   *  close-up of an object reads truer on a longer lens from further back (the metal and bevels less stretched at the
+   *  frame's edges, the background compressed — the product "hero" look). 30° (~45 mm) with the camera moved BACK along its
+   *  own line to the look-at point by tan(22.5°) / tan(15°) = 1.55×, so the logo fills the frame as Carl framed it
+   *  (`lensPose`). ⚰️ Was: 45° at Carl's position */
+  fov: 30,
   /** ⛔ THE CUT from the blobs' held END (Carl: *"There is a moment when the blobs come together and they are one. As the
    *  second to last blob enters the main blob- thats when the cut should happen."*): this long before the second-to-last
    *  blob REACHES the gathering point (`mergeS`, live) — read from frames at the held END
@@ -217,6 +284,14 @@ export const SOLID_SHOT = {
   tiltS: 0.8,
 } as const;
 
+/** the close-up's camera (cm): Carl's position moved back along its line to the look-at point so that `SOLID_SHOT.fov` frames
+ *  what his 45° framed (the frame's height at the look-at point kept) */
+export function solidCameraCm(): number[] {
+  const { position: p, target: t } = SOLID_SHOT.rain;
+  const k = Math.tan((45 * Math.PI) / 360) / Math.tan((SOLID_SHOT.fov * Math.PI) / 360);
+  return [0, 1, 2].map((i) => t[i] + (p[i] - t[i]) * k);
+}
+
 /** ⛔ THE POSE at story time T, given the fall's live times (story s) and height (cm): at the rain close-up, the aim raised by
  *  `dropCm` until the follow, then TILTED down to the rain close-up's */
 export function solidPoseAt(T: number, hardS: number, landS: number, dropCm: number): Shot1Pose {
@@ -225,5 +300,51 @@ export function solidPoseAt(T: number, hardS: number, landS: number, dropCm: num
   const raise = dropCm * (1 - shot1Ease((T - a) / Math.max(1e-3, b - a)));
   const up = (q: readonly number[]) => [q[0], q[1] + raise, q[2]];
   // ⛔ take 2: the camera STAYS at the rain close-up; only the AIM is raised and comes down (a tilt)
-  return poseLooking(rain.position, up(rain.target), SOLID_SHOT.fov);
+  return poseLooking(solidCameraCm(), up(rain.target), SOLID_SHOT.fov);
+}
+
+/**
+ * ⛔ THE DRYING's ESTABLISHING SHOT — HIGHER, WIDER, SQUARE ON (Carl, 11 December 2026; D-101). After the run of close-ups
+ * (Carl: *"The drying- a higher wider shot"*; the film review: re-establish the geography after close-ups). Carl's still, the
+ * cloth hung above the blue logo, both centred: *"here is the establishing shot after the close up."*
+ * 1. POSITION — read from the bench's remembered camera: 1.54 · 1.28 · 3.39 m → 1.54 · 1.35 · −0.01 m, turn 0.0°, tilt
+ *    +1.1°, 45° (raw `[677.7, 128.2, 1496.9]` → `[677.7, 157, -5.6]`): square on to the logo's face, centred on it.
+ * 2. MOVEMENT — static (take 1; a slow rise suits a re-establishing shot — Carl's to rule).
+ * 3. TIMING — the CUT from the rain close-up (still) as the cloth STARTS to fade in (`clothInS`, live; ~STORY 32.7 s on this
+ *    PC): the rain, the code drops and the wash told in the close-up, the drying in the wide.
+ */
+export const DRY_SHOT = { position: [153.6, 128.3, 339.4], target: [153.6, 134.8, -1.3], fov: 45 } as const;
+export const dryPose = () => poseLooking(DRY_SHOT.position, DRY_SHOT.target, DRY_SHOT.fov);
+
+/**
+ * ⛔ THE RAIN CLOSE-UP's MOVE — A SUBTLE PUSH AND PAN RIGHT, CUT ON THE MOVE (Carl, 11 December 2026; D-101). Carl: *"with the
+ * rain, washing, drips and the code drops theres movement happening sequentially everywhere. im wondering after the steam
+ * has gone to pan and get in a little closer. the top of the logo must syill be visible for the code drops and i think this
+ * could be a moment we can cut on movement as the next shot is wider and more sedate"*; the pan RIGHT along the top toward
+ * the b: *"yes, i was thinking modest, more subtle. Moving the camera brings out the best in the blue platinum metal because
+ * of the reflection."*
+ * - HOLD from the tilt's settle to the move's start (take 2: the wash's first showing, below); then over `moveS` the camera DOLLIES `pushFrac` of
+ *   the way to its look-at point and PANS `panDeg` right, EASED IN ONLY (a sine ease-in: at speed, not stopping) — the cut
+ *   to the drying's wide (`clothInS`) comes MID-MOVE (~¾ through on this PC): Carl's exception to "never cut on a moving
+ *   camera", the energy carried into a sedate wide. Amounts: the Builder's, subtle (takes).
+ */
+/**
+ * ⛔ TAKE 2 (Carl: *"the pan should start as soon as the wash happens, so it will be a little bit longer"*): the move starts
+ * when the WASH first shows (`washStart` of the logo washed, the player latching the story time it is first reached) — no
+ * longer the steam's end; `moveS` 4 → 7.5 s so the cut still lands mid-move (~¾). The amounts unchanged (spread longer:
+ * subtler still). ⚰️ Take 1: from the steam's end, 4 s.
+ */
+export const RAIN_MOVE = { pushFrac: 0.15, panDeg: 4, moveS: 7.5, washStart: 0.02 } as const;
+
+/** the close-up's pose u seconds into its move (u ≤ 0: the hold at the rain close-up) */
+export function rainMovePoseAt(u: number): Shot1Pose {
+  const c = Math.min(1, Math.max(0, u / RAIN_MOVE.moveS));
+  const s = 1 - Math.cos((c * Math.PI) / 2); // ease in only
+  const cam = solidCameraCm(), t = SOLID_SHOT.rain.target;
+  const pos = [0, 1, 2].map((i) => cam[i] + (t[i] - cam[i]) * RAIN_MOVE.pushFrac * s);
+  // the pan: the look direction turned RIGHT about the vertical (three's turn: + = left)
+  const th = (-RAIN_MOVE.panDeg * s * Math.PI) / 180;
+  const dx0 = t[0] - pos[0], dz0 = t[2] - pos[2];
+  const dx = dx0 * Math.cos(th) + dz0 * Math.sin(th), dz = -dx0 * Math.sin(th) + dz0 * Math.cos(th);
+  return poseLooking(pos, [pos[0] + dx, t[1], pos[2] + dz], SOLID_SHOT.fov);
 }

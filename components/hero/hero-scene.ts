@@ -1146,8 +1146,9 @@ export type HeroScene = {
    *  start on it (−1 = not yet), the story's time and the arrival's real touchdown (NaN before the logo) */
   /** … and (11 December 2026, the solidifying shot) in STORY time: `hardS` the re-formed logo HARD (its fall starts), `landS` it
    *  lands (both Infinity / NaN until the re-forming is planned), `dropCm` the fall's height, `mergeS` the SECOND-TO-LAST
-   *  blob reaching the gathering point behind the c (Carl: *"As the second to last blob enters the main blob"*) */
-  direction: { openingT: number; moveAt: number; storyStarted: boolean; storyT: number; touchdownS: number; liftoffS: number; arrivalEndS: number; hardS: number; landS: number; dropCm: number; mergeS: number };
+   *  blob reaching the gathering point behind the c (Carl: *"As the second to last blob enters the main blob"*), `clothInS`
+   *  the cloth starting to fade in (the drying; NaN until it does) */
+  direction: { openingT: number; moveAt: number; storyStarted: boolean; storyT: number; touchdownS: number; liftoffS: number; arrivalEndS: number; hardS: number; landS: number; dropCm: number; mergeS: number; clothInS: number };
   openingInfo: { t: number; ready: boolean; subAtS: number; fadeAtS: number; done: boolean; lit: number; logoOpacity: number; flowing: boolean; growAt: number; headDepth: number; subExtrudeAt: [number, number]; subDone: [boolean, boolean]; beats: { moveAt: number; arriveAt: number; revealEnd: number } };
   /** the blobs' centres this frame, world units (born blobs only) — a READ-OUT for checks */
   blobs: number[][];
@@ -3536,7 +3537,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       const hardS = arrival && reform ? arrival.duration + fullAt() + REFORM.hardenS : NaN;
       const reaches = reform ? reform.blobs.map((b) => b.reach).sort((a, b) => a - b) : [];
       const mergeS = arrival && reaches.length >= 2 ? arrival.duration + reaches[reaches.length - 2] : NaN;
-      return { openingT: opening.t, moveAt: beatsAt().moveAt, storyStarted: opening.done && !!logo, storyT, touchdownS: arrival ? arrival.touchdown : NaN, liftoffS: ARRIVAL.holdS, arrivalEndS: arrival ? arrival.duration : NaN, hardS, landS: hardS + fallS(), dropCm: mouldDrop / (unitsPerCm ?? 1), mergeS };
+      return { openingT: opening.t, moveAt: beatsAt().moveAt, storyStarted: opening.done && !!logo, storyT, touchdownS: arrival ? arrival.touchdown : NaN, liftoffS: ARRIVAL.holdS, arrivalEndS: arrival ? arrival.duration : NaN, hardS, landS: hardS + fallS(), dropCm: mouldDrop / (unitsPerCm ?? 1), mergeS, clothInS: arrival ? arrival.duration + fadeInAt : NaN };
     },
     get openingInfo() {
       const r = (v: number) => Math.round(v * 100) / 100;

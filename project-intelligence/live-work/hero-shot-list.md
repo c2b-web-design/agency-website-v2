@@ -75,7 +75,9 @@ movement between positions. Then timing, when does it happen and how fast. Then 
 | **Move** | Carl: *"the push in past the text and getting closer to the logo coming apart ... arc around while keeping the blobs as the primary subject"*; *"A moving camera and moving blobs."* Take 1 (`hero-direction.ts` `BLOBS_SHOT`): ~116° round the front, the radius front-loaded, the azimuth back-loaded, height and aim linear; 1.8–2.9 m in front of the text; 7.9 m |
 | **Timing** | 4.8 s, the raised cosine (bench 16.45 → 21.25 s); then the END HELD through the dance |
 | **Verdict** | ✔ *"That looks great. Timing and speed are good."* (11 December; progress — approval at the chunk's end) |
-| **Out** | OPEN — Carl's two stills from the held END (a blob large right; the re-forming logo's c large, cut by the right edge) are the next shot's starting point |
+| **Beat** | 0.5 s still on the cut back before the arc (`BLOBS_SHOT.beatS`; the film review) |
+| **Part 2** | HOLD 2 s → a MIRRORED ARC 4.7 s round the front (44.6° → −44.6° from z, 2.74 m), CLIMBING 0.53 m to the top of "Websites built", the aim onto the blobs' centre, the lens 45° → 35° from the z axis's crossing (no text in the end hold) → HOLD ~2 s → the cut. Carl: *"The speed and the flow are good"* (`BLOBS_MOVE`) |
+| **Out** | the CUT to shot 4 as the blobs become one (live; STORY ~18.33) |
 
 ## SHOT 4 — the solidifying and the rain: ONE close-up angle (11 December)
 
@@ -86,7 +88,18 @@ movement between positions. Then timing, when does it happen and how fast. Then 
 | **Movement** | the AIM raised by the fall's height (40 cm, live) so the logo is centred in the mould; STILL THROUGH THE FALL (*"its Einstein in an elevator. 2 moving objects cancel each other out"*); then a TILT down to the rain close-up from 0.15 s after the landing, 0.8 s. ⚰️ Take 1 a pedestal, take 2 a tilt following the fall |
 | **Then** | held: the wobble, the steam, the rain (the steam's edge fixed for this distance, `a481b47`) |
 | **Verdicts** | *"That looks a lot better"* (take 3); the cut: *"Far better than having the solidified logo there on its own."* (progress — approval at the chunk's end) |
-| **Out** | OPEN — the drying: *"a higher wider shot"* |
+| **Lens** | 30° (~45 mm), the camera 1.55× further back along its line — the same frame, flatter, truer metal (the film review) |
+| **The rain's move** | from the wash's first showing (~26.7 s): a subtle 15% push + 4° pan RIGHT along the top toward the b, 7.5 s, ease-in only; *"more flow to it"* (`RAIN_MOVE`) |
+| **Out** | ⛔ a CUT ON MOVEMENT (Carl's exception: into a wider, sedate shot) to shot 5 as the cloth starts to fade in (live; ~32.7 s), the move ~80% through |
+
+## SHOT 5 — the drying: the establishing wide (11 December)
+
+| | |
+|---|---|
+| **Position** | ⛔ SET — Carl: *"here is the establishing shot after the close up."* bench 1.54 · 1.28 · 3.39 m → 1.54 · 1.35 · −0.01 m, turn 0.0°, tilt +1.1°, 45°: square on, centred, the cloth above the logo (`DRY_SHOT`) |
+| **Movement** | STATIC (take 1) — OPEN (the film review: a slow rise suits a re-establishing shot) |
+| **In the frame** | the cloth fading in (32.7), the circle 34.7–40.4 (the gold hidden behind the cloth, R-113), the cloth gone ~42 |
+| **Out** | OPEN — then the plinth, the gold logo; the last move lands EXACTLY on HOME (the bookend; the story loops) |
 
 ---
 

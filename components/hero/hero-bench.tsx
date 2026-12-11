@@ -11,7 +11,7 @@ import { BTN, Edges, FEEL, readPad, rigAt, stepRig, type Intent, type Rig } from
 import { createHeroScene, FLOOR_Y, FLOW_OPENING, FLOW_TIMES, HERO_ENVIRONMENTS, HOME, SUBTEXT_2D, type HeroEnvironment } from "./hero-scene";
 import { HERO_UNITS_PER_CM } from "./hero-frame";
 // ⛔ 10 December 2026: THE DIRECTED EDIT, played (the player, below) — its ONE SOURCE
-import { blobsPoseAt, BLOBS_SHOT, cam2Pose, EDIT, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
+import { BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, dryPose, EDIT, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
 import { RAIN_MAX_DROPS } from "./hero-rain";
 import { LOGO_OUTLINE } from "@/components/about/logo-mark-outline";
 
@@ -672,7 +672,7 @@ export default function HeroBench() {
      * - CAM 2 (static) from `EDIT.cam2InBeforeLiftoffS` before LIFT-OFF until `EDIT.cam2OutBeforeEndS` before the arrival's
      *   END (the wobble done) — the scene's own live times; then back to CAM 1's END (take 2, 10 December), and from that cut
      *   THE BLOBS' SHOT: the push that arcs round the front to Carl's END over `BLOBS_SHOT.moveS`, eased, then held (take 1,
-     *   11 December; `blobsPoseAt`); then (cut as the blobs become one, `SOLID_SHOT`) the solidifying close-up, still through the
+     *   11 December; `blobsPoseAt`); a 2 s hold, the MIRRORED ARC that climbs, held (`BLOBS_MOVE`); then (cut as the blobs become one, `SOLID_SHOT`) the solidifying close-up, still through the
      *   fall, tilted down to the rain close-up, held (`solidPoseAt`, on the scene's live events).
      * Any fly input, a mouse drag or Home hands the camera to Carl for the rest of the load. The player never writes the
      * remembered pose. Structural (the hero's camera owned by the edit while it plays): Carl's word (*"Put the moves on the
@@ -680,6 +680,8 @@ export default function HeroBench() {
      */
     const directing = { on: false };
     const directTarget = new THREE.Vector3();
+    // the story time the wash first shows (`RAIN_MOVE.washStart`), latched once per load
+    let washAt = Number.NaN;
     function direct() {
       const d = hero.direction;
       let p: Shot1Pose | null = null;
@@ -688,10 +690,20 @@ export default function HeroBench() {
         const cut2 = d.storyT >= d.liftoffS - EDIT.cam2InBeforeLiftoffS && d.storyT < d.arrivalEndS - EDIT.cam2OutBeforeEndS;
         // ⛔ 11 December 2026: from the cut back to Cam 1, the blobs' shot (before the arrival's end is known: NaN, shot 1's END)
         const backAt = d.arrivalEndS - EDIT.cam2OutBeforeEndS;
-        p = cut2 ? cam2Pose() : d.storyT >= backAt ? blobsPoseAt(shot1Ease((d.storyT - backAt) / BLOBS_SHOT.moveS)) : shot1PoseAt(1);
+        // (the arc after a BEAT on the cut back: `BLOBS_SHOT.beatS`, shot 1's END held)
+        const arcAt = backAt + BLOBS_SHOT.beatS;
+        p = cut2 ? cam2Pose() : d.storyT >= backAt ? blobsPoseAt(shot1Ease((d.storyT - arcAt) / BLOBS_SHOT.moveS)) : shot1PoseAt(1);
+        // ⛔ 11 December 2026: the hold, the mirrored arc that climbs, the hold (`BLOBS_MOVE`)
+        const moveAt = arcAt + BLOBS_SHOT.moveS + BLOBS_MOVE.holdS;
+        if (d.storyT >= moveAt) p = blobsMovePoseAt(shot1Ease((d.storyT - moveAt) / BLOBS_MOVE.moveS));
         // ⛔ 11 December 2026: the solidifying close-up (the aim raised by the fall, still through it, then tilted down to the
         // rain close-up), cut to as the blobs become one (`SOLID_SHOT`); NaN until the re-forming is planned (no cut)
         if (d.storyT >= d.mergeS - SOLID_SHOT.cutBeforeMergeS) p = solidPoseAt(d.storyT, d.hardS, d.landS, d.dropCm);
+        // ⛔ 11 December 2026: from the wash's first showing, the close-up's subtle push and pan right (`RAIN_MOVE`), cut mid-move
+        if (Number.isNaN(washAt) && (hero.rainInfo?.wash ?? 0) >= RAIN_MOVE.washStart) washAt = d.storyT;
+        if (d.storyT >= washAt) p = rainMovePoseAt(d.storyT - washAt);
+        // ⛔ 11 December 2026: the drying's establishing shot, cut to as the cloth starts to fade in (`DRY_SHOT`)
+        if (d.storyT >= d.clothInS) p = dryPose();
       } else if (d.moveAt >= 0 && d.openingT >= d.moveAt) {
         p = shot1PoseAt(shot1Ease((d.openingT - d.moveAt) / SHOT1.moveS));
       }
