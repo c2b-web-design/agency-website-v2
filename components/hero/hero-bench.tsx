@@ -11,7 +11,7 @@ import { BTN, Edges, FEEL, readPad, rigAt, stepRig, type Intent, type Rig } from
 import { createHeroScene, FLOOR_Y, FLOW_OPENING, FLOW_TIMES, HERO_ENVIRONMENTS, HOME, SUBTEXT_2D, type HeroEnvironment } from "./hero-scene";
 import { HERO_UNITS_PER_CM } from "./hero-frame";
 // ⛔ 10 December 2026: THE DIRECTED EDIT, played (the player, below) — its ONE SOURCE
-import { BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, DRY_PATH, dryPathPoseAt, dryPose, DRY_TEASE, dryTeasePoseAt, EDIT, plinthPose, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
+import { BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, HIGH_SHOT, highCutAfterLandS, highPoseAt, DRY_PATH, dryPathPoseAt, dryPose, DRY_TEASE, dryTeasePoseAt, EDIT, PLINTH_MOVE, plinthMovePoseAt, plinthPose, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
 import { RAIN_MAX_DROPS } from "./hero-rain";
 import { LOGO_OUTLINE } from "@/components/about/logo-mark-outline";
 
@@ -716,6 +716,14 @@ export default function HeroBench() {
         const landS = d.arrivalEndS + hero.circleInfo.landAt;
         if (d.storyT >= landS) p = dryTeasePoseAt(d.storyT - landS - DRY_TEASE.afterLandS);
         if (d.storyT >= landS + DRY_TEASE.cutAfterLandS) p = plinthPose();
+        // ⛔ 11 December 2026 s2: shot 6's move — FROM THE CUT INTO IT (the plinth still rising; Carl: no hold, for the flow), a
+        // slow straight truck across the gold to the mirrored angle, the aim turning with it (`PLINTH_MOVE`), then held
+        const panAt = landS + DRY_TEASE.cutAfterLandS;
+        if (d.storyT >= panAt) p = plinthMovePoseAt(shot1Ease((d.storyT - panAt) / PLINTH_MOVE.moveS));
+        // ⛔ 11 December 2026 s2: SHOT 7 — cut to the high view after the truck lands, held, then down the orbit onto HOME
+        // (`HIGH_SHOT`): the bookend
+        const highAt = landS + highCutAfterLandS(); // = the truck's end + the beat (one source)
+        if (d.storyT >= highAt) p = highPoseAt(shot1Ease((d.storyT - highAt - HIGH_SHOT.holdS) / HIGH_SHOT.moveS));
       } else if (d.moveAt >= 0 && d.openingT >= d.moveAt) {
         p = shot1PoseAt(shot1Ease((d.openingT - d.moveAt) / SHOT1.moveS));
       }

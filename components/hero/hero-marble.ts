@@ -158,6 +158,10 @@ export type HeroMarble = {
   /** how far the plinth's top stands above the floor now (world units): the logo's lift */
   readonly plinthLift: number;
   update(delta: number): void;
+  /** ⛔ THE SPOTLIGHT's CLOCK SET (11 December 2026 s2; D-101): the circling light placed at `deg` round the logo's spot (0° =
+   *  +x, 90° = +z, toward HOME) — from here it circles on as before (`update`). Until 11 December its clock ran from the
+   *  scene's load, so where it stood at any story moment depended on the load (the 9 December open item) */
+  setLightAngle(deg: number): void;
   readonly info: { placed: boolean; unitsPerMetre: number; lightAt: [number, number, number]; intensityWorld: number; reveal: number; plinthCm: { width: number; depth: number; height: number; risen: number } };
   dispose(): void;
 };
@@ -477,8 +481,15 @@ export function createHeroMarble(): HeroMarble {
       cam.far = 10 * u;
       cam.updateProjectionMatrix();
     }
-    // the plane: 10 × 10 at y −1
-    floor.scale.set(10 * u, 10 * u, 1);
+    // the plane: 10 × 10 at y −1 — ⛔ WIDENED TO THE OVAL (Carl, 11 December 2026 s2; D-101): at 10 wide its straight side
+    // cut the oval (`widthScale` 1.6: out to 7.2 m each side) at 5 m — a hard marble edge on the left in overhead views (*"we
+    // have a straight marble edge on the left ... The ledt side is a problem."*; *"go with 1"*). Now at least as wide as the
+    // oval plus 5%, so its sides fade into the background inside the plane, as the far side always did; the depth unchanged
+    // (the oval's front and its far fade end inside 5 m). MEASURED (`live-work/scripts/hero-marble-width-check-11-december.mjs`,
+    // A / B at Carl's window, the story done): from HOME a mean difference of 0.04 / 255, the far floor band's brightness the
+    // same to 0.1, scattered pixels up to 33 levels — the same picture; from overhead the straight sides gone
+    const ovalHalfX = settings.rimCm * settings.widthScale * unitsPerCm * 1.05;
+    floor.scale.set(Math.max(10 * u, 2 * ovalHalfX), 10 * u, 1);
     toWorld(floor.position, 0, -1, 0);
     // the circle: from the spot, out past the floor's corners (5√2 units) and its own soft edge
     const feather = Math.max(1, settings.featherCm * unitsPerCm);
@@ -540,6 +551,11 @@ export function createHeroMarble(): HeroMarble {
     },
     update(delta) {
       if (settings.rotate) t += Math.max(0, delta);
+      apply();
+    },
+    setLightAngle(deg) {
+      // the light's angle is t / 3 (radians: the example's animate, `apply`)
+      t = (3 * deg * Math.PI) / 180;
       apply();
     },
     get info() {

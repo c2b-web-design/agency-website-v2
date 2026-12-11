@@ -420,6 +420,73 @@ export const PLINTH_SHOT = { position: [281.6, 60.3, 207.6], target: [101.8, 52.
 export const plinthPose = () => poseLooking(PLINTH_SHOT.position, PLINTH_SHOT.target, PLINTH_SHOT.fov);
 
 /**
+ * ⛔ SHOT 6's MOVE — A SLOW STRAIGHT TRUCK ACROSS THE GOLD TO THE MIRRORED ANGLE (Carl, 11 December 2026, session 2; D-101).
+ * Carl, of what is left: *"Theres no more movement in the scene, except for lights. just a couple more shots."*; then: *"A slow
+ * pan accross the logo. mirror the angle we are at now. Go in a straight line turning the lens as we go"* (his 9 December
+ * candidate: *"look at the subtle way the gold changes because of the camera panning"*).
+ * - POSITION: from shot 6 (front RIGHT, looking left) to its MIRROR across the logo's centre plane (`mirrorX`: the logo's and
+ *   the plinth's centre line, x 1.63 m) — front LEFT, looking right; the same height and distance out.
+ * - MOVEMENT: the camera in a STRAIGHT LINE between the two (a truck across the front, 2.1 m out); the aim TURNS with it — its
+ *   look-at point carried from shot 6's to the mirrored one, so the gold slides from the frame's right, through the centre
+ *   at the middle, to its left, while the reflections travel across the letters.
+ * - TIMING: ⛔ FROM THE CUT INTO SHOT 6 (`DRY_TEASE.cutAfterLandS` after the landing; the plinth still rising), no hold —
+ *   Carl: *"When the plinth rises, get rid of the 2s hold. the pan is slow enough, we dont need an establishing shot. in fact
+ *   when we cut to the plinth just before the rise is completed, then do the pan. i feel some of the flow is lost the way we
+ *   have it now."* — over `moveS` (Carl: *"make it 5s"*; ⚰️ the Builder's 10 s), the raised cosine (it leaves from rest),
+ *   then held to the cut to the high view. ⚰️ Was: 2 s after the plinth had risen (Carl: *"hold for 2s, then move"*).
+ * - THE CAMERA: 45°, no roll.
+ */
+export const PLINTH_MOVE = { mirrorX: 162.9, moveS: 5 } as const;
+
+/**
+ * ⛔ SHOT 7 — THE HIGH VIEW, THEN DOWN ONTO HOME: THE BOOKEND (Carl, 11 December 2026, session 2; D-101). Carl, a still from
+ * the hero after dragging the mouse up from HOME (which ORBITS about HOME's aim point): *"i started from Home and tilted the
+ * camera. i did it with a mouse so its not accurate. Feel free to tweak it so text and logo are on a stright line. Cut to here.
+ * Hold for 1s and then move to Home."*
+ * - POSITION: HOME's orbit raised STRAIGHT UP by `elevDeg` (no turn: the text and the logo level, on one line), the same
+ *   distance (5.82 m) and aim point — read against his still by rendering 25°…55° (`live-work/scripts/hero-high-view-
+ *   candidates-11-december.mjs`): 55° puts the spotlight's glow low in the frame and the text's size as his.
+ * - TIMING: the CUT `cutAfterPanS` after shot 6's truck lands (off a still camera; the Builder's), held `holdS` (Carl's 1 s),
+ *   then DOWN the same orbit to HOME over `moveS` (the Builder's), the raised cosine, the aim fixed — landing EXACTLY on HOME
+ *   (`SHOT1.home`): the story's first frame again.
+ */
+export const HIGH_SHOT = { elevDeg: 55, cutAfterPanS: 1.0, holdS: 1.0, moveS: 6, lightAtCutDeg: 60 } as const;
+
+/**
+ * ⛔ THE CUT TO THE HIGH VIEW, seconds after the circle's LANDING — ONE SOURCE for the player (`hero-bench.tsx`) and the
+ * scene's spotlight (`hero-scene.ts`): the cut into shot 6 (`DRY_TEASE.cutAfterLandS`) + shot 6's truck (from that cut) + the
+ * beat. ⚰️ Was: the plinth's rise + a 2 s hold + the truck + the beat.
+ * ⛔ THE LIGHT OUT OF SHOT AT THE CUT (Carl, 11 December 2026 s2: *"The light is in shot ... Feel free to alter the timings so
+ * the light is not in shot when we cut to it."*; then *"yes, proceed"* to tying the spotlight's clock to the marble): the
+ * marble's spotlight circles the logo (2.5 m out, 6 m up, 18.85 s a turn; `hero-marble.ts`); its REFLECTION in the polished
+ * floor is OUT of the high view only while the light is on the camera's side, ~30°–160° (0° = +x, 90° = toward HOME; computed,
+ * the reflection point projected through the high view; 15°/165° on the edge). The scene now STARTS the light's clock at the
+ * landing so that at the cut it stands at `lightAtCutDeg` — 60°: +19° through the 1 s hold and ~+47° a quarter into the
+ * descent (by then the reflection is further below the frame) still inside the window.
+ */
+export const highCutAfterLandS = () => DRY_TEASE.cutAfterLandS + PLINTH_MOVE.moveS + HIGH_SHOT.cutAfterPanS;
+
+/** shot 7 at the descent's progress s (0 = the high view, 1 = HOME exactly) */
+export function highPoseAt(s: number): Shot1Pose {
+  const c = Math.min(1, Math.max(0, s));
+  const { position: h, target: t } = SHOT1.home;
+  const off = [h[0] - t[0], h[1] - t[1], h[2] - t[2]];
+  const R = Math.hypot(off[1], off[2]), base = Math.atan2(off[1], off[2]);
+  const a = base + (HIGH_SHOT.elevDeg * (1 - c) * Math.PI) / 180;
+  if (c >= 1) return poseLooking(h, t, SHOT1.fov);
+  return poseLooking([t[0] + off[0], t[1] + R * Math.sin(a), t[2] + R * Math.cos(a)], t, SHOT1.fov);
+}
+
+/** shot 6's move at its progress s (0 = shot 6, 1 = the mirror) */
+export function plinthMovePoseAt(s: number): Shot1Pose {
+  const c = Math.min(1, Math.max(0, s));
+  const m = (q: readonly number[]) => [2 * PLINTH_MOVE.mirrorX - q[0], q[1], q[2]];
+  const { position: a, target: t } = PLINTH_SHOT;
+  const b = m(a), u = m(t);
+  return poseLooking([0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * c), [0, 1, 2].map((i) => t[i] + (u[i] - t[i]) * c), PLINTH_SHOT.fov);
+}
+
+/**
  * ⛔ THE RAIN CLOSE-UP's MOVE — A SUBTLE PUSH AND PAN RIGHT, CUT ON THE MOVE (Carl, 11 December 2026; D-101). Carl: *"with the
  * rain, washing, drips and the code drops theres movement happening sequentially everywhere. im wondering after the steam
  * has gone to pan and get in a little closer. the top of the logo must syill be visible for the code drops and i think this

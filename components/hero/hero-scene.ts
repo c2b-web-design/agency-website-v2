@@ -21,7 +21,7 @@ import { createHeroFloor, type HeroFloorInfo, type HeroFloorSettings } from "./h
 import { faceMaps, landedMaps, type FaceRequest, type FaceResult, type FlowCheck, type FlowData, type InkGrid, type LandedRequest, type LandedResult, type MapsMessage, type MapsReply, type RunoffCheck, type RunoffData } from "./hero-maps.worker";
 import { GOLD_F0_LINEAR, LOGO_BLUE_DEFAULTS, LOGO_GOLD_DEFAULTS, LOGO_JUDGING_STUDIO, platinumBlueF0 } from "@/components/about/logo-mark-material";
 // ⛔ 10 December 2026: the directed move's length and the reveal's, ONE SOURCE with the bench and the player (pure)
-import { EDIT, SHOT1 } from "./hero-direction";
+import { EDIT, HIGH_SHOT, highCutAfterLandS, SHOT1 } from "./hero-direction";
 
 /**
  * ⛔ THE HERO's SCENE — the marching scene, as the site will draw it (11 November 2026, session 1; D-101; the structural
@@ -3220,7 +3220,14 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
           circleTh = 2 * Math.PI;
           circleReleased = circle.letGo;
           rock = wobbleAngle((sC - circlePlan.seconds) * 1000);
-          if (Number.isNaN(marbleAt)) marbleAt = circleAt + circlePlan.seconds;
+          if (Number.isNaN(marbleAt)) {
+            marbleAt = circleAt + circlePlan.seconds;
+            // ⛔ THE SPOTLIGHT's CLOCK FROM THE LANDING (11 December 2026 s2; D-101; `HIGH_SHOT.lightAtCutDeg`): dark until now (its
+            // lights come up with the marble), it starts where it will stand at the cut to the high view `highCutAfterLandS`
+            // later — out of that shot — on every load. ⚰️ Was: its clock from the scene's load (the 9 December open item)
+            const cutAfter = highCutAfterLandS() - (emitT - marbleAt);
+            marble.setLightAngle(HIGH_SHOT.lightAtCutDeg - (cutAfter / 3) * (180 / Math.PI));
+          }
         }
       }
       const b = mould.bounds;
