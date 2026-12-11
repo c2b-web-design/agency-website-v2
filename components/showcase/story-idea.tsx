@@ -9,6 +9,7 @@ import { HERO_CLOTH_HUNG, HERO_HOME_BENCH, HERO_LOGO_POSES, HERO_PLINTH_RISEN, H
 import { buildLogoMarkGeometry, LOGO_MARK_DEFAULTS } from "@/components/about/logo-mark-geometry";
 import type { DeskMarkResult } from "@/components/about/desk-mark.worker";
 import { HERO_LOGO_PLACE } from "./hero-logo";
+import { dryPose } from "@/components/hero/hero-direction";
 
 /**
  * ⛔ THE HERO's ASSETS AS OUTLINES — an idea brought to the camera bench (`?idea=story`; 29 November 2026; D-101; the note
@@ -40,6 +41,16 @@ import { HERO_LOGO_PLACE } from "./hero-logo";
  *   running hero (`HERO_PLINTH_RISEN`). The plinth drawn as a plain box: its 4 cm rounded edges are not drawn.
  * ⛔ FURNITURE: it leaves with the C2B site; the bench never imports it (`bench-ideas.ts` lists it, lazily).
  */
+
+/**
+ * ⛔ ONLY THE CLOTH AND THE GOLD LOGO (Carl, 11 December 2026, session 2; D-101): after the measure of the shape in the cloth to
+ * the logo's bottom leaving it (2,400 ms), *"Thats longer than i thought. Hide everything on the camera bench except the cloth
+ * and gold logo"* → while true, the story view draws ONLY the hung cloth (blue) and the logo on the risen plinth (yellow: the
+ * gold logo); the text, HOME's marker, the plinth's box and the logo's red / purple poses are HIDDEN, not deleted — false
+ * restores them. The bench's own floor and grid stay (`camera-bench.tsx`; the world's scale). Then: the gold logo ON THE
+ * FLOOR (`LOGO_ON_FLOOR`) while true.
+ */
+const ONLY_CLOTH_AND_GOLD = true;
 
 const WHITE = "#ffffff";
 const LOGO_RED = "#ff2020";
@@ -137,6 +148,11 @@ function plinthBox() {
 }
 /** the logo on the risen plinth, on the bench (as `LOGO_POSES`) */
 const LOGO_ON_PLINTH = HERO_TO_BENCH.clone().multiply(new THREE.Matrix4().fromArray(HERO_PLINTH_RISEN.logo as unknown as number[]));
+/** ⛔ THE GOLD LOGO ON THE FLOOR (Carl, 11 December 2026 s2: *"put the logo on the floor and the camera in the same location as
+ *  the shot"*): the logo on the plinth lowered by the plinth's height (`HERO_PLINTH_RISEN.max[1]`, 31.55 cm: the logo is
+ *  lifted by exactly that, measured on the running hero — 0–103.9 cm at the circle's start, 31.6–135.4 risen) — where it
+ *  stands under the cloth before the circle and lands after it. Drawn there while `ONLY_CLOTH_AND_GOLD` */
+const LOGO_ON_FLOOR = new THREE.Matrix4().makeTranslation(0, -HERO_PLINTH_RISEN.max[1], 0).multiply(LOGO_ON_PLINTH);
 
 /** each pose's matrix on the bench: the hero's world matrix, then into the bench's cm */
 const LOGO_POSES = Object.entries(HERO_LOGO_POSES).map(([name, p]) => ({
@@ -189,20 +205,25 @@ function StoryScene({ onReady }: IdeaSceneProps) {
   }, [textOutline, onReady]);
   return (
     <group name="story outlines">
-      {textOutline && (
+      {textOutline && !ONLY_CLOTH_AND_GOLD && (
         <group name="story: the text (white)" matrixAutoUpdate={false} matrix={SKETCH_TO_BENCH}>
           {textOutline.geometries.map((g, i) => (
             <lineSegments key={i} geometry={g} material={textOutline.material} renderOrder={OUTLINE_ORDER} />
           ))}
         </group>
       )}
-      <lineSegments name="story: the hero's HOME (yellow)" geometry={home.geometry} material={home.material} renderOrder={OUTLINE_ORDER} />
-      <lineSegments name={`story: the plinth, risen (yellow; story ${HERO_PLINTH_RISEN.storyS} s)`} geometry={plinth.geometry} material={plinth.material} renderOrder={OUTLINE_ORDER} />
+      {!ONLY_CLOTH_AND_GOLD && (
+        <>
+          <lineSegments name="story: the hero's HOME (yellow)" geometry={home.geometry} material={home.material} renderOrder={OUTLINE_ORDER} />
+          <lineSegments name={`story: the plinth, risen (yellow; story ${HERO_PLINTH_RISEN.storyS} s)`} geometry={plinth.geometry} material={plinth.material} renderOrder={OUTLINE_ORDER} />
+        </>
+      )}
       {logoOutline && (
-        <lineSegments name={`story: the logo on the plinth (yellow; story ${HERO_PLINTH_RISEN.storyS} s)`} geometry={logoOutline.geometry} material={logoOutline.yellow} matrixAutoUpdate={false} matrix={LOGO_ON_PLINTH} renderOrder={OUTLINE_ORDER} />
+        <lineSegments name={ONLY_CLOTH_AND_GOLD ? "story: the gold logo on the floor (yellow)" : `story: the logo on the plinth (yellow; story ${HERO_PLINTH_RISEN.storyS} s)`} geometry={logoOutline.geometry} material={logoOutline.yellow} matrixAutoUpdate={false} matrix={ONLY_CLOTH_AND_GOLD ? LOGO_ON_FLOOR : LOGO_ON_PLINTH} renderOrder={OUTLINE_ORDER} />
       )}
       <lineSegments name={`story: the cloth, hung (blue; story ${HERO_CLOTH_HUNG.storyS} s)`} geometry={cloth.geometry} material={cloth.material} renderOrder={OUTLINE_ORDER} />
       {logoOutline &&
+        !ONLY_CLOTH_AND_GOLD &&
         LOGO_POSES.map((p) => (
           <lineSegments key={p.name} name={`story: the logo, ${p.name} (story ${p.storyS} s)`} geometry={logoOutline.geometry} material={p.name === "fallLanded" ? logoOutline.purple : logoOutline.material} matrixAutoUpdate={false} matrix={p.matrix} renderOrder={OUTLINE_ORDER} />
         ))}
@@ -211,10 +232,19 @@ function StoryScene({ onReady }: IdeaSceneProps) {
 }
 const NOTHING = { dispose() {} };
 
+/** ⛔ THE DRYING WIDE AS THE STORY VIEW's HOME while `ONLY_CLOTH_AND_GOLD` (Carl, 11 December 2026 s2: *"put the logo on the
+ *  floor and the camera in the same location as the shot"*): the bench opens an idea at ITS Home, never a saved pose (Carl,
+ *  earlier: the pad exact), so the shot's place is given as the Home — the shot 5 camera Carl placed (`DRY_SHOT`, 1.54 ·
+ *  1.28 · 3.39 m, turn 0°, tilt +1.1°, 45°; `hero-direction.ts`). The Home button returns there. False: the hero's HOME */
+const DRY = dryPose();
+
 export const STORY_IDEA: BenchIdea = {
   name: "story",
-  // the bench's Home button: the hero's HOME exactly — its tilt (up 1.10°) included (`IdeaHome.pitch`, 29 November 2026)
-  home: { x: HERO_HOME_BENCH.x, y: HERO_HOME_BENCH.y, z: HERO_HOME_BENCH.z, yaw: HERO_HOME_BENCH.yaw, pitch: HERO_HOME_BENCH.pitch, fov: HERO_HOME_BENCH.fov, shift: 0, frameAspect: FRAME_ASPECT },
+  // the bench's Home button: the hero's HOME exactly — its tilt (up 1.10°) included (`IdeaHome.pitch`, 29 November 2026);
+  // the drying wide while `ONLY_CLOTH_AND_GOLD` (above)
+  home: ONLY_CLOTH_AND_GOLD
+    ? { x: DRY.x, y: DRY.y, z: DRY.z, yaw: DRY.yaw, pitch: DRY.pitch, fov: DRY.fov, shift: 0, frameAspect: FRAME_ASPECT }
+    : { x: HERO_HOME_BENCH.x, y: HERO_HOME_BENCH.y, z: HERO_HOME_BENCH.z, yaw: HERO_HOME_BENCH.yaw, pitch: HERO_HOME_BENCH.pitch, fov: HERO_HOME_BENCH.fov, shift: 0, frameAspect: FRAME_ASPECT },
   // the bench's picture the whole window, as the hero's: the same canvas, so Cam 1 at HOME draws the hero's HOME
   fullView: true,
   Scene: StoryScene,

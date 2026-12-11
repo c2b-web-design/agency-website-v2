@@ -317,31 +317,90 @@ export const DRY_SHOT = { position: [153.6, 128.3, 339.4], target: [153.6, 134.8
 export const dryPose = () => poseLooking(DRY_SHOT.position, DRY_SHOT.target, DRY_SHOT.fov);
 
 /**
- * ⛔ THE DRYING WIDE's MOVE — A SLOW CRANE UP, STILL FOR THE FALL (11 December 2026, session 2; D-101). The film craft
- * delegated (Carl: *"we will finish Phase 5 off and you can do your thing with it"*); the Builder's take, not ruled.
- * - HOLD → MOVE → HOLD (Carl's rule): the cut lands on the still wide (`holdS`; the cut came ON the close-up's move, Carl's
- *   exception, and the wide is where that energy settles); then the camera RISES `riseCm` (the aim unchanged: it tilts down
- *   onto the same point), the raised cosine; STILL from `endAfterCircleS` after the circle starts — before the logo comes
- *   down the front (Carl: a fall is seen through a STILL frame).
- * - WHY: the move runs with the logo's climb to the cloth (the world causes it, §14a); the rise brings the lens nearer the
- *   height of the OUTLINE through the cloth (~2 m: seen more square on) and looks down onto the landing (MEASURED,
- *   `live-work/scripts/hero-dry-geometry-11-december.mjs` + its projection: the static wide holds the whole drying in −1.01 …
- *   0.89 of the half-frame, the landing's front corner just OUT at the bottom; risen 30 cm, −0.99 … 0.89).
- * - ⛔ NO EASE BACK (`backFrac` 0): run 1 eased back 10% and brought the "t" of "built" in at the frame's left edge (the text
- *   OUT of frame from the re-forming on, D-101). The static wide only just keeps it out (its right edge at ~−1.02 of the
- *   half-frame, at Carl's 1401 × 695): ANY pull back, lateral move or wider lens here brings it in. ⚰️ Run 1: backFrac 0.1.
- * - R-113 (the gold never seen changing): the rise only makes the cloth hide MORE of what is behind it; checked on frames.
- * - TIMING on this PC: the move 33.7 → 38.3 s STORY (the cloth fading in → the logo through the cloth); the fall 38.5 → 40.4
- *   s in the still frame; the cloth out, the marble, the plinth after (what follows: OPEN).
+ * ⛔ THE DRYING WIDE's MOVE — IN AND DOWN ON A DIAGONAL, KEYED TO THE CIRCLE (Carl, 11 December 2026, session 2; D-101).
+ * Carl: *"How it starts with a high wide shot with the cloth and logo visible. Then the backwards, circular rise, the logo as
+ * its slows down to interact with the cloth. the visible outline as it pushes through. The sedate shot works well here."* …
+ * *"The zoom is too late. An amorphous shape is first seen- thats when the zoom should start ... As soon as the c2b, whether
+ * outline or logo, as soon as its there, then thats our main character."* … *"a zoom may not work, we are looking straight on.
+ * moving the camera to get the same effect will. Moving the camera closer, while lowering on a diagonal allows us to frame the
+ * space where the logo emerges."* — his four bench positions forward and down from the wide (to 1.54 · 0.68 · 2.83 m) are
+ * `diagonal`: *"Those 4 positions are the principle ... The position of the camera will be determined whats happening on the
+ * cloth and at what time."* … *"break it down into chunks ... Pick significant events and get the shot. Then, join the dots."*
+ * … *"the trajectory of the logo is built on a circle. Youll have numbers somewhere that can help you."*
+ * - THE EVENTS, as the CIRCLE's ANGLES (the logo: y 75(1 − cos θ), z −75 sin θ cm from where it stands; `hero-scene.ts`): the
+ *   shape first shows at 176° (two faint marks, the 2 and the b — read by eye, frame-stepped, `live-work/scripts/hero-shape-to-
+ *   exit-11-december.mjs`); the outline through to 200° (the circle slowed to 0.06× within ±45° of 186°); the logo's bottom
+ *   out under the hem at 262°; the landing 360°. Their TIMES from the scene's own plan (`hero.circleTimeOfDeg`): one source.
+ * - THE SHOTS (`keys`: `u` along the diagonal from `DRY_SHOT`, `pitch` the tilt up, turn 0°, 45°) — MEASURED from the logo's
+ *   boxes through the circle (`live-work/scripts/hero-dry-geometry-11-december.mjs`, projected at Carl's 1401 × 695):
+ *   176° the wide as Carl placed it; 200° 45% along, tilted up the LEAST that keeps the whole outline in (its top at 0.88 of
+ *   the half-frame, the hem in); 262° 70% along (0.86 m up, 3.00 m out), tilted to CENTRE the fall: the logo from leaving the
+ *   hem to the landing within ±0.90 — the furthest along that holds it (the whole descent from 200° fits one still frame only
+ *   at the wide itself).
+ * - JOINED: `u` through the three by a monotone cubic in TIME (still at both ends), the tilt eased key to key; STILL from 262°
+ *   (Carl: a fall is seen through a STILL frame) to the landing. ⚠ 200° → 262° is quick (~0.6 s, the logo carried down the
+ *   front in the cloth): the camera's last 25% and a 3.5° tilt down land there — the cost of being close for the outline
+ *   and still for the fall. Take 1; the Builder's amounts.
+ * ⚰️ The crane UP (takes 1–3: still, up 30 then 50 cm with the climb, the aim fixed): *"its hard to detect any camera movement
+ * or zoom"*; the TEASE by the LENS after the landing (45° → 32°, cut on the move): *"The zoom is too late"* — their code went;
+ * their checks (`hero-dry-move-check`, `hero-plinth-cut-check`) are of those takes.
  */
-export const DRY_MOVE = { holdS: 1.0, endAfterCircleS: 3.6, riseCm: 30, backFrac: 0 } as const;
+export const DRY_PATH = {
+  /** Carl's four positions' line, per unit of `u` (cm): the wide (1.28 · 3.39 m) → his fourth (0.68 · 2.83 m) */
+  diagonal: [0, -60, -56],
+  keys: [
+    { deg: 176, u: 0, pitch: 1.093 },
+    { deg: 200, u: 0.45, pitch: 7.2 },
+    { deg: 262, u: 0.7, pitch: 3.7 },
+  ],
+} as const;
 
-/** the drying wide's pose at its move's progress s (0 = `DRY_SHOT`, 1 = risen) */
-export function dryPoseAt(s: number): Shot1Pose {
-  const c = Math.min(1, Math.max(0, s));
-  const { position: p, target: t } = DRY_SHOT;
-  const pos = [0, 1, 2].map((i) => p[i] + (p[i] - t[i]) * DRY_MOVE.backFrac * c + (i === 1 ? DRY_MOVE.riseCm * c : 0));
-  return poseLooking(pos, t, DRY_SHOT.fov);
+/** the drying wide's pose at story time `T`, given the story times of the three keys (`DRY_PATH.keys`) */
+export function dryPathPoseAt(T: number, keyT: readonly number[]): Shot1Pose {
+  const k = DRY_PATH.keys;
+  const n = k.length;
+  const t = Math.min(keyT[n - 1], Math.max(keyT[0], T));
+  let i = 0;
+  while (i < n - 2 && t > keyT[i + 1]) i++;
+  const h = Math.max(1e-6, keyT[i + 1] - keyT[i]);
+  const s = (t - keyT[i]) / h;
+  // u: a monotone cubic (Fritsch–Carlson), still at both ends
+  const d = (j: number) => (k[j + 1].u - k[j].u) / Math.max(1e-6, keyT[j + 1] - keyT[j]);
+  const m = (j: number) => (j === 0 || j === n - 1 ? 0 : d(j - 1) * d(j) <= 0 ? 0 : (2 * d(j - 1) * d(j)) / (d(j - 1) + d(j)));
+  const h00 = 2 * s ** 3 - 3 * s ** 2 + 1, h10 = s ** 3 - 2 * s ** 2 + s, h01 = -2 * s ** 3 + 3 * s ** 2, h11 = s ** 3 - s ** 2;
+  const u = h00 * k[i].u + h10 * h * m(i) + h01 * k[i + 1].u + h11 * h * m(i + 1);
+  // the tilt: eased key to key
+  const pitch = k[i].pitch + (k[i + 1].pitch - k[i].pitch) * shot1Ease(s);
+  const P = DRY_SHOT.position;
+  const pos = [0, 1, 2].map((j) => P[j] + DRY_PATH.diagonal[j] * u);
+  const p = (pitch * Math.PI) / 180;
+  return poseLooking(pos, [pos[0], pos[1] + 1000 * Math.sin(p), pos[2] - 1000 * Math.cos(p)], DRY_SHOT.fov);
+}
+
+/**
+ * ⛔ AFTER THE LANDING — THE TEASE BY MOVING THE CAMERA, CUT ON THE MOVE (Carl, 11 December 2026 s2: *"The zoom gets you closer
+ * and teases, the next shot is the "money shot"."* … *"It can cut on movement"* … *"moving the camera to get the same effect"*):
+ * `afterLandS` after the landing the camera DOLLIES `pushFrac` of the way toward the gold (`logo`: its centre, raised by part
+ * of the plinth's lift by the cut), eased in only, while its aim TILTS down from the fall's frame onto it over `tiltS` (the
+ * fall is over: the tilt follows nothing that falls); shot 6 cuts in `cutAfterLandS` after the landing, mid-move, the plinth
+ * part way up. ⚠ Take 1 pushed ALONG the fall frame's upward aim: the gold sat in the frame's bottom third under empty black
+ * (seen on the check's frames) — hence the tilt. Amounts: the Builder's.
+ */
+export const DRY_TEASE = { afterLandS: 0.3, seconds: 3.0, tiltS: 1.8, pushFrac: 0.15, cutAfterLandS: 2.6, logo: [162.9, 66, -4] } as const;
+
+/** the tease's pose `u` seconds after it starts (u ≤ 0: the path's end, still) */
+export function dryTeasePoseAt(u: number): Shot1Pose {
+  const end = dryPathPoseAt(Infinity, [0, 1, 2]);
+  const c = 1 - Math.cos((Math.min(1, Math.max(0, u / DRY_TEASE.seconds)) * Math.PI) / 2); // ease in only
+  const k = shot1Ease(u / DRY_TEASE.tiltS);
+  const from = [end.x, end.y, end.z], L = DRY_TEASE.logo;
+  const pos = from.map((v, i) => v + (L[i] - v) * DRY_TEASE.pushFrac * c);
+  // the aim: from the fall frame's look-at point (at the logo's distance) to the gold
+  const dist = Math.hypot(...L.map((v, i) => v - from[i]));
+  const look = end.target.map((v, i) => v - from[i]);
+  const len = Math.hypot(...look);
+  const a0 = from.map((v, i) => v + (look[i] / len) * dist);
+  return poseLooking(pos, a0.map((v, i) => v + (L[i] - v) * k), DRY_SHOT.fov);
 }
 
 /**

@@ -1188,6 +1188,10 @@ export type HeroScene = {
    *  circle's take-off, and a read-out */
   circle: HeroCircleSettings;
   readonly circleInfo: { fadeInAt: number; at: number; seconds: number; landAt: number; thetaDeg: number; goldAt: number; goldDeg: number; releaseDeg: number; released: boolean; opacity: number; radiusCm: number; clothHandCm: number; clothHandYCm: number };
+  /** ⛔ WHEN THE CIRCLE REACHES AN ANGLE (11 December 2026 s2; D-101; the drying's camera keyed to it): the time (the circle's
+   *  clock, as `circleInfo.at` / `landAt`) the logo reaches `deg` (0–360), from the circle's OWN plan (`planCircle`, made at
+   *  take-off) — NaN until the circle has taken off. One source: the direction reads it, it copies nothing */
+  circleTimeOfDeg(deg: number): number;
   /** ⛔ THE WEB FLOOR (the solid logo's web): the share of its radius shown — from the circle's take-off to nothing at touchdown */
   readonly floorDryInfo: { shown: number };
   /** ⛔ THE DRYING (`hero-dry.ts`): its dials and a read-out */
@@ -3661,6 +3665,9 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     code: rain.code,
     clothArrival,
     circle,
+    circleTimeOfDeg(deg: number) {
+      return circlePlan && !Number.isNaN(circleAt) ? circleAt + circleTimeOf(circlePlan, (Math.min(360, Math.max(0, deg)) * Math.PI) / 180) : Number.NaN;
+    },
     get circleInfo() {
       const deg = (r: number) => Math.round(((r * 180) / Math.PI) * 10) / 10;
       return {

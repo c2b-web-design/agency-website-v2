@@ -17,7 +17,7 @@ await p.goto("http://localhost:3000/proto/hero", { waitUntil: "load" });
 await p.waitForFunction(() => Number.isFinite(window.__heroBench?.hero?.direction?.landS), null, { timeout: 240000, polling: 200 });
 await p.addStyleTag({ content: ".lil-gui { display: none !important; }" });
 await p.waitForFunction(() => Number.isFinite(window.__heroBench.hero.direction.clothInS), null, { timeout: 120000, polling: 16 });
-await p.evaluate(() => { const h = window.__heroBench; window.__rec = []; const step = () => { const d = h.hero.direction; window.__rec.push({ T: d.storyT, cin: d.clothInS, fi: h.hero.circle.fadeInS, bt: h.hero.circle.beatS, cam: h.camera.position.toArray(), gold: h.hero.circleInfo.goldAt + d.arrivalEndS }); if (d.storyT < d.clothInS + 8.2) requestAnimationFrame(step); }; requestAnimationFrame(step); });
+await p.evaluate(() => { const h = window.__heroBench; window.__rec = []; const step = () => { const d = h.hero.direction; window.__rec.push({ T: d.storyT, cin: d.clothInS, fi: h.hero.circle.fadeInS, bt: h.hero.circle.beatS, cam: h.camera.position.toArray(), gold: h.hero.circleInfo.goldAt + d.arrivalEndS, land: h.hero.circleInfo.landAt + d.arrivalEndS }); if (d.storyT < d.clothInS + 8.2) requestAnimationFrame(step); }; requestAnimationFrame(step); });
 const at = async (dt, name) => { await p.waitForFunction((dt) => { const d = window.__heroBench.hero.direction; return d.storyT >= d.clothInS + dt; }, dt, { timeout: 60000, polling: 16 }); await p.screenshot({ path: `${out}/${name}.png` }); };
 await at(0.1, "1-cut"); await at(3.3, "2-mid-move");
 await p.waitForFunction(() => { const h = window.__heroBench.hero, d = h.direction, g = h.circleInfo.goldAt; return Number.isFinite(g) && d.storyT >= d.arrivalEndS + g - 0.1; }, null, { timeout: 60000, polling: 8 });
@@ -29,7 +29,9 @@ const P = (q) => [q.x * K, q.y * K + FLOOR, q.z * K];
 let worst = 0, firstMove = null, lastMove = null;
 const r0 = rec[0], from = r0.cin + dir.DRY_MOVE.holdS, to = r0.cin + r0.fi + r0.bt + dir.DRY_MOVE.endAfterCircleS;
 const start = P(dir.dryPoseAt(0)), end = P(dir.dryPoseAt(1));
+// ⛔ 11 December s2: the edit CUTS to shot 6 on the circle's landing (`PLINTH_SHOT`): compared up to the landing only
 for (const r of rec) {
+  if (Number.isFinite(r.land) && r.T >= r.land) continue;
   const w = P(dir.dryPoseAt(dir.shot1Ease((r.T - from) / (to - from))));
   worst = Math.max(worst, Math.hypot(...r.cam.map((v, i) => v - w[i])) / K);
   const offS = Math.hypot(...r.cam.map((v, i) => v - start[i])) / K, offE = Math.hypot(...r.cam.map((v, i) => v - end[i])) / K;

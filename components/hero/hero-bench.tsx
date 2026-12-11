@@ -11,7 +11,7 @@ import { BTN, Edges, FEEL, readPad, rigAt, stepRig, type Intent, type Rig } from
 import { createHeroScene, FLOOR_Y, FLOW_OPENING, FLOW_TIMES, HERO_ENVIRONMENTS, HOME, SUBTEXT_2D, type HeroEnvironment } from "./hero-scene";
 import { HERO_UNITS_PER_CM } from "./hero-frame";
 // ⛔ 10 December 2026: THE DIRECTED EDIT, played (the player, below) — its ONE SOURCE
-import { BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, DRY_MOVE, dryPoseAt, EDIT, plinthPose, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
+import { BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, DRY_PATH, dryPathPoseAt, dryPose, DRY_TEASE, dryTeasePoseAt, EDIT, plinthPose, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
 import { RAIN_MAX_DROPS } from "./hero-rain";
 import { LOGO_OUTLINE } from "@/components/about/logo-mark-outline";
 
@@ -704,17 +704,18 @@ export default function HeroBench() {
         if (Number.isNaN(washAt) && (hero.rainInfo?.wash ?? 0) >= RAIN_MOVE.washStart) washAt = d.storyT;
         if (d.storyT >= washAt) p = rainMovePoseAt(d.storyT - washAt);
         // ⛔ 11 December 2026: the drying's establishing shot, cut to as the cloth starts to fade in (`DRY_SHOT`)
-        // and (session 2) its move: held, a slow crane up with the logo's climb, still before the fall (`DRY_MOVE`); its
-        // end from the circle's start as the scene plans it (the cloth's fade-in + beat), known from the cut
+        // and (session 2) its move: STILL until the shape shows in the cloth, then IN AND DOWN on Carl's diagonal, keyed to the
+        // circle's angles (`DRY_PATH`; their times from the scene's own plan, `circleTimeOfDeg`; NaN before take-off: the wide)
         if (d.storyT >= d.clothInS) {
-          const from = d.clothInS + DRY_MOVE.holdS;
-          const to = d.clothInS + hero.circle.fadeInS + hero.circle.beatS + DRY_MOVE.endAfterCircleS;
-          p = dryPoseAt(shot1Ease((d.storyT - from) / Math.max(0.01, to - from)));
+          const keyT = DRY_PATH.keys.map((k) => d.arrivalEndS + hero.circleTimeOfDeg(k.deg));
+          p = keyT.every(Number.isFinite) ? dryPathPoseAt(d.storyT, keyT) : dryPose();
         }
-        // ⛔ 11 December 2026 s2: SHOT 6, the plinth's rise, cut to ON THE CIRCLE's LANDING (`PLINTH_SHOT`; the scene's landing
-        // on its own clock, story = the arrival's end + it; NaN until the circle takes off: no cut)
+        // ⛔ 11 December 2026 s2: SHOT 6, the plinth's rise (`PLINTH_SHOT`), after THE TEASE: from just after the landing the
+        // drying wide DOLLIES on (`DRY_TEASE`) and shot 6 cuts in ON the move (Carl: *"It can cut on movement"*), `cutAfterLandS`
+        // after the landing (the scene's landing on its own clock, story = the arrival's end + it; NaN before take-off: no cut)
         const landS = d.arrivalEndS + hero.circleInfo.landAt;
-        if (d.storyT >= landS) p = plinthPose();
+        if (d.storyT >= landS) p = dryTeasePoseAt(d.storyT - landS - DRY_TEASE.afterLandS);
+        if (d.storyT >= landS + DRY_TEASE.cutAfterLandS) p = plinthPose();
       } else if (d.moveAt >= 0 && d.openingT >= d.moveAt) {
         p = shot1PoseAt(shot1Ease((d.openingT - d.moveAt) / SHOT1.moveS));
       }
