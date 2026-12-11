@@ -181,3 +181,49 @@ export function blobsPoseAt(s: number): Shot1Pose {
  *  (the cut back) the blobs' shot over `BLOBS_SHOT.moveS`, its END held */
 export const cam1BenchPoseAt = (T: number) =>
   T >= EDIT.cam2OutS ? blobsPoseAt(shot1Ease((T - EDIT.cam2OutS) / BLOBS_SHOT.moveS)) : shot1BenchPoseAt(T);
+
+/**
+ * ⛔ THE SOLIDIFYING AND THE RAIN — ONE ANGLE, CAUGHT ON THE FALL (Carl, 11 December 2026; D-101). His rain close-up (*"Looking
+ * right we should be this close"*), and from the same place, the re-forming logo in the mould cut by the frame's top: *"This
+ * is a great angle. The only problem is the logo should be centred in the frame before it falls ... So if the logo could be
+ * followed down to the rain close up position that would work great."* Of the follow: *"i will go with 2"* (CAUGHT, like an
+ * operator: a beat after the drop, settling after the landing — not locked to the logo).
+ * 1. POSITION — `rain`: Carl's close-up (read from the bench's remembered camera: 0.59 · 0.43 · 1.35 m → 1.35 · 0.51 · −0.05 m,
+ *    to the mm), for the solidifying AND the rain; while the logo is in the mould the AIM is raised by the fall's height
+ *    (`dropCm`, the scene's, live) so the logo is centred.
+ * 2. MOVEMENT — STILL THROUGH THE FALL (the logo drops through a fixed frame), then the aim TILTED DOWN by `dropCm`, from
+ *    `tiltAfterLandS` after the landing over `tiltS`, the raised cosine (inside the 2 s wobble). Then held: the rain.
+ *    ⚰️ Take 2 (the tilt following the fall from 0.1 s after the drop): Carl: *"that has the same effect. its Einstein in an
+ *    elevator. 2 moving objects cancel each other out, no fall is detected."*
+ *    ⚰️ Take 1 (the camera itself raised, then a PEDESTAL down with the aim): Carl: *"No, the fall is lost. Put the camera in
+ *    the rain position and tilt the lens up and then follow it down."*
+ * 3. TIMING — anchored to the scene's live events: the cut at the blobs becoming one (`cutBeforeMergeS`, `mergeS`); the
+ *    fall (`hardS`, `landS`). The connecting shot from the blobs: to come (Carl). The tilt's delay and length: the Builder's.
+ * 4. THE CAMERA — 45°, no roll.
+ */
+export const SOLID_SHOT = {
+  /** the rain close-up (cm): raw hero units `[261.7, -247.6, 594.3]` → `[594.6, -214.2, -21.1]` */
+  rain: { position: [59.3, 43.1, 134.7], target: [134.8, 50.6, -4.8] },
+  fov: 45,
+  /** ⛔ THE CUT from the blobs' held END (Carl: *"There is a moment when the blobs come together and they are one. As the
+   *  second to last blob enters the main blob- thats when the cut should happen."*): this long before the second-to-last
+   *  blob REACHES the gathering point (`mergeS`, live) — read from frames at the held END
+   *  (`live-work/scripts/hero-merge-moment-11-december.mjs`): at −0.6 s a bump still joining, at −0.3 s one round mass, from 0
+   *  the c filling. Then Carl: *"make the cut happen 500ms quicker"* → 0.3 + 0.5 = 0.8 s. ⚰️ Was: 0.3 s; before that 4 s before
+   *  HARD (a placeholder; *"The cut should be sooner"*) */
+  cutBeforeMergeS: 0.8,
+  /** ⛔ take 3: the camera is STILL through the fall; the tilt down starts this long after the LANDING and takes `tiltS` */
+  tiltAfterLandS: 0.15,
+  tiltS: 0.8,
+} as const;
+
+/** ⛔ THE POSE at story time T, given the fall's live times (story s) and height (cm): at the rain close-up, the aim raised by
+ *  `dropCm` until the follow, then TILTED down to the rain close-up's */
+export function solidPoseAt(T: number, hardS: number, landS: number, dropCm: number): Shot1Pose {
+  const { rain, tiltAfterLandS, tiltS } = SOLID_SHOT;
+  const a = landS + tiltAfterLandS, b = a + tiltS;
+  const raise = dropCm * (1 - shot1Ease((T - a) / Math.max(1e-3, b - a)));
+  const up = (q: readonly number[]) => [q[0], q[1] + raise, q[2]];
+  // ⛔ take 2: the camera STAYS at the rain close-up; only the AIM is raised and comes down (a tilt)
+  return poseLooking(rain.position, up(rain.target), SOLID_SHOT.fov);
+}

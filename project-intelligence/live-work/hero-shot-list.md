@@ -77,6 +77,17 @@ movement between positions. Then timing, when does it happen and how fast. Then 
 | **Verdict** | ✔ *"That looks great. Timing and speed are good."* (11 December; progress — approval at the chunk's end) |
 | **Out** | OPEN — Carl's two stills from the held END (a blob large right; the re-forming logo's c large, cut by the right edge) are the next shot's starting point |
 
+## SHOT 4 — the solidifying and the rain: ONE close-up angle (11 December)
+
+| | |
+|---|---|
+| **In** | ⛔ a CUT from shot 3's held END as the blobs become one: 0.8 s before the second-to-last blob reaches the gathering point behind the c (live, `mergeS`; STORY ~18.33 s). Carl: *"After the cut you can see the last bit of blob forming the logo in the new shot."* The connecting shot from the blobs: to come |
+| **Position** | ⛔ SET — Carl's rain close-up (*"Looking right we should be this close"*): **bench 0.59 · 0.43 · 1.35 m → 1.35 · 0.51 · −0.05 m, turn −28.4°, tilt +2.7°, 45°**, on the logo's LEFT looking right; the same place for the solidifying (*"luck or serendipity"*) |
+| **Movement** | the AIM raised by the fall's height (40 cm, live) so the logo is centred in the mould; STILL THROUGH THE FALL (*"its Einstein in an elevator. 2 moving objects cancel each other out"*); then a TILT down to the rain close-up from 0.15 s after the landing, 0.8 s. ⚰️ Take 1 a pedestal, take 2 a tilt following the fall |
+| **Then** | held: the wobble, the steam, the rain (the steam's edge fixed for this distance, `a481b47`) |
+| **Verdicts** | *"That looks a lot better"* (take 3); the cut: *"Far better than having the solidified logo there on its own."* (progress — approval at the chunk's end) |
+| **Out** | OPEN — the drying: *"a higher wider shot"* |
+
 ---
 
 ## Candidates on record (14–16 November; `hero-camera-direction-14-november/camera-direction-note.md`), re-timed
