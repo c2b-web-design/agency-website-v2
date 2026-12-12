@@ -1586,6 +1586,8 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   // THE SHADOW WARM-UP's start (`compute`): once, after the opening, `SHADOW_AFTER_S` into the story (the lean's still hold)
   let shadowStarted = false;
   const SHADOW_AFTER_S = 0.5;
+  /** the rain's pre-warm (`warmRainPhase`): this long before phase 1's end (s) */
+  const RAIN_PREWARM_S = 4;
   // the opaque logo's late swap (`update`): the story's time it happened at, if the fade stood in (−1: it did not)
   let standInUntil = -1;
   // the load's main-thread steps (ms; the logo's arrival, the warm-up's synchronous part) — a READ-OUT (`loadTimes`)
@@ -2029,6 +2031,9 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   // "landed" is asked below, once the landed pose is known. `landedIn`: the rain's hit map and the steam's mask are in
   let landedIn = false;
   let rainWarmed = false;
+  // ⛔ THE RAIN's PRE-WARM (`warmRainPhase`): the seconds since phase 1's end (`update`; NaN before the re-forming's plan), and once
+  let sincePhase1End = Number.NaN;
+  let rainPhaseWarmed = false;
   const mapCheck = process.env.NODE_ENV !== "production" && typeof window !== "undefined" && new URLSearchParams(window.location.search).has("mapcheck");
   let maps: MapsClient | null = mapsClient(mapCheck ? (kind, n) => (loadTimes[kind === "face" ? "mapCheckFace" : "mapCheckLanded"] = n) : null);
   // the load's moments (ms on the page's clock: `at*` in `loadTimes`) — when each step of the logo's way in happened
@@ -3163,6 +3168,48 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
    * three upgrade, re-run the stall harness — no ShadowMaterial pipeline may be made at the entrance, no long frame cold.
    * `loadTimes.warmShadow`: the casters built, or −1 (no shadow map yet), −2 (three's helper missing: not built).
    */
+  /**
+   * ⛔ THE RAIN's PRE-WARM (12 December 2026, session 2; Carl: *"First, theres a stall when the rain falls"*; D-101).
+   * MEASURED (`live-work/scripts/hero-warm-miss-12-december.mjs`, straight to the screen and through the lens alike): at the
+   * rain's first landing (story ~25.7 s) one 350–470 ms frame, after render pipelines built SYNCHRONOUSLY at their first draw
+   * although the warm-up (`warmScene`, `hero-steam.ts`'s own) had built them — in ANOTHER STATE than the draw's. three r185
+   * re-checks a render object's state at every draw (`WebGPUBackend.needsRenderUpdate`: the material's version, side, depth
+   * test, ...) and keys render objects by the LIGHTS present; a render object holds ONE pipeline and RELEASES the previous
+   * when it changes (`Pipelines.getForRender`). So: the STEAM warmed both its states on one render object (front with depth
+   * test, then back without — the first released, the draw is the first); the FLOOR HEAT and the CODE DROPS warmed with the
+   * opening's lights off (0 lights; drawn with 3); the rain's DROPS and SPLASHES released at the landing; the POOL FILM
+   * never warmed. THE CURE: compile them AGAIN, ONCE, shortly before the rain, in the state they are drawn in — the lights
+   * up, the steam front-faced as left by its own warm-up, the pools made — in the background (`compileAsync`, unhidden for
+   * the call only, as `warmScene`'s `gather`). `RAIN_PREWARM_S` before phase 1's end: inside the re-forming, the steam's,
+   * drops' and pools' builds measured at ~1–2 s in the warm-up. ⚠ A pipeline compiled here is RELEASED again if its render
+   * object changes state before the draw (that is what this cures) — re-run the script after a change to these objects.
+   */
+  async function warmRainPhase(renderer: WebGPURenderer) {
+    const t0 = performance.now();
+    performance.mark("hero:RainPrewarm");
+    const objs: THREE.Object3D[] = [steam.group, rain.group, rain.codeMesh, floorHeat.mesh, wetFloor.mesh, ...poolFilmMeshes];
+    const keep = objs.map((o) => [o.visible, o.frustumCulled] as const);
+    let calls: Promise<void>[];
+    for (const o of objs) {
+      o.visible = true;
+      o.frustumCulled = false;
+    }
+    try {
+      calls = objs.map((o) => renderer.compileAsync(o, camera, scene));
+    } finally {
+      objs.forEach((o, i) => {
+        o.visible = keep[i][0];
+        o.frustumCulled = keep[i][1];
+      });
+    }
+    await Promise.all(calls).catch((e: unknown) => {
+      console.warn("[hero] the rain's pre-warm", e);
+      warmFailed.push("warmRainPhase");
+    });
+    loadTimes.rainPrewarmMs = Math.round(performance.now() - t0);
+    performance.mark("hero:RainPrewarmDone");
+  }
+
   async function warmShadow(renderer: WebGPURenderer) {
     const t0 = performance.now();
     const sl = marble.lights[0] as THREE.SpotLight;
@@ -3574,6 +3621,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     // since phase 1's end — HARD, the fall, the landing's wobble done (the `reform` read-out's `endS`); NaN before the
     // re-forming has a plan (nothing to rain on). The rain releases its first drops one fall early, so they land at 0
     const phase1End = reform ? fullAt() + REFORM.hardenS + fallS() + LAND_WOBBLE.ms / 1000 : NaN;
+    sincePhase1End = emitT >= 0 ? emitT - phase1End : NaN;
     rain.update(delta, emitT >= 0 ? emitT - phase1End : NaN);
     // ⛔ THE DRIPS only while the logo stands where it landed (before the circle takes it up)
     rain.allowDrips(Number.isNaN(circleAt));
@@ -3932,6 +3980,12 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       // still hold, off the logo's fade and the swap (29 November 2026; D-101). ⚰️ Was: at the warm-up's end, at a moment
       // nothing controlled (LOGO-FADE-FRAME, `open-defects.md`: one 49.8 ms frame within 3 of the fade's first draw, its
       // cause unproven). ⚠ Only its FIRST gather (the logo's) is placed; the plinth's follows when that compile ends
+      // ⛔ THE RAIN's PRE-WARM, ONCE, `RAIN_PREWARM_S` before phase 1's end (12 December 2026, session 2; Carl: *"theres a
+      // stall when the rain falls"*): `warmRainPhase`
+      if (warmed && !rainPhaseWarmed && sincePhase1End >= -RAIN_PREWARM_S) {
+        rainPhaseWarmed = true;
+        void warmRainPhase(renderer);
+      }
       if (warmed && opening.done && !shadowStarted && storyT >= SHADOW_AFTER_S) {
         shadowStarted = true;
         void warmShadow(renderer);

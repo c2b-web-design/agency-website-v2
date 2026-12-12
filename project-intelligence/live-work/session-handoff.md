@@ -1,10 +1,18 @@
-# Session Handoff — 12 December 2026 (Saturday). PHASE 5's CLOSE-UP FIXES DONE; NEXT, THE DRIPS AND THE POOL
+# Session Handoff — 12 December 2026 (Saturday). PHASE 5's CLOSE-UP FIXES, THE DRIPS AND THE POOLS DONE; NEXT, THE POLISH
 
 ⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces 11 December s2's handoff. Delete it at the end of
 the session that reads it, once its replacement is written.
 
 **The record:** D-101 in `decisions.md`, every entry dated 12 December; `live-work/hero-closeup-fixes-11-december.md` §D (the
 day's measurements, take by take). Last push `92c0d18`; tree clean but for this handoff.
+
+## ⛔ THE NEXT SESSION (Carl: *"we will do that in a new session. server can stay up"*)
+
+1. **THE PROFESSIONAL POLISH** — depth of field and motion blur, STRUCTURAL
+   (`live-work/structural-note-hero-lens-effects-11-december.md`): MEASURE the pass's cost first (nothing adopted), then
+   one effect on one shot for Carl's eye; a new `hero-lens.ts` needs Carl's word. Carl builds substantial code in a FRESH
+   session (this one).
+2. **The pools' first show** — their material is not in the warm-up: check the rain's first second for a hitch.
 
 ## (DONE THIS SESSION — see below) Carl, at 43% to compaction: *"The drips and the pool, Lets look at this."*
 
@@ -64,5 +72,5 @@ Agreed earlier today, two chunks, HELD until now (*"yes but not yet."*):
 
 - **Scope:** open to Phase 5's end (Carl): `hero-direction.ts`, `camera-bench.tsx`, `hero-scene.ts`, `hero-bench.tsx`; ADDED
   today: `hero-maps.worker.ts`, `hero-wet-floor.ts` (new), `hero-heat.ts`. `hero-rain.ts` LOCKED (ask).
-- Dev server RUNNING (started this session, port 3000).
+- Dev server LEFT RUNNING on Carl's word (*"server can stay up"*; port 3000, started this session).
 - Films and stills of the day in the session scratchpad (not kept).

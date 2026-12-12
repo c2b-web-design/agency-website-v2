@@ -47,3 +47,32 @@ the whole hero — structural.
 
 Files: `hero-bench.tsx`, `hero-scene.ts`, `hero-direction.ts` (open); a new `hero-lens.ts` for the pipeline (needs Carl's
 word). Best built in a fresh session (Carl's rule for substantial code).
+
+## Step 1, measured (12 December 2026, session 2)
+
+Carl: *"proceed"*, *"create and use hero-lens.ts"*, *"yes, authorised"*. Built: `components/hero/hero-lens.ts` (one scene pass,
+no effect) and `hero-bench.tsx` `?lens=pass` (dev only). Scripts in `live-work/scripts/hero-lens-pass-*-12-december.*`.
+
+- **The picture: identical** at seven frozen moments (worst pixel 0–8 of 255; null control passed). Three r185 already draws
+  the hero into an off-screen half-float MSAA target and converts it to sRGB in a final step; the pass replaces that
+  target. So the COLOUR coupling above does not arise, and MSAA / alpha-to-coverage are kept.
+- **Per frame:** medians unchanged; means +0.8 to +1.8 ms, inside run-to-run spread (3 + 3 runs, headless, 1920 × 945).
+- **First use: the cost** (with three's `pass()`). Opening worst 217–300 → 383–483 ms; one 83–84 ms frame in the rain in
+  every pass run. CAUSE FOUND: the target's colour-space label (pipeline key) and `pass()` drawing the scene NESTED (call
+  depth 1), where no warm-up compile can reach. Option A (redirect the warm-up's compiles) built, measured ineffective,
+  removed. **OPTION D BUILT (Carl): the lens draws the scene itself at the top level into a target with three's own
+  attachment state** → synchronous builds the same nine as straight to the screen; opening worst 200–217 ms (straight
+  183–217); steam/rain +1 ms mean; the picture identical. **Step 1 DONE.** Details: D-101, 12 December.
+- Still open from the couplings: the text glow's MRT (before motion blur); the 2D → 3D hand-over registration (not
+  looked at with the 2D shown).
+
+## Step 2, built and priced (12 December 2026, session 2)
+
+Carl: *"that shot"*. Depth of field on the solidifying / rain close-up, focus pulled to the logo; dials on the bench's Lens
+folder (`?lens=pass`). Cost (headless, 1920 × 945): one 184–200 ms frame at the cut (first use); +~9.5 ms a frame through the
+shot (median 33 → 50 ms: ~30 → ~20 fps). With Carl for his eye and the price. Details: D-101, 12 December.
+
+## ⛔ Closed (12 December 2026, session 2)
+
+Carl: *"i dont think these lens effects are useful here"*. Depth of field and motion blur are NOT used on the hero. The rain's
+pre-warm, found on the way, stands (`hero-scene.ts`). See D-101, 12 December.
