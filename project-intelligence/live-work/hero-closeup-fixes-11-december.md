@@ -197,3 +197,18 @@ Carl, on his stills: *"you can see where the red band on the inside suddenly cut
   cooling (/s)" in Heat (0 = as before). From Carl's pose at 3/4/5 s: the c's left red strip GONE (its edge blue, the face
   fading in); the b's underside and the bar's bottom edge blue, the last reds rounded patches inside. ⚠ At 3 s every edge
   is already blue round a red face: an outline — judge whether it reads as caused or drawn (the dial). Not judged.
+- **THE DRIPS — BUILT, take 1** (Carl: *"The drips and the pool, Lets look at this"* … *"yes. proceed"*; `hero-rain.ts`
+  opened, `_heroDrips12Dec`). `DRIP` (64 slots of the rain's own buffer past its live count; from rest under gravity; a
+  streak lengthening with speed; the rain's splash; full while the wash runs, dying over 2.5 s after; stopped before the
+  circle) + `dripPoints` in `hero-scene.ts` (the undersides' lowest points from the ink, one per flat bottom; landing straight
+  down to the next metal or the floor; the gate = the wash reaching it; front and back edges). ⚠ FIRST BUILD BROKE THE RAIN:
+  9 storage buffers in the step (WebGPU's default limit 8) — the drips' speed and wait merged into one (8). Seen at 7 s:
+  drips from the 2's curved underside into the trough, splashes on the bar's top and the 2's diagonal. Film:
+  `closeup-drips-12-december.mp4`. Not judged; uncommitted. Next: THE POOL (design to Carl first).
+- **THE POOLS — BUILT, take 2** (Carl: *"implement it"*). `POOL_FILM` + `poolFilms` in `hero-scene.ts`: a water FILM a few mm
+  deep (the tops are open front and back: no deep pool) in the lowest part of every concave inside bottom (a top cell
+  sheltered in a counter): the trough between the 2 and the b, by the b's stem, the c's counter; the letter's whole depth;
+  children of the logo; formed by the wash (half of it), rippling, faded as the circle takes the logo up. Take 1 (a white
+  body) read as beige MASKING TAPE; take 2: no body colour, ADDED reflections only, rougher ripples. ⚠ In the edit's shots
+  (all near-level: the rain close-up, the drying wide) the film is seen edge-on and BARELY SHOWS — physically honest (a
+  film reflects the dark sky at a grazing angle). Not judged; uncommitted (drips + pools).

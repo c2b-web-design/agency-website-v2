@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { MeshBasicNodeMaterial, type WebGPURenderer } from "three/webgpu";
-import { cameraProjectionMatrix, cameraViewMatrix, cos, float, Fn, hash, If, instanceIndex, instancedArray, positionGeometry, positionLocal, select, sin, smoothstep, sqrt, step, texture, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
+import { cameraProjectionMatrix, cameraViewMatrix, cos, float, Fn, hash, If, instanceIndex, instancedArray, positionGeometry, positionLocal, select, sin, smoothstep, sqrt, step, texture, uniform, uniformArray, uv, vec2, vec3, vec4 } from "three/tsl";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { LOGO_BLUE_DEFAULTS, platinumBlueF0 } from "@/components/about/logo-mark-material";
 import type { HitData } from "./hero-maps.worker";
@@ -71,6 +71,22 @@ export const HIT = { perCm: 4, marginCm: 2, maxCells: 4096 } as const;
 /** how fast the live count may RISE (a full peak over this many seconds): `hold` switched on mid-story must not drop a
  *  sheet of thousands of drops from the same height at once */
 const RISE_S = 0.5;
+/**
+ * ⛔ THE DRIPS (12 December 2026; D-101; `live-work/hero-closeup-fixes-11-december.md` §D). Carl, on the rain close-up: *"From
+ * the top area on the C + 2 there would be drips that land here"* … *"there are also 2 curved edges ... look at this droplet.
+ * Wheres that goona go"* … *"The drips and the pool, Lets look at this"* … *"yes. proceed"*. Water clings to an underside and
+ * runs DOWNHILL along it, leaving from its lowest points (and in drops along a steep overhang): the DRIP POINTS, found from
+ * the logo's ink by its owner (`hero-scene.ts`, `dripPoints`), each with where its drop LANDS (straight down to the next
+ * metal, or the floor: the hit map only knows the highest surface, the logo's own top above an underside) and the WASH at
+ * which the water reaches it (`gate`). THE SAME DROPS: `slots` of the rain's own buffer, just past its live count (the rain
+ * never makes them live); parked, each waits (`periodS`, ± its own share), then leaves its point FROM REST and falls under
+ * gravity (`gCmS2`; the rain arrives at full speed) — its streak lengthening with its speed — and splashes with the rain's
+ * splash where it lands. Full rate while it rains; after the wash, dying away over `tailS` (the object draining); stopped
+ * at once by its owner (`allowDrips`) before the logo moves. Values are takes.
+ */
+export const DRIP = { slots: 64, periodS: 0.9, tailS: 2.5, gCmS2: 981 } as const;
+/** a drip point: where the drop leaves (world), the height it lands at (world), the wash at which the water reaches it */
+export type HeroDripPoint = { x: number; y: number; z: number; landY: number; gate: number };
 
 export type HeroRainSettings = {
   /** the rain at all */
@@ -162,6 +178,10 @@ export type HeroRain = {
   warm(renderer: WebGPURenderer): void;
   /** the shape again from now (once the logo has landed) */
   again(): void;
+  /** ⛔ THE DRIPS (`DRIP`): their points (once, when the logo has landed; at most `DRIP.slots`) */
+  setDrips(points: HeroDripPoint[]): void;
+  /** the drips allowed (the logo still where it landed) — its owner, each frame */
+  allowDrips(on: boolean): void;
   /** ⛔ PHASE 2, THE WASH: the share of the rain's whole fall that has LANDED, 0 until the first drop, 1 by the last (held
    *  at the peak: 1 after one whole fall's worth). The logo's run-off reads it (`hero-scene.ts`, `RUNOFF`) */
   readonly wash: number;
@@ -251,11 +271,23 @@ export function createHeroRain(floorY: number): HeroRain {
 
   let map: HitMap | null = null;
   let upc = 1;
+  // ⛔ THE DRIPS: how many points, allowed by the owner, the rain clock when the wash completed (NaN until)
+  let nDrips = 0;
+  let dripsAllowed = false;
+  let washDoneAt = Number.NaN;
 
   // the uniforms (world units; set each frame from the settings in `update`)
   const u = {
     dt: uniform(0),
     seed: uniform(0),
+    // ⛔ THE DRIPS (`DRIP`): the first drip slot (just past the rain's live count), how many points, the wash, the rate
+    // (1 while it rains → 0 as it drains), gravity (world units/s²), the wait between drops
+    dripBase: uniform(1e9),
+    nDrips: uniform(0),
+    wash: uniform(0),
+    dripRate: uniform(0),
+    g: uniform(0),
+    dripPeriod: uniform(DRIP.periodS),
     active: uniform(0),
     speed: uniform(1),
     halfLen: uniform(1),
@@ -295,6 +327,12 @@ export function createHeroRain(floorY: number): HeroRain {
   const codeNow = instancedArray(RAIN_MAX_DROPS, "float");
   const codeCol = instancedArray(RAIN_MAX_DROPS, "vec4");
   const codeSurf = instancedArray(RAIN_MAX_DROPS, "float");
+  // ⛔ THE DRIPS: each drip slot's speed (x) and wait (y) in ONE buffer — WebGPU's default is 8 storage buffers a compute
+  // stage, and the step had 7 (two buffers made 9: the rain's step failed to build, MEASURED 12 December); the points
+  // (x, y, z, landY) and their gates (the wash that reaches them) as uniform arrays
+  const dripState = instancedArray(RAIN_MAX_DROPS, "vec2");
+  const dripPts = uniformArray(Array.from({ length: DRIP.slots }, () => new THREE.Vector4(0, PARK, 0, PARK)), "vec4");
+  const dripGates = uniformArray(new Array<number>(DRIP.slots).fill(2), "float");
 
   // take 2, NOTHING TILES: a drop's fixed share of a dial, 1 ± spread (from its index; the same in the step and the draw)
   const vary = (salt: number, spread: number) => hash(instanceIndex.add(salt)).mul(2).sub(1).mul(spread).add(1);
@@ -307,6 +345,8 @@ export function createHeroRain(floorY: number): HeroRain {
     splashT.element(instanceIndex).assign(1000);
     codeNow.element(instanceIndex).assign(0);
     codeSurf.element(instanceIndex).assign(PARK);
+    // each drip slot at rest, its first wait staggered over one period (they do not all fall together)
+    dripState.element(instanceIndex).assign(vec2(0, hash(instanceIndex.add(7777)).mul(DRIP.periodS)));
   })().compute(RAIN_MAX_DROPS);
   park.setName("hero rain: park");
 
@@ -322,47 +362,77 @@ export function createHeroRain(floorY: number): HeroRain {
       const rnd = (k: number) => hash(i.mul(4).add(k).add(u.seed));
       const live = i.lessThan(u.active);
       st.addAssign(u.dt.mul(4));
-      // released at the top: uniform over the disc (√ of the random radius), a fraction of one step above the top so
-      // drops released in the same frame do not line up
-      const cn = codeNow.element(instanceIndex);
-      const cs = codeSurf.element(instanceIndex);
-      // ⛔ THE CODE DROPS: a column from a replayed run (released "later" than now on a restarted clock) is cleared
-      If(cs.greaterThan(PARK / 2).and(codeCol.element(instanceIndex).w.greaterThan(u.clock.add(0.001))), () => {
-        cs.assign(PARK);
-      });
-      const release = () => {
-        const r = sqrt(rnd(0)).mul(u.radius);
-        const a = rnd(1).mul(Math.PI * 2);
-        p.assign(vec3(u.cx.add(r.mul(cos(a))), u.spawnY.add(rnd(2).mul(u.speed).mul(u.dt)), u.cz.add(r.mul(sin(a)))));
-        // ⛔ THE CODE DROPS (header): in the last band and over the logo (the cell its hit test will sample: it falls
-        // straight down, so it lands there) → code, its column written
-        const land = hits.sample(vec2(p.x.sub(u.mapMinX).div(u.mapSizeX), p.z.sub(u.mapMinZ).div(u.mapSizeZ))).r;
-        const chosen = u.clock.greaterThanEqual(u.bandFrom).and(land.greaterThan(0));
-        cn.assign(select(chosen, float(1), float(0)));
-        If(chosen, () => {
-          codeCol.element(instanceIndex).assign(vec4(p.x, p.y, p.z, u.clock));
-          cs.assign(u.floorY.add(land));
-        });
-      };
-      If(p.y.lessThan(PARK / 2), () => {
-        If(live, () => {
-          release();
+      // ⛔ THE DRIPS (`DRIP`): the slots just past the rain's live count
+      const isDrip = i.greaterThanEqual(u.dripBase).and(i.lessThan(u.dripBase.add(u.nDrips)));
+      If(isDrip, () => {
+        const k = i.sub(u.dripBase).toInt();
+        // (r185's types leave an array element untyped: it is the vec4 the array holds)
+        const pt = dripPts.element(k) as unknown as ReturnType<typeof vec4>;
+        const ds = dripState.element(instanceIndex);
+        const v = ds.x;
+        const w = ds.y;
+        If(p.y.lessThan(PARK / 2), () => {
+          // waiting at its point: once the water has reached it (its gate) and while the rate allows
+          w.subAssign(u.dt.mul(u.dripRate));
+          If(w.lessThanEqual(0).and(u.wash.greaterThanEqual(dripGates.element(k) as unknown as ReturnType<typeof float>)).and(u.dripRate.greaterThan(0.02)), () => {
+            p.assign(pt.xyz);
+            v.assign(0);
+            w.assign(u.dripPeriod.mul(rnd(5).mul(0.8).add(0.6)));
+          });
+        }).Else(() => {
+          // from rest, under gravity; lands where its point says (not the hit map: that is the metal ABOVE an underside)
+          v.addAssign(u.g.mul(u.dt));
+          p.y.subAssign(v.mul(u.dt));
+          If(p.y.lessThan(pt.w), () => {
+            sp.assign(vec3(p.x, pt.w.add(u.lift), p.z));
+            st.assign(select(u.splashOn.greaterThan(0.5), float(1), float(1000)));
+            splashRnd.element(instanceIndex).assign(rnd(3));
+            p.assign(vec3(0, PARK, 0));
+          });
         });
       }).Else(() => {
-        // each drop its own speed, ±10% (a fixed share per drop)
-        p.y.subAssign(u.speed.mul(hash(i.add(9000000)).mul(0.2).add(0.9)).mul(u.dt));
-        const cell = vec2(p.x.sub(u.mapMinX).div(u.mapSizeX), p.z.sub(u.mapMinZ).div(u.mapSizeZ));
-        const hitY = u.floorY.add(hits.sample(cell).r).toVar();
-        // the streak's FOOT reaches the surface: a splash there; the drop again at the top, or parked
-        If(p.y.sub(u.halfLen.mul(lengthVary())).lessThan(hitY), () => {
-          sp.assign(vec3(p.x, hitY.add(u.lift), p.z));
-          // ⛔ a CODE drop makes no splash (once code, always code: it drains into the logo, `hero-code-drops.ts`)
-          st.assign(select(u.splashOn.greaterThan(0.5).and(cn.lessThan(0.5)), float(1), float(1000)));
-          splashRnd.element(instanceIndex).assign(rnd(3));
+        // released at the top: uniform over the disc (√ of the random radius), a fraction of one step above the top so
+        // drops released in the same frame do not line up
+        const cn = codeNow.element(instanceIndex);
+        const cs = codeSurf.element(instanceIndex);
+        // ⛔ THE CODE DROPS: a column from a replayed run (released "later" than now on a restarted clock) is cleared
+        If(cs.greaterThan(PARK / 2).and(codeCol.element(instanceIndex).w.greaterThan(u.clock.add(0.001))), () => {
+          cs.assign(PARK);
+        });
+        const release = () => {
+          const r = sqrt(rnd(0)).mul(u.radius);
+          const a = rnd(1).mul(Math.PI * 2);
+          p.assign(vec3(u.cx.add(r.mul(cos(a))), u.spawnY.add(rnd(2).mul(u.speed).mul(u.dt)), u.cz.add(r.mul(sin(a)))));
+          // ⛔ THE CODE DROPS (header): in the last band and over the logo (the cell its hit test will sample: it falls
+          // straight down, so it lands there) → code, its column written
+          const land = hits.sample(vec2(p.x.sub(u.mapMinX).div(u.mapSizeX), p.z.sub(u.mapMinZ).div(u.mapSizeZ))).r;
+          const chosen = u.clock.greaterThanEqual(u.bandFrom).and(land.greaterThan(0));
+          cn.assign(select(chosen, float(1), float(0)));
+          If(chosen, () => {
+            codeCol.element(instanceIndex).assign(vec4(p.x, p.y, p.z, u.clock));
+            cs.assign(u.floorY.add(land));
+          });
+        };
+        If(p.y.lessThan(PARK / 2), () => {
           If(live, () => {
             release();
-          }).Else(() => {
-            p.assign(vec3(0, PARK, 0));
+          });
+        }).Else(() => {
+          // each drop its own speed, ±10% (a fixed share per drop)
+          p.y.subAssign(u.speed.mul(hash(i.add(9000000)).mul(0.2).add(0.9)).mul(u.dt));
+          const cell = vec2(p.x.sub(u.mapMinX).div(u.mapSizeX), p.z.sub(u.mapMinZ).div(u.mapSizeZ));
+          const hitY = u.floorY.add(hits.sample(cell).r).toVar();
+          // the streak's FOOT reaches the surface: a splash there; the drop again at the top, or parked
+          If(p.y.sub(u.halfLen.mul(lengthVary())).lessThan(hitY), () => {
+            sp.assign(vec3(p.x, hitY.add(u.lift), p.z));
+            // ⛔ a CODE drop makes no splash (once code, always code: it drains into the logo, `hero-code-drops.ts`)
+            st.assign(select(u.splashOn.greaterThan(0.5).and(cn.lessThan(0.5)), float(1), float(1000)));
+            splashRnd.element(instanceIndex).assign(rnd(3));
+            If(live, () => {
+              release();
+            }).Else(() => {
+              p.assign(vec3(0, PARK, 0));
+            });
           });
         });
       });
@@ -392,7 +462,10 @@ export function createHeroRain(floorY: number): HeroRain {
   const centre = cameraViewMatrix.mul(vec4(dropAt.xyz, 1)).xyz;
   const upView = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz;
   const across = vec3(positionLocal.x.mul(u.dropW).mul(vary(1000003, VARY.width)), 0, 0);
-  const along = upView.mul(positionLocal.y.mul(u.dropL).mul(lengthVary()));
+  // ⛔ a DRIP's streak (`DRIP`) lengthens with its speed (a drop leaving its point is round, not a streak)
+  const dripDraw = instanceIndex.toFloat().greaterThanEqual(u.dripBase).and(instanceIndex.toFloat().lessThan(u.dripBase.add(u.nDrips)));
+  const streak = select(dripDraw, dripState.element(instanceIndex).x.div(u.speed).clamp(0.12, 1), float(1));
+  const along = upView.mul(positionLocal.y.mul(u.dropL).mul(lengthVary()).mul(streak));
   dropMat.vertexNode = cameraProjectionMatrix.mul(vec4(centre.add(across).add(along), 1));
   const glow = uv().distance(vec2(0.5, 0)).oneMinus().mul(3).exp().mul(0.1);
   dropMat.colorNode = blue.mul(u.brightness).mul(vary(3000017, VARY.brightness)).mul(glow);
@@ -488,6 +561,7 @@ export function createHeroRain(floorY: number): HeroRain {
     started = false;
     active = 0;
     lastLive = -Infinity;
+    washDoneAt = Number.NaN;
     if (running) needsPark = true;
     running = false;
     group.visible = false;
@@ -534,7 +608,8 @@ export function createHeroRain(floorY: number): HeroRain {
       if (active >= 1) lastLive = t;
       // drawn while a drop can still be falling or a splash fading (~0.83 s) after the last live drop
       const wasRunning = running;
-      running = t <= lastLive + fallS + 1;
+      // (⛔ and while the drips still run: `DRIP`, their tail — so a falling drip is never parked mid-air)
+      running = t <= lastLive + fallS + 1 || (dripsAllowed && nDrips > 0 && (Number.isNaN(washDoneAt) || t - washDoneAt < DRIP.tailS * 3));
       if (wasRunning && !running) needsPark = true;
       group.visible = running;
 
@@ -569,7 +644,17 @@ export function createHeroRain(floorY: number): HeroRain {
       const cs = code.settings;
       const codeTail = (cs.turnMaxCm + cs.trailMax * cs.glyphCm) / (s.speedCmS * 0.9 * Math.max(0.05, cs.speed));
       code.mesh.visible = !!codeBand && t >= codeBand[0] && t <= codeBand[1] + fallS + codeTail + 0.2;
-      drops.count = Math.max(1, Math.ceil(s.peak));
+      // ⛔ THE DRIPS (`DRIP`): full while the wash runs, dying away over `tailS` after it completes; off when not allowed
+      const w = washNow();
+      if (w >= 1 && Number.isNaN(washDoneAt)) washDoneAt = t;
+      if (w < 1) washDoneAt = Number.NaN;
+      const dripRate = !dripsAllowed || nDrips === 0 || t < 0 ? 0 : Number.isNaN(washDoneAt) ? 1 : Math.exp(-(t - washDoneAt) / DRIP.tailS);
+      u.wash.value = w;
+      u.dripRate.value = dripRate;
+      u.g.value = DRIP.gCmS2 * upc;
+      u.nDrips.value = nDrips;
+      u.dripBase.value = Math.ceil(s.peak);
+      drops.count = Math.max(1, Math.ceil(s.peak)) + nDrips;
       splashes.count = drops.count;
       splashes.visible = s.splashes;
     },
@@ -587,7 +672,7 @@ export function createHeroRain(floorY: number): HeroRain {
       // only the peak's drops are stepped (r185: a count given here dispatches that many threads), not all 50,000: at 200
       // drops the full buffer cost ~2 fps on its own (measured, 14 November). Drops past a LOWERED peak stay where they
       // are, undrawn (the draw's count is the peak), until the next run parks them all
-      if (running && step_) renderer.compute(step_, Math.max(1, Math.ceil(settings.peak)));
+      if (running && step_) renderer.compute(step_, Math.max(1, Math.ceil(settings.peak)) + nDrips);
     },
     warm(renderer) {
       if (!map) return;
@@ -606,6 +691,25 @@ export function createHeroRain(floorY: number): HeroRain {
       u.active.value = 0;
       u.dt.value = 0;
       renderer.compute(step_, 1);
+    },
+    setDrips(points) {
+      const n = Math.min(points.length, DRIP.slots);
+      const pv = dripPts.array as THREE.Vector4[];
+      const gv = dripGates.array as number[];
+      for (let k = 0; k < DRIP.slots; k++) {
+        const q = points[k];
+        if (k < n && q) {
+          pv[k].set(q.x, q.y, q.z, q.landY);
+          gv[k] = q.gate;
+        } else {
+          pv[k].set(0, PARK, 0, PARK);
+          gv[k] = 2;
+        }
+      }
+      nDrips = n;
+    },
+    allowDrips(on) {
+      dripsAllowed = on;
     },
     again() {
       if (started) {

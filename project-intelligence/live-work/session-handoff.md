@@ -1,59 +1,68 @@
-# Session Handoff — 11 December 2026 (Friday), session 2. PHASE 5: THE EDIT RUNS HOME → HOME; NEXT, THE FIXES, THEN THE POLISH
+# Session Handoff — 12 December 2026 (Saturday). PHASE 5's CLOSE-UP FIXES DONE; NEXT, THE DRIPS AND THE POOL
 
-⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces session 1's handoff. Delete it at the end of the
-session that reads it, once its replacement is written.
+⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces 11 December s2's handoff. Delete it at the end of
+the session that reads it, once its replacement is written.
 
-**The record:** D-101 in `decisions.md`, every entry dated 11 December s2; `live-work/hero-shot-list.md` (SHOTS 5, 6);
-`live-work/hero-closeup-fixes-11-december.md` (⛔ the next session's list).
+**The record:** D-101 in `decisions.md`, every entry dated 12 December; `live-work/hero-closeup-fixes-11-december.md` §D (the
+day's measurements, take by take). Last push `92c0d18`; tree clean but for this handoff.
 
-## ⛔ THE NEXT SESSION (Carl: *"We will begin the next session with these fixes and then the pass."*)
+## (DONE THIS SESSION — see below) Carl, at 43% to compaction: *"The drips and the pool, Lets look at this."*
 
-1. **THE CLOSE-UP FIXES** — `live-work/hero-closeup-fixes-11-december.md` §A: the wash not top to bottom; a hard line on
-   the c's outer left edge; a blue notch inside the b's bowl; the red line under the b's bowl curve (Carl's); no logo
-   reflection in the wet floor (uncertain). All minor (Carl). FILM EACH from the shot that shows it before fixing — all are
-   readings of one still. Files likely: `hero-scene.ts` (open), `hero-heat.ts`, `hero-steam.ts` (locked: Carl's word).
-   Why now (Carl): *"The reason this has come to light now is because we are close up. Approval was given from Home."*
-2. **THE PROFESSIONAL POLISH** (*"a full session for your professional polish"*) — the film review's open items: depth of
-   field and motion blur, STRUCTURAL (`structural-note-hero-lens-effects-11-december.md`; measure the pass's cost first,
-   then one effect on one shot; a new `hero-lens.ts` needs Carl's word).
+Agreed earlier today, two chunks, HELD until now (*"yes but not yet."*):
+1. **THE DRIPS.** Carl: *"From the top area on the C + 2 there would be drips that land here"* (the 2's diagonal's up-facing
+   top); *"there are also 2 curved edges ... look at this droplet. Wheres that goona go"* (the 2's curved underside). The
+   Builder's physics, given: water clings to an underside and runs DOWNHILL along it, dropping from its LOWEST point (or in
+   drops along a steep overhang). The plan: the rain's OWN drops released from DRIP POINTS found from the ink (the lowest
+   points of every underside: the c's tip, the 2's hook and curve, the b's stem foot and bowl), each starting as the wash
+   reaches it, falling onto what is below, splashing with the existing splash. Files: `hero-rain.ts` (⛔ LOCKED — Carl's
+   *"yes"* to opening it was followed by *"but not yet"*: ASK for the go before editing) + `hero-scene.ts` (open).
+2. **THE POOL** (after 1): the bar's top between the 2 and the b is a TROUGH (rain, the b's stem foot's drips, the 2's run);
+   water pools, then spills over the face and back. A glassy surface, ripples where drips land. Design to Carl first.
 
-## THE EDIT AS IT STANDS (`components/hero/hero-direction.ts`, played by `hero-bench.tsx` from HOME; STORY s, this PC)
+## ⛔ THE DRIPS AND THE POOL — BUILT AND PUSHED (late 12 December)
 
-HOME → shot 1's arc → Cam 2 → the blobs' arc and mirrored arc → the solidifying / rain close-up (its push and pan) → cut on
-the move into **SHOT 5, the drying wide** (32.68): still until the shape shows in the cloth, then **IN AND DOWN on Carl's
-diagonal, keyed to the CIRCLE's angles** (`DRY_PATH`: 176° the wide → 200° 45% along, tilted up 7.2° → 262° 70% along,
-still for the fall; the times from the scene's own plan, `hero.circleTimeOfDeg`; Carl: *"Excellent!"*) → the landing
-(40.40) → **the tease**: a dolly 15% toward the gold, tilting down (`DRY_TEASE`) → cut ON the move (+2.6 s) into **SHOT 6**,
-Carl's low angle (`PLINTH_SHOT`), the plinth still rising → **the 5 s truck** across the gold to the mirrored angle, from
-the cut (`PLINTH_MOVE`; *"that feels a lot better"*) → 1 s → cut to **SHOT 7, the high view** (HOME's orbit raised 55°,
-`HIGH_SHOT`), hold 1 s, **down onto HOME exactly** (56.0). Progress verdicts only: approval at the chunk's end.
+- **THE DRIPS BUILT** (`hero-rain.ts` opened: *"yes. proceed"*; `DRIP`; `dripPoints` in `hero-scene.ts`): film
+  `closeup-drips-12-december.mp4` shown. ⚠ WebGPU's 8-storage-buffer limit per compute stage: the rain's step is AT 8 now.
+- **THE POOLS BUILT** (*"implement it"*; `POOL_FILM`, `poolFilms`): a mm-deep reflective film in the concave inside
+  bottoms; barely visible in the edit's near-level shots (honest physics) — Carl's verdict pending.
+- ✔ CARL: *"Its looks great, more realistic. The drips are subtle but noticable ... when we cut to the wide shot and the
+  logo makes its ascent drips can be seen coming off it"* (the drops in the air as the circle lifts it: KEEP). Progress.
+- Open: the pool material is not in the warm-up (it compiles at its first show) — check the rain's first second for a hitch.
 
-Also built this session: the cloth LIFTED OUT back at 45° (`hero-scene.ts` `CLOTH_EXIT`; *"a lot better"*); the marble's
-square widened to its oval (`hero-marble.ts`); the SPOTLIGHT's clock started at the landing so its glow is out of the high
-view at the cut (`HIGH_SHOT.lightAtCutDeg`, one source `highCutAfterLandS`) — the 9 December open item CLOSED.
+## THE DAY (all pushed; progress verdicts — approval at the chunk's end)
 
-## ⛔ RULES / CORRECTIONS GIVEN TODAY (D-101)
+- **The walls' wet coat follows the cooling** (`WALL_WET`) — the cut on the counters' inner walls gone.
+- **NO BLACK** (`NO_BLACK`): the logo never darker than a deep shade of its own red/blue during the wash (Carl: *"there should
+  be no black- only shades of reds ans blues"*). Its horizon-blue part REMOVED (it WAS the light blue splodge on the b).
+- **The water wanders sideways** (`hero-maps.worker.ts`, `RUNOFF.sideCost` 1.5) — the column lines gone.
+- **Edges cool first** (`hero-heat.ts`, `EDGE_CM` 2.5, `edgePerS` 0.8, a bench dial) — the c's edge and the b's underside
+  strips gone. Carl: *"It looks very good, a vast improvement."*
+- **The cooled blue reads FEATHERED softboxes** (`JUDGING_FEATHER`; the gold keeps the hard studio).
+- **The wet floor's reflection** (`hero-wet-floor.ts`, NEW: three's reflector, the logo only, quarter size, warmed; wet from
+  the first landing to the marble). *"That looks brilliant."* Cost measured: as off in the rain and under the cloth.
+- **The blobs' sky is code** — Carl's own image (`public/hero-bench/courtyard-code-colonnade.jpg`; source copied to
+  `Videos\C2B Films\03 The hero\00 References\`). The STARBURST at the blobs' tops is KEPT (*"like peaking in to someones
+  brain as all the neurons are firing"*).
+- **The blobs smooth** (`BLOB_GRID` 56, was 28; measured; 60 fps held): *"That looks great."* The blobs ZOOM DISCARDED.
+- §A of the fixes list: 1 right by Carl's physics; 2, 3, 4 gone; 5 built.
 
-- **Showing is not a go:** Carl's still ("here's where we are") was built on uninvited — *"i didnt tell you to implement
-  anything"*. Delegated craft is HOW, not WHEN.
-- **Cuts:** Carl's exceptions to "never cut on a moving camera" now include the TEASE cut off by the money shot (*"It can cut
-  on movement"*).
-- **A zoom reads flat looking straight on; move the camera** (Carl). **Chunk it:** pick events on the logo's own trajectory,
-  frame a shot per event from measured geometry, join the dots (*"If ever there was a task built for AI, its this one."*).
-- **An approval holds at the distance it was judged** — recheck HOME-approved layers in the close-ups.
-- **Cam 2 on the bench is the hero's Cam 2** (the leap), not the plinth shot (Carl had read it so).
+## ⛔ CORRECTIONS / RULES GIVEN TODAY
+
+- **No black on the logo** — only shades of red and blue (lights and shadows included). Pre-rain the reference.
+- **Edges cool first** (physics); **water never runs uphill, never stops on an inside curve** (Carl).
+- **Claude Code's mascot is NOT used** (Anthropic's brand) — raised by Carl, not chosen.
+- Measure with Carl's tab idle: his hero tab skewed one run today (discarded).
+- Carl may look at an older take — ask which version when a note doesn't match the latest film.
 
 ## OPEN
 
-- The camera bench's story view shows ONLY the cloth and the gold logo, opening at the drying wide (`story-idea.tsx`
-  `ONLY_CLOTH_AND_GOLD`): DELETE when the work is done (Carl). The bench's third-person eye was cleared in Carl's Chrome
-  (backups `…-backup-11-december`).
-- From earlier, unanswered: the plinth's edge line; film the scene again (the guide film's opening STALE); film 3's title;
-  the films' hosting; Carl's big jobs (extract, clone, purge LAST); a Windows restart.
+- The polish: depth of field, motion blur (STRUCTURAL; `structural-note-hero-lens-effects-11-december.md`; measure first).
+- From earlier, unanswered: the plinth's edge line; film 3's title; the films' hosting; Carl's big jobs; a Windows restart.
+- The bench's cloth-and-gold story view (`story-idea.tsx` `ONLY_CLOTH_AND_GOLD`): DELETE when the work is done.
 
 ## STATE
 
-- **Scope:** ⛔ Carl: *"Any open protected files can stay open until the completion of Phase 5"* — the four Phase 5 files
-  (`hero-direction.ts`, `camera-bench.tsx`, `hero-scene.ts`, `hero-bench.tsx`) stay open to Phase 5's end.
-  `story-idea.tsx` and `hero-marble.ts` were LOCKED and tested this session (`_lockedStoryMarble11Dec`).
-- Dev server KILLED at the session's end (Carl). Tree clean after the last push.
+- **Scope:** open to Phase 5's end (Carl): `hero-direction.ts`, `camera-bench.tsx`, `hero-scene.ts`, `hero-bench.tsx`; ADDED
+  today: `hero-maps.worker.ts`, `hero-wet-floor.ts` (new), `hero-heat.ts`. `hero-rain.ts` LOCKED (ask).
+- Dev server RUNNING (started this session, port 3000).
+- Films and stills of the day in the session scratchpad (not kept).

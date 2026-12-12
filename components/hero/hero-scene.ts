@@ -10,7 +10,7 @@ import { loadStudioHdri, STUDIO_HDRI_SRC } from "@/lib/studio-hdri";
 import { buildLogoMarkGeometry, LOGO_MARK_DEFAULTS } from "@/components/about/logo-mark-geometry";
 import { LOGO_R_CAP } from "@/components/about/logo-mark-outline";
 import type { DeskMarkResult } from "@/components/about/desk-mark.worker";
-import { createHeroRain, HIT, type HeroRainInfo, type HeroRainSettings } from "./hero-rain";
+import { createHeroRain, DRIP, HIT, type HeroDripPoint, type HeroRainInfo, type HeroRainSettings } from "./hero-rain";
 import type { HeroCodeSettings } from "./hero-code-drops";
 import { CLOTH_BACK_CM, CLOTH_PLACE, createHeroCloth, type HeroCloth } from "./hero-cloth";
 import { createHeroMarble, type HeroMarble } from "./hero-marble";
@@ -442,6 +442,149 @@ const JUDGING_FEATHER = 0.6;
  * example's). A take.
  */
 const BLOB_GRID = 56;
+/**
+ * ⛔ THE DRIP POINTS (12 December 2026; D-101; `hero-rain.ts`, `DRIP`, for the reasoning and Carl's words). From the logo's
+ * INK (its face, `perCm` cells per cm, row 0 the BOTTOM): every UNDERSIDE cell (ink with no ink below) — grouped into
+ * undersides (8-connected) — keeps its LOWEST points (no lower cell of its underside within `windowCm` either side: water
+ * runs downhill to them), one per flat bottom (`mergeCm`). Each lands straight DOWN the face: the next ink below, or the
+ * floor; one falling less than `minFallCm` is dropped (the logo's own base on the floor). Its GATE: the wash at which the
+ * run-off front reaches it (`RUNOFF`: below-top + half the band, over the reach × its column's pace). Each point on the
+ * FRONT and BACK edges (water runs down both faces), carried into the landed pose. At most `DRIP.slots`, the longest falls
+ * first. Values are takes.
+ */
+const DRIP_FIND = { windowCm: 3, mergeCm: 4, minFallCm: 1.5, edgeInCm: 0.4 } as const;
+function dripPoints(ink: InkGrid, run: RunoffData, landed: THREE.Matrix4, zFront: number, zBack: number, floorY: number): HeroDripPoint[] {
+  const { W, H, minX, minY, sizeX, sizeY } = ink;
+  const cx = sizeX / W;
+  const cy = sizeY / H;
+  const perCm = 1 / cy;
+  const at = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && ink.ink[W * y + x] > 0;
+  const under: number[] = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) && !at(x, y - 1)) under.push(W * y + x);
+  const isUnder = new Uint8Array(W * H);
+  for (const i of under) isUnder[i] = 1;
+  const seen = new Uint8Array(W * H);
+  const win = Math.round(DRIP_FIND.windowCm * perCm);
+  const picks: { x: number; y: number }[] = [];
+  for (const start of under) {
+    if (seen[start]) continue;
+    // one underside: its cells (8-connected)
+    const cells: number[] = [];
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length) {
+      const i = stack.pop()!;
+      cells.push(i);
+      const x = i % W;
+      const y = (i - x) / W;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          const j = W * yy + xx;
+          if (isUnder[j] && !seen[j]) {
+            seen[j] = 1;
+            stack.push(j);
+          }
+        }
+    }
+    // its lowest points: no lower cell of this underside within the window either side
+    const lows = cells
+      .map((i) => ({ x: i % W, y: Math.floor(i / W) }))
+      .filter((c) => !cells.some((j) => Math.abs((j % W) - c.x) <= win && Math.floor(j / W) < c.y));
+    // one per flat bottom (the middle of a run of equals)
+    lows.sort((a, b) => a.x - b.x);
+    const merge = DRIP_FIND.mergeCm * perCm;
+    let group: { x: number; y: number }[] = [];
+    const flush = () => {
+      if (group.length) picks.push(group[Math.floor(group.length / 2)]);
+      group = [];
+    };
+    for (const c of lows) {
+      if (group.length && c.x - group[group.length - 1].x > merge) flush();
+      group.push(c);
+    }
+    flush();
+  }
+  const out: (HeroDripPoint & { fall: number })[] = [];
+  const v = new THREE.Vector3();
+  const half = (k: number) => THREE.DataUtils.fromHalfFloat(run.data[k]);
+  for (const c of picks) {
+    let yy = c.y - 1;
+    while (yy >= 0 && !at(c.x, yy)) yy--;
+    const lx = minX + (c.x + 0.5) * cx;
+    const ly = minY + c.y * cy;
+    const landLocal = yy >= 0 ? minY + (yy + 1) * cy : -Infinity;
+    const i = W * c.y + c.x;
+    const gate = Math.min(1, (half(2 * i) + RUNOFF.bandCm / 2) / Math.max(1e-6, run.reachCm * half(2 * i + 1)));
+    for (const z of [zFront - DRIP_FIND.edgeInCm, zBack + DRIP_FIND.edgeInCm]) {
+      v.set(lx, ly, z).applyMatrix4(landed);
+      const from = v.clone();
+      const landY = Number.isFinite(landLocal) ? v.set(lx, landLocal, z).applyMatrix4(landed).y : floorY;
+      const fall = from.y - landY;
+      if (fall < DRIP_FIND.minFallCm * (from.distanceTo(v.set(lx, ly + 1, z).applyMatrix4(landed)) || 1)) continue;
+      out.push({ x: from.x, y: from.y, z: from.z, landY, gate, fall });
+    }
+  }
+  out.sort((a, b) => b.fall - a.fall);
+  return out.slice(0, DRIP.slots).map(({ x, y, z, landY, gate }) => ({ x, y, z, landY, gate }));
+}
+/**
+ * ⛔ THE POOLS (12 December 2026; D-101; `live-work/hero-closeup-fixes-11-december.md` §D). Carl: *"Also on the b. theres a
+ * gap, rain would pool there"* … *"implement it"*. The physics: the logo's tops run its whole depth, OPEN at the front and
+ * back, so water cannot stand deep on them — what holds is a FILM a few millimetres deep (surface tension), in the LOWEST
+ * part of every CONCAVE inside bottom: a top cell (ink, none above) SHELTERED in a counter (ink above it in its column) —
+ * the trough between the 2 and the b, the b's bowl, the c's counter. Per sheltered top (8-connected), the film covers its
+ * cells within `depthCm` of its lowest (the level), the whole depth of the letter (`zBack` → `zFront`, a hair past each
+ * edge: the spill). A child of the logo (it moves with it). It FORMS with the wash (`formShare` of it), ripples, and goes
+ * when the circle takes the logo up (the cloth dries it). Values are takes.
+ */
+const POOL_FILM = { depthCm: 0.35, minWidthCm: 2, formShare: 0.5, spillCm: 0.15, rippleScale: 1.6, rippleTilt: 0.7, opacity: 0.55, fadeS: 0.6 } as const;
+function poolFilms(ink: InkGrid): { x0: number; x1: number; y: number }[] {
+  const { W, H, minX, minY, sizeX, sizeY } = ink;
+  const cx = sizeX / W;
+  const cy = sizeY / H;
+  const at = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && ink.ink[W * y + x] > 0;
+  const shelteredTop = new Uint8Array(W * H);
+  for (let x = 0; x < W; x++)
+    for (let y = 0; y < H - 1; y++) {
+      if (!at(x, y) || at(x, y + 1)) continue;
+      let above = false;
+      for (let yy = y + 2; yy < H && !above; yy++) above = at(x, yy);
+      if (above) shelteredTop[W * y + x] = 1;
+    }
+  const seen = new Uint8Array(W * H);
+  const depth = POOL_FILM.depthCm / cy;
+  const films: { x0: number; x1: number; y: number }[] = [];
+  for (let i = 0; i < W * H; i++) {
+    if (!shelteredTop[i] || seen[i]) continue;
+    const cells: number[] = [];
+    const stack = [i];
+    seen[i] = 1;
+    while (stack.length) {
+      const j = stack.pop()!;
+      cells.push(j);
+      const x = j % W;
+      const y = (j - x) / W;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const k = W * (y + dy) + (x + dx);
+          if (x + dx >= 0 && x + dx < W && y + dy >= 0 && y + dy < H && shelteredTop[k] && !seen[k]) {
+            seen[k] = 1;
+            stack.push(k);
+          }
+        }
+    }
+    const low = Math.min(...cells.map((j) => Math.floor(j / W)));
+    const wet = cells.filter((j) => Math.floor(j / W) <= low + depth).map((j) => j % W);
+    const x0 = Math.min(...wet);
+    const x1 = Math.max(...wet) + 1;
+    if ((x1 - x0) * cx < POOL_FILM.minWidthCm) continue;
+    films.push({ x0: minX + x0 * cx, x1: minX + x1 * cx, y: minY + (low + 1) * cy });
+  }
+  return films;
+}
 /** the wet floor comes in over this from the rain's first landing (s; `hero-wet-floor.ts`) — a take */
 const WET_FLOOR_IN_S = 2;
 /** the cooled metal: the desk mark's (`LOGO_BLUE_DEFAULTS`); `exposure` the mark bench's ACES, 1 */
@@ -1514,6 +1657,23 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   const judging = judgingStudioTexture();
   // …and its FEATHERED copy, for the cooled blue (`JUDGING_FEATHER`)
   const judgingSoft = judgingStudioTexture(JUDGING_FEATHER);
+  // ⛔ THE POOLS (`POOL_FILM`): one material for every film — clear water over the cooled metal, mirroring its studio (the
+  // feathered softboxes), its surface rippling (a drifting noise; still once the rain has stopped: `rainOn`)
+  const poolU = { share: uniform(0), clock: uniform(0), rainOn: uniform(0) };
+  // ⛔ take 2 (the same hour): NO BODY COLOUR, ADDED — take 1's white body was lit by the scene's lights into beige strips
+  // ("masking tape"); water has next to no colour of its own: the metal shows through and the film only ADDS its reflections
+  const poolMaterial = new MeshPhysicalNodeMaterial({ color: 0x000000, metalness: 0, roughness: 0.03, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  poolMaterial.envMap = judgingSoft;
+  {
+    const field = positionLocal.mul(POOL_FILM.rippleScale).add(vec3(0, poolU.clock.mul(1.7), 0));
+    const tilt = mx_noise_vec3(field).mul(POOL_FILM.rippleTilt).mul(poolU.rainOn.mul(0.8).add(0.2));
+    poolMaterial.normalNode = transformNormalToView(normalLocal.add(vec3(tilt.x, 0, tilt.z))).normalize();
+    poolMaterial.opacityNode = poolU.share.mul(POOL_FILM.opacity);
+  }
+  poolMaterial.name = "hero pool film";
+  disposables.push(poolMaterial);
+  const poolFilmMeshes: THREE.Mesh[] = [];
+  let poolGoneAt = Number.NaN;
   disposables.push(judging, judgingSoft);
   /**
    * ⛔ THE REFLECTION MAPS PREFILTERED IN THE DARK (16 November 2026, session 2; D-101). Carl: *"get to the bottom of the
@@ -2133,6 +2293,25 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
           const t1 = performance.now();
           loadTimes.workerLanded = r.ms;
           rain.setLogo(r.hit, upc);
+          // ⛔ THE DRIPS (`dripPoints`, `hero-rain.ts`'s `DRIP`): from the ink, in the landed pose
+          if (g.boundingBox) rain.setDrips(dripPoints(face.ink, face.runoff, landedPose, g.boundingBox.max.z, g.boundingBox.min.z, FLOOR_Y));
+          // ⛔ THE POOLS (`POOL_FILM`): the films, children of the logo (they move with it)
+          if (g.boundingBox && logo) {
+            const zf = g.boundingBox.max.z + POOL_FILM.spillCm;
+            const zb = g.boundingBox.min.z - POOL_FILM.spillCm;
+            for (const f of poolFilms(face.ink)) {
+              const geo = new THREE.PlaneGeometry(f.x1 - f.x0, zf - zb, 8, 2);
+              geo.rotateX(-Math.PI / 2);
+              const film = new THREE.Mesh(geo, poolMaterial);
+              film.name = "hero pool film";
+              film.position.set((f.x0 + f.x1) / 2, f.y, (zf + zb) / 2);
+              film.renderOrder = 1;
+              film.visible = false;
+              logo.add(film);
+              poolFilmMeshes.push(film);
+              disposables.push(geo);
+            }
+          }
           steam.setLogo(g, landedPose, upc, face.ink, r.mask);
           loadTimes.landedMain = Math.round(performance.now() - t1);
           landedIn = true;
@@ -3396,6 +3575,20 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     // re-forming has a plan (nothing to rain on). The rain releases its first drops one fall early, so they land at 0
     const phase1End = reform ? fullAt() + REFORM.hardenS + fallS() + LAND_WOBBLE.ms / 1000 : NaN;
     rain.update(delta, emitT >= 0 ? emitT - phase1End : NaN);
+    // ⛔ THE DRIPS only while the logo stands where it landed (before the circle takes it up)
+    rain.allowDrips(Number.isNaN(circleAt));
+    // ⛔ THE POOLS (`POOL_FILM`): formed by the wash, gone (faded) once the circle takes the logo up
+    {
+      if (!Number.isNaN(circleAt) && Number.isNaN(poolGoneAt)) poolGoneAt = emitT;
+      if (Number.isNaN(circleAt)) poolGoneAt = Number.NaN;
+      const formed = Math.min(1, rain.wash / POOL_FILM.formShare);
+      const going = Number.isNaN(poolGoneAt) ? 1 : Math.max(0, 1 - (emitT - poolGoneAt) / POOL_FILM.fadeS);
+      const share = formed * going;
+      poolU.share.value = share;
+      poolU.clock.value += delta;
+      poolU.rainOn.value = rain.wash < 1 ? 1 : 0;
+      for (const f of poolFilmMeshes) f.visible = share > 0.001;
+    }
     // ⛔ THE CLOTH (`hero-cloth.ts`): on its own clock from load, stepped by the bench's/story's time
     // ⛔ THE CLOTH's ARRIVAL (`clothArrival`) — PHASE 3's CIRCLE (`circle`): HUNG over the logo, its centre the circle's top,
     // `delayS` after the last code drop; faded in; from `fadeOutLeadS` before touchdown (negative: after) LIFTED OUT back at
