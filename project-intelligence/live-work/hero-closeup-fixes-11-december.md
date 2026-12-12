@@ -173,3 +173,27 @@ Carl, on his stills: *"you can see where the red band on the inside suddenly cut
   `courtyard-emblem-code.jpg` and the original kept for A/B). Stills at the blobs' arc 0.5: the tops carry DENSER dark-red
   glyph texture than the painted take (less black, evenly), the arches' bands as before; the starburst at each top MORE
   marked (the columns meet at the zenith). Not judged; uncommitted.
+- **THE SPLODGE AND THE 2's STRIPE — take** (Carl: *"just before it cuts, theres a shade of blue that looks out of place. a
+  light blue splodge"* … *"its where the straight line is on the b"* … *"is it not a coincidence that where the 2 straight
+  lines were these are there?"* … *"looking what is happening locally in these locations it doesnt look right"*). The edit's
+  rain close-up filmed as played (`scripts/hero-rain-closeup-edit-film-12-december.mjs`; the cut to the drying wide measured
+  at story 32.67 s, the wash 0.79). A/B at 32.5 s (`scripts/hero-splodge-ab-12-december.mjs`): coat 0 took most of the
+  splodge; NO IN-BETWEEN (any cooling point fully cold) left it → not the red/blue blend: the cooled metal's wet coat
+  mirroring the judging studio's RIGHT softbox's hard edge (the b and the bar's end sit there from this camera). The 2's
+  last red = the same cause as the old line (the longest run, too little sideways spread). Built: the cooled blue reads a
+  FEATHERED copy of the studio (`JUDGING_FEATHER` 0.6), back to the hard one as the cloth dries it (the gold unchanged);
+  `RUNOFF.sideCost` 3 → 1.5. Frames: the bar's patch without its edge; the 2's and the b's last reds rounded, wandering.
+  Film: `rain-closeup-end-take2-12-december.mp4` (scratchpad). Not judged; uncommitted.
+- **THE SPLODGE — take 3: the horizon blue REMOVED** (Carl on take 2: *"Its still there but now on th bevel as well"*).
+  Closer crops: a VIVID blue patch on the b's inner wall/bevel, in takes 1 and 2. A/B at 32.6 s with `NO_BLACK`'s horizon
+  band off: the patch GONE → it was the Builder's own world-blue band (a sideways wall mirrors the horizon). Removed (also
+  wrong as physics: the floor lies below the horizon); the pooled tops stay navy on the rule alone (5 s, checked). Kept:
+  the feathered softboxes, the wider sideways spread. Film: `rain-closeup-end-take3-12-december.mp4`. Side effect: the 2's
+  face a less saturated blue than take 2 (it too had carried the band). Not judged; uncommitted.
+- **EDGES COOL FIRST — BUILT, a take** (Carl: *"they do look un natural. if the edges had more gradient or that area
+  faded/changed it would be an improvement"*; his crop of the c's top arc, edge blue fading into red: *"this to me looks
+  more natural"*; `hero-heat.ts` opened: *"yes, proceed"*, `_heatEdges12Dec`). Each ink cell's distance to the edge (once,
+  from the ink); an extra cooling `edgePerS` 0.8/s × (1 at the edge → 0 at `EDGE_CM` 2.5 cm, eased); a bench dial "edge
+  cooling (/s)" in Heat (0 = as before). From Carl's pose at 3/4/5 s: the c's left red strip GONE (its edge blue, the face
+  fading in); the b's underside and the bar's bottom edge blue, the last reds rounded patches inside. ⚠ At 3 s every edge
+  is already blue round a red face: an outline — judge whether it reads as caused or drawn (the dial). Not judged.

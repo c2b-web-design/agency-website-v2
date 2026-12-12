@@ -8,7 +8,8 @@ import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 
-const [FRAMES_DIR, OUT, STEAM = "on"] = process.argv.slice(2);
+// argv[4] END: stop at this many seconds of rain (default: the wash's end + 4 s, at least 36 s)
+const [FRAMES_DIR, OUT, STEAM = "on", END = ""] = process.argv.slice(2);
 const FPS = 30;
 const POSE = { position: [380.5, -236, 611.8], target: [553.4, -226.4, 142], fov: 45 };
 rmSync(FRAMES_DIR, { recursive: true, force: true });
@@ -62,6 +63,7 @@ for (let i = 0; ; i++, seq++) {
   // wash of 1 and no sooner than 36 s (the heat lags the water), 45 s at most
   if (info.wash >= 1) washDone ??= t;
   if (washDone != null && t >= Math.max(washDone + 4, 36)) break;
+  if (END && t >= Number(END)) break;
   if (t >= 45) break;
 }
 await b.close();

@@ -43,11 +43,66 @@ export type HeroHeatSettings = {
   wetPerS: number;
   /** thermal diffusivity (cm²/s; metals ~1) */
   diffCm2S: number;
+  /** ⛔ EDGES COOL FIRST (12 December 2026; `EDGE_CM`): the extra cooling at an edge (per second, on the heat left),
+   *  fading to nothing `EDGE_CM` inward */
+  edgePerS: number;
   /** the coldness where the red starts to go, and where it is fully platinum blue */
   redBelow: number;
   blueAbove: number;
 };
-export const HERO_HEAT_DEFAULTS: HeroHeatSettings = { on: true, airPerS: 0.04, wetPerS: 1.2, diffCm2S: 1, redBelow: 0.1, blueAbove: 0.8 };
+export const HERO_HEAT_DEFAULTS: HeroHeatSettings = { on: true, airPerS: 0.04, wetPerS: 1.2, diffCm2S: 1, edgePerS: 0.8, redBelow: 0.1, blueAbove: 0.8 };
+/**
+ * ⛔ EDGES COOL FIRST (12 December 2026; D-101; `live-work/hero-closeup-fixes-11-december.md` §D). Carl, of the c's left edge
+ * and the red under the b's bowl: *"they do look un natural. if the edges had more gradient or that area faded/changed it
+ * would be an improvement"*; and of the c's top arc (its edge blue, fading into the red face): *"this to me looks more
+ * natural"* … *"yes, proceed"*. WHY THE STRIP: the walls and bevels read the face's EDGE (the halo), and where an edge is a
+ * run's END (the c's left side, every underside) it was the last place the water reached — the last red on the logo, a strip
+ * against a blue face. REAL METAL DOES THE OPPOSITE: an edge has the face and the wall both exposed (to the air, the rain's
+ * spray and mist) and the least metal behind it, so edges and corners cool FIRST (the rim of a pan). NOW: each ink cell's
+ * DISTANCE TO THE EDGE (made once from the ink, `edgeShare`), and an extra cooling `edgePerS` × (1 at the edge → 0 at
+ * `EDGE_CM` inward, eased) — the edges go cold first and the conduction carries a gradient inward. Where the rain already
+ * met the edge first (the c's top arc) little changes. Only while the field steps (the wash): phase 1 untouched. Values are
+ * takes.
+ */
+const EDGE_CM = 2.5;
+/** the share of the edge's extra cooling per ink cell: 1 on the edge → 0 at `EDGE_CM` inward, smoothstepped (a 4-neighbour
+ *  distance in cells; off the ink 0) — as 8-bit (0–255) */
+function edgeShare(ink: Uint8Array, W: number, H: number, perCm: number): Uint8Array {
+  const reach = Math.max(1, Math.round(EDGE_CM * perCm));
+  const dist = new Int32Array(W * H).fill(-1);
+  const queue: number[] = [];
+  // seeds: ink cells with an off-ink (or off-grid) neighbour — distance 0
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = W * y + x;
+      if (!ink[i]) continue;
+      const off = (xx: number, yy: number) => xx < 0 || yy < 0 || xx >= W || yy >= H || !ink[W * yy + xx];
+      if (off(x - 1, y) || off(x + 1, y) || off(x, y - 1) || off(x, y + 1)) {
+        dist[i] = 0;
+        queue.push(i);
+      }
+    }
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q];
+    if (dist[i] >= reach) continue;
+    const x = i % W;
+    const y = (i - x) / W;
+    for (const [xx, yy] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+      const j = W * yy + xx;
+      if (!ink[j] || dist[j] >= 0) continue;
+      dist[j] = dist[i] + 1;
+      queue.push(j);
+    }
+  }
+  const out = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    if (dist[i] < 0 || dist[i] >= reach) continue;
+    const t = 1 - dist[i] / reach;
+    out[i] = Math.round(255 * t * t * (3 - 2 * t));
+  }
+  return out;
+}
 
 /** the fixed sub-step (s), and the most sub-step PAIRS run in one frame (a long frame drops the rest) */
 const SUB_S = 1 / 120;
@@ -117,6 +172,7 @@ export function createHeroHeat(wash: Node<"float">): HeroHeat {
     wet: uniform(HERO_HEAT_DEFAULTS.wetPerS),
     // D / dx² (per second)
     diff: uniform(HERO_HEAT_DEFAULTS.diffCm2S * 4),
+    edge: uniform(HERO_HEAT_DEFAULTS.edgePerS),
     redBelow: uniform(HERO_HEAT_DEFAULTS.redBelow),
     blueAbove: uniform(HERO_HEAT_DEFAULTS.blueAbove),
     on: uniform(1),
@@ -127,7 +183,7 @@ export function createHeroHeat(wash: Node<"float">): HeroHeat {
   placeholder.needsUpdate = true;
   const field = texture(placeholder);
 
-  type Sim = { a: StorageTexture; b: StorageTexture; inkTex: THREE.DataTexture; clear: ComputeNode; ab: ComputeNode; ba: ComputeNode; W: number; H: number };
+  type Sim = { a: StorageTexture; b: StorageTexture; inkTex: THREE.DataTexture; edgeTex: THREE.DataTexture; clear: ComputeNode; ab: ComputeNode; ba: ComputeNode; W: number; H: number };
   let sim: Sim | null = null;
 
   function build(f: HeatFace): Sim {
@@ -140,6 +196,13 @@ export function createHeroHeat(wash: Node<"float">): HeroHeat {
     inkTex.generateMipmaps = false;
     inkTex.unpackAlignment = 1;
     inkTex.needsUpdate = true;
+    // ⛔ EDGES COOL FIRST (`EDGE_CM`): each cell's share of the edge's extra cooling, made once from the ink
+    const edgeTex = new THREE.DataTexture(edgeShare(f.ink, W, H, f.perCm), W, H, THREE.RedFormat, THREE.UnsignedByteType);
+    edgeTex.magFilter = THREE.NearestFilter;
+    edgeTex.minFilter = THREE.NearestFilter;
+    edgeTex.generateMipmaps = false;
+    edgeTex.unpackAlignment = 1;
+    edgeTex.needsUpdate = true;
     const count = W * H;
 
     const clear = Fn(() => {
@@ -181,8 +244,9 @@ export function createHeroHeat(wash: Node<"float">): HeroHeat {
           const rag = mx_noise_float(vec3(px, py, f.faceZ).mul(f.ragScale)).mul(0.5).add(0.5).clamp(0, 1).mul(f.ragCm);
           const reach = wash.mul(f.reachCm).mul(run.g);
           const wetShare = smoothstep(0, f.bandCm, reach.sub(run.r).sub(rag));
-          // COOLING (air everywhere, faster where wet) on the heat left, plus conduction
-          const rate = u.air.add(u.wet.mul(wetShare));
+          // COOLING (air everywhere, faster where wet, ⛔ and FASTER AT AN EDGE: `EDGE_CM`) on the heat left, plus conduction
+          const edgeAt = textureLoad(edgeTex, c).r;
+          const rate = u.air.add(u.wet.mul(wetShare)).add(u.edge.mul(edgeAt));
           out.assign(C.add(u.dt.mul(rate.mul(float(1).sub(C)).add(u.diff.mul(lap)))).clamp(0, 1));
         }).Else(() => {
           // THE HALO: the mean of the neighbours on the ink, else of all four
@@ -205,7 +269,7 @@ export function createHeroHeat(wash: Node<"float">): HeroHeat {
     };
     const ab = stepPass(a, b, "hero heat: step A→B");
     const ba = stepPass(b, a, "hero heat: step B→A");
-    return { a, b, inkTex, clear, ab, ba, W, H };
+    return { a, b, inkTex, edgeTex, clear, ab, ba, W, H };
   }
 
   // THE CLOCK: sub-step pairs owed (each pair ends in A, the texture the material samples)
@@ -236,6 +300,7 @@ export function createHeroHeat(wash: Node<"float">): HeroHeat {
       u.air.value = s.airPerS;
       u.wet.value = s.wetPerS;
       u.diff.value = s.diffCm2S * 4;
+      u.edge.value = s.edgePerS;
       u.redBelow.value = s.redBelow;
       u.blueAbove.value = Math.max(s.redBelow + 1e-3, s.blueAbove);
       u.on.value = s.on ? 1 : 0;
@@ -296,6 +361,7 @@ export function createHeroHeat(wash: Node<"float">): HeroHeat {
       sim?.a.dispose();
       sim?.b.dispose();
       sim?.inkTex.dispose();
+      sim?.edgeTex.dispose();
     },
   };
 }

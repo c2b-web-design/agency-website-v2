@@ -573,6 +573,8 @@ export default function HeroBench() {
       f.add(hs, "airPerS", 0, 0.5, 0.005).name("air cooling (/s)");
       f.add(hs, "wetPerS", 0.1, 10, 0.05).name("wet cooling (/s)");
       f.add(hs, "diffCm2S", 0, 7, 0.05).name("conduction (cm²/s)");
+      // ⛔ 12 December 2026: EDGES COOL FIRST (`EDGE_CM`, `hero-heat.ts`) — 0 = as before
+      f.add(hs, "edgePerS", 0, 3, 0.05).name("edge cooling (/s)");
       f.add(hs, "redBelow", 0, 0.9, 0.01).name("red until (cold)");
       f.add(hs, "blueAbove", 0.1, 1, 0.01).name("blue from (cold)");
 

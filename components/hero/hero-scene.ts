@@ -17,7 +17,7 @@ import { createHeroMarble, type HeroMarble } from "./hero-marble";
 import { createHeroDry, type HeroDry } from "./hero-dry";
 import { createHeroSteam, MARGIN, type HeroSteamInfo, type HeroSteamSettings } from "./hero-steam";
 import { createHeroHeat, type HeroHeat, type HeroHeatInfo, type HeroHeatSettings } from "./hero-heat";
-import { createHeroFloor, HERO_FLOOR_DEFAULTS, type HeroFloorInfo, type HeroFloorSettings } from "./hero-floor";
+import { createHeroFloor, type HeroFloorInfo, type HeroFloorSettings } from "./hero-floor";
 import { createHeroWetFloor, WET_FLOOR_LAYER, type HeroWetFloorSettings } from "./hero-wet-floor";
 import { faceMaps, landedMaps, type FaceRequest, type FaceResult, type FlowCheck, type FlowData, type InkGrid, type LandedRequest, type LandedResult, type MapsMessage, type MapsReply, type RunoffCheck, type RunoffData } from "./hero-maps.worker";
 import { GOLD_F0_LINEAR, LOGO_BLUE_DEFAULTS, LOGO_GOLD_DEFAULTS, LOGO_JUDGING_STUDIO, platinumBlueF0 } from "@/components/about/logo-mark-material";
@@ -347,7 +347,15 @@ function logoFlowMap(d: FlowData): FlowMap {
  *   where its face points — the landed logo faces +Z — so it is looked up UNTURNED (as the courtyard is).
  */
 const JUDGING = { width: 512, height: 256 } as const;
-function judgingStudioTexture(): THREE.DataTexture {
+/**
+ * ⛔ `feather` (12 December 2026; D-101): the share of each former's half-width over which it fades to the background (0 =
+ * the desk mark's hard-edged rectangles). Carl, of the rain close-up's last second: *"a light blue splodge"* … *"looking what
+ * is happening locally in these locations it doesnt look right"* — MEASURED (`live-work/scripts/hero-splodge-ab-12-december.mjs`):
+ * the cooled metal's wet coat mirroring the RIGHT softbox's hard edge (the coat 0 took most of it; no temperature in-between
+ * left it): a pale patch with a straight vertical edge on the b's bowl and the bar's end. Real softboxes fall off at their
+ * edges; the hero's cooled metal reads a FEATHERED copy (`JUDGING_FEATHER`), the gold the hard one (`logoMaterial`).
+ */
+function judgingStudioTexture(feather = 0): THREE.DataTexture {
   const { width: W, height: H } = JUDGING;
   const bg = new THREE.Color(LOGO_JUDGING_STUDIO.background);
   const formers = LOGO_JUDGING_STUDIO.formers.map((f) => {
@@ -368,6 +376,7 @@ function judgingStudioTexture(): THREE.DataTexture {
       d.set(Math.cos(theta) * Math.cos(phi), Math.sin(theta), Math.cos(theta) * Math.sin(phi));
       let best = Infinity;
       let col = bg;
+      let w = 1;
       for (const f of formers) {
         // the ray from the origin meets the former's plane (normal z, through p) at t, if in front
         const den = d.dot(f.z);
@@ -375,15 +384,19 @@ function judgingStudioTexture(): THREE.DataTexture {
         const t = f.p.dot(f.z) / den;
         if (t <= 0 || t >= best) continue;
         h.copy(d).multiplyScalar(t).sub(f.p);
-        if (Math.abs(h.dot(f.x)) <= f.sx / 2 && Math.abs(h.dot(f.y)) <= f.sy / 2) {
+        const ex = Math.abs(h.dot(f.x)) / (f.sx / 2);
+        const ey = Math.abs(h.dot(f.y)) / (f.sy / 2);
+        if (ex <= 1 && ey <= 1) {
           best = t;
           col = f.c;
+          const fall = (e: number) => (feather > 0 ? 1 - THREE.MathUtils.smoothstep(e, 1 - feather, 1) : 1);
+          w = fall(ex) * fall(ey);
         }
       }
       const k = 4 * (W * j + i);
-      data[k] = THREE.DataUtils.toHalfFloat(col.r);
-      data[k + 1] = THREE.DataUtils.toHalfFloat(col.g);
-      data[k + 2] = THREE.DataUtils.toHalfFloat(col.b);
+      data[k] = THREE.DataUtils.toHalfFloat(bg.r + (col.r - bg.r) * w);
+      data[k + 1] = THREE.DataUtils.toHalfFloat(bg.g + (col.g - bg.g) * w);
+      data[k + 2] = THREE.DataUtils.toHalfFloat(bg.b + (col.b - bg.b) * w);
       data[k + 3] = THREE.DataUtils.toHalfFloat(1);
     }
   }
@@ -401,9 +414,12 @@ function judgingStudioTexture(): THREE.DataTexture {
  * shades of reds ans blues."* Measured: those walls ARE cold (the temperature's threshold probe); the cooled metal mirrors
  * the JUDGING STUDIO, whose softboxes are all in front / above / below on near-black — an up-facing wall seen from a
  * near-level camera mirrors the empty horizon BEHIND the logo. Two parts:
- * - THE CAUSE (Carl: *"yes"* to option 1): the WORLD's BLUE at the horizon added to what the cooled metal reflects — our
- *   floor is lit blue all round it (its cold colour, `HERO_FLOOR_DEFAULTS.coldColour`, one source) — a band peaking at the
- *   horizon, fading `aboveHorizon` up and `belowHorizon` down (sines of elevation), at `horizonIntensity`.
+ * - ⚰️ THE WORLD's BLUE AT THE HORIZON — built (Carl: *"yes"* to option 1), then REMOVED the same day: the floor's blue as a
+ *   band at the horizon in the cooled metal's reflection. Carl, of the rain close-up's last second: *"a light blue splodge"*
+ *   … *"Its still there but now on th bevel as well"* — MEASURED (`hero-splodge-ab-12-december.mjs`, the band off at 32.6 s):
+ *   the vivid blue patch on the b's inner wall and bevel WAS this band (a wall facing sideways mirrors the horizon). It was
+ *   also wrong as physics: the floor's glow lies BELOW the horizon, a counter's wall sees the opposite wall, and the band
+ *   reached 20° into the sky. The pooled tops stay out of black on THE RULE alone (navy, checked at 5 s).
  * - THE RULE: the logo's output never darker than its OWN HUE (the red's F0 → the blue's by `cooled`, normalised so its
  *   strongest channel is 1) × `shade`, eased out above `kneeLum` (luminance) so lit metal is untouched. ⚠ Take 2, the same
  *   day: take 1 lifted by 0.06 × the F0 itself — the blue's ~(10, 25, 40) on screen, still read as black by Carl (*"looks
@@ -411,8 +427,9 @@ function judgingStudioTexture(): THREE.DataTexture {
  * Both from the rain (`wash` > 0; phase 1 untouched) until the cloth dries it (× (1 − `dried`); the gold untouched).
  * ⚠ Unasserted: no gate counts black pixels on the logo; judged on frames. Values are takes.
  */
-const NO_BLACK = { horizonIntensity: 0.6, aboveHorizon: 0.35, belowHorizon: -0.25, shade: 0.08, kneeLum: 0.1 } as const;
-const NO_BLACK_BLUE = new THREE.Color(HERO_FLOOR_DEFAULTS.coldColour);
+const NO_BLACK = { shade: 0.08, kneeLum: 0.1 } as const;
+/** the cooled metal's softboxes' fall-off (`judgingStudioTexture`) — a take */
+const JUDGING_FEATHER = 0.6;
 /**
  * ⛔ THE BLOBS' GRID — A SMOOTH OUTLINE, MERCURY / THE T-1000 (12 December 2026; D-101). Carl: *"it would be better if the
  * outline of the blobs are not faceted. Think how mercury looks or dare i sat it the T-100"* … *"T-1000"*. The facets are the
@@ -484,7 +501,9 @@ function wetUniforms(): WetUniforms {
  */
 // ⛔ 12 December 2026: `sideCost`, `sideVary`, `sideNoiseCm` — the water wanders sideways (`hero-maps.worker.ts`,
 // `runoffMapData`, its header): a cm sideways costs `sideCost` cm of run, ± `sideVary`, its noise's knots every `sideNoiseCm`
-const RUNOFF = { perCm: 2, bandCm: 6, spread: 0.6, streakCm: 3.5, ragCm: 4, ragScale: 0.12, sideCost: 3, sideVary: 0.6, sideNoiseCm: 6 } as const;
+// take 2 (12 December, the same day): `sideCost` 3 → 1.5 — Carl, of the last red on the 2's right flank, a vertical stripe
+// (*"looking what is happening locally in these locations it doesnt look right"*): the water spreads twice as far sideways
+const RUNOFF = { perCm: 2, bandCm: 6, spread: 0.6, streakCm: 3.5, ragCm: 4, ragScale: 0.12, sideCost: 1.5, sideVary: 0.6, sideNoiseCm: 6 } as const;
 /**
  * ⛔ THE WALLS' WATER EDGE — NEVER A STRAIGHT LINE (12 December 2026; D-101; `live-work/hero-closeup-fixes-11-december.md`
  * §D). Carl, in close-up: *"you can see where the red band on the inside suddenly cuts off"* … *"in real life, that is not how
@@ -536,7 +555,7 @@ function logoRunoffMap(d: RunoffData): RunoffMap {
  * Values are takes.
  */
 const LIQUID = { roughness: 0.1, swellCm: 1.2, tilt: 0.35, scale: 0.045, drift: 0.35 } as const;
-function logoMaterial(studio: THREE.Texture, front: ReturnType<typeof makeFront>, fill: ReturnType<typeof makeFront>, flow: FlowMap, courtyard: THREE.Texture, harden: ReturnType<typeof makeFront>, clock: ReturnType<typeof makeFront>, runoff: RunoffMap, wash: ReturnType<typeof makeFront>, judging: THREE.Texture, logoLights: THREE.Light[], heat: HeroHeat, wetU: WetUniforms, dry: HeroDry): MeshPhysicalNodeMaterial {
+function logoMaterial(studio: THREE.Texture, front: ReturnType<typeof makeFront>, fill: ReturnType<typeof makeFront>, flow: FlowMap, courtyard: THREE.Texture, harden: ReturnType<typeof makeFront>, clock: ReturnType<typeof makeFront>, runoff: RunoffMap, wash: ReturnType<typeof makeFront>, judging: THREE.Texture, judgingSoft: THREE.Texture, logoLights: THREE.Light[], heat: HeroHeat, wetU: WetUniforms, dry: HeroDry): MeshPhysicalNodeMaterial {
   // ⛔ PHYSICAL since the wet look (14 November 2026; `WET`): the clear coat is the physical model's; dry (coat 0) it draws as
   // the standard material did (the null control)
   const m = new MeshPhysicalNodeMaterial({ color: HERO_LOGO_RED, metalness: HERO_LOGO_METAL.metalness, roughness: HERO_LOGO_METAL.roughness });
@@ -575,13 +594,14 @@ function logoMaterial(studio: THREE.Texture, front: ReturnType<typeof makeFront>
   // the material's own Rᵀ leaves the courtyard unturned
   const turn = uniform(new THREE.Matrix4().makeRotationFromEuler(m.envMapRotation));
   const reflected = pow4(roughness).mix(positionViewDirection.negate().reflect(normalView), normalView).normalize().transformDirection(cameraWorldMatrix);
-  // …and it reflects the desk mark's JUDGING STUDIO where cooled (looked up unturned, as the courtyard) — ⛔ 12 December
-  // 2026: plus THE WORLD's BLUE at the horizon (`NO_BLACK`, above), until the cloth dries it (`dried`)
+  // …and it reflects the desk mark's JUDGING STUDIO where cooled (looked up unturned, as the courtyard). (⚰️ 12 December
+  // 2026: the world's blue at the horizon added here, removed the same day — `NO_BLACK`'s header)
   const lookDir = turn.mul(reflected);
-  const horizon = smoothstep(NO_BLACK.belowHorizon, 0, lookDir.y).mul(float(1).sub(smoothstep(0, NO_BLACK.aboveHorizon, lookDir.y)));
-  const worldBlue = vec3(NO_BLACK_BLUE.r, NO_BLACK_BLUE.g, NO_BLACK_BLUE.b).mul(horizon.mul(NO_BLACK.horizonIntensity));
   const dryLeft = float(1).sub(dried);
-  m.envNode = mix(mix(pmremTexture(courtyard, lookDir), pmremTexture(studio), harden), pmremTexture(judging, lookDir).add(worldBlue.mul(dryLeft)), cooled);
+  // ⛔ 12 December 2026: the COOLED blue reads the FEATHERED softboxes (`judgingSoft`, `JUDGING_FEATHER`), back to the desk
+  // mark's hard ones as the cloth dries it to GOLD (`dried`: the approved gold unchanged)
+  const cold = mix(pmremTexture(judgingSoft, lookDir), pmremTexture(judging, lookDir), dried);
+  m.envNode = mix(mix(pmremTexture(courtyard, lookDir), pmremTexture(studio), harden), cold, cooled);
   // floaty while liquid (LIQUID, above)
   const liquid = float(1).sub(harden);
   const field = positionLocal.mul(LIQUID.scale).add(vec3(0, 0, clock.mul(LIQUID.drift)));
@@ -1492,7 +1512,9 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   washShare.value = 0;
   // the desk mark's judging studio, for the cooled metal (made once, on the CPU)
   const judging = judgingStudioTexture();
-  disposables.push(judging);
+  // …and its FEATHERED copy, for the cooled blue (`JUDGING_FEATHER`)
+  const judgingSoft = judgingStudioTexture(JUDGING_FEATHER);
+  disposables.push(judging, judgingSoft);
   /**
    * ⛔ THE REFLECTION MAPS PREFILTERED IN THE DARK (16 November 2026, session 2; D-101). Carl: *"get to the bottom of the
    * stall and try to fix it"* … *"We had stall problems in the q+a months ago. See if the problems are similar"* — they are:
@@ -1567,7 +1589,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   const clothMapEarly = CLOTH_MAP_IN_THE_DARK ? cloth.envReady.catch((e: unknown) => (console.warn("[hero] the cloth's map", e), null)) : Promise.resolve(null);
   Promise.all([loadStudioHdri(STUDIO_HDRI_SRC, HERO_LOGO_METAL.room), courtyardReady, clothMapEarly]).then(([studio, , clothMap]) => {
     if (disposed || !envs.courtyard) return primerMapsIn([]);
-    const maps = clothMap ? [studio, envs.courtyard.reflect, judging, clothMap] : [studio, envs.courtyard.reflect, judging];
+    const maps = clothMap ? [studio, envs.courtyard.reflect, judging, judgingSoft, clothMap] : [studio, envs.courtyard.reflect, judging, judgingSoft];
     primerMapsIn(maps);
     primer = makePrimer(maps, "hero reflection-map primer");
     clothInPrimer = !!clothMap;
@@ -1995,7 +2017,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       // the steam's emitters read the same field (each puff × the heat left under it); given before the steam's logo (below)
       steam.setHeat(logoHeat.texture);
       mark("mapTextures");
-      const material = logoMaterial(studio, dissolveFront, fillFront, flow, envs.courtyard!.reflect, hardness, liquidClock, runoff, washShare, judging, logoLights, logoHeat, wetU, dry);
+      const material = logoMaterial(studio, dissolveFront, fillFront, flow, envs.courtyard!.reflect, hardness, liquidClock, runoff, washShare, judging, judgingSoft, logoLights, logoHeat, wetU, dry);
       // ⛔ THE OPENING's FADE (`OPENING`): ALPHA-TO-COVERAGE from the start (one shader, built once; the logo stays opaque):
       // the fade's opacity, dithered per pixel between the 4 samples' levels, exactly 1 when faded in
       material.alphaToCoverage = true;
