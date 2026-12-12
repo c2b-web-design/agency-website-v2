@@ -62,5 +62,5 @@ pushed at `2458012`; this handoff, the hero row of `current-sprint.md` and the l
 - **Scope** (`chunk-scope.json` `files`): the Phase 5 four kept open across sessions — `hero-direction.ts`, `camera-bench.tsx`,
   `hero-scene.ts`, `hero-bench.tsx` — plus `hero-maps.worker.ts`, `hero-wet-floor.ts`, `hero-heat.ts`, `hero-rain.ts` (the
   last LOCKED by Carl's word: ask before editing). `hero-lens.ts` closed and deleted.
-- The dev server is still up on port 3000 (PID 21856, started in session 1 — Carl: *"server can stay up"*); not stopped.
+- The dev server STOPPED at the session's end on Carl's word (*"kill the server"*): the whole `next dev` tree, port 3000 free.
 - Stills and timings of the session in the scratchpad (not kept).
