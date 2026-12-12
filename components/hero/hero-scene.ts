@@ -413,6 +413,18 @@ function judgingStudioTexture(): THREE.DataTexture {
  */
 const NO_BLACK = { horizonIntensity: 0.6, aboveHorizon: 0.35, belowHorizon: -0.25, shade: 0.08, kneeLum: 0.1 } as const;
 const NO_BLACK_BLUE = new THREE.Color(HERO_FLOOR_DEFAULTS.coldColour);
+/**
+ * ⛔ THE BLOBS' GRID — A SMOOTH OUTLINE, MERCURY / THE T-1000 (12 December 2026; D-101). Carl: *"it would be better if the
+ * outline of the blobs are not faceted. Think how mercury looks or dare i sat it the T-100"* … *"T-1000"*. The facets are the
+ * marching cubes' grid: the SHADING is smooth (normals from the field), the SILHOUETTE follows the cells. MEASURED
+ * (`live-work/scripts/hero-blobs-grid-cost-12-december.mjs`, frame-stepped at the blobs' arc, this PC, the field's rebuild per
+ * frame, median): 28 → 0.9–1.1 ms, 40 → 2.7, 48 → 4.2–4.5, 56 → 6.0–6.9, 64 → 8.7–10.5; no buffer overflow at 64 over 25 s of
+ * the phase (three's "buffers too small": 0). By eye, close up: 28 polygonal; 48 small kinks left; 56 and 64 smooth and
+ * indistinguishable → 56 (the bar met for ~3.6 ms less than 64; D-108: the heaviest phase, on visitors' machines). The floor's
+ * layer re-aligns at any grid (`alignFieldToFloor`: the field moves by under half a layer, now 12.5 units). Was 28 (the
+ * example's). A take.
+ */
+const BLOB_GRID = 56;
 /** the wet floor comes in over this from the rain's first landing (s; `hero-wet-floor.ts`) — a take */
 const WET_FLOOR_IN_S = 2;
 /** the cooled metal: the desk mark's (`LOGO_BLUE_DEFAULTS`); `exposure` the mark bench's ACES, 1 */
@@ -1344,8 +1356,8 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   const envs: Partial<Record<HeroEnvironment, { reflect: THREE.Texture; refract: THREE.Texture }>> = {};
   const materials = generateMaterials();
 
-  // MARCHING CUBES
-  let resolution = 28;
+  // MARCHING CUBES — the grid `BLOB_GRID` (one source with `settings.resolution`'s default)
+  let resolution = BLOB_GRID;
   const effect = new MarchingCubes(resolution, materials.shiny, true, true, 100000);
   effect.position.set(0, 0, 0);
   effect.scale.set(700, 700, 700);
@@ -2130,7 +2142,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     material: "shiny",
     speed: 1.0,
     numBlobs: 10,
-    resolution: 28,
+    resolution: BLOB_GRID,
     isolation: 80,
     // ⛔ OFF (Carl, 11 November 2026, of the field's floor plane: *"yes we dont need it"*); the example's default was true.
     // Home was judged with it off.
@@ -2201,7 +2213,14 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     const courtyardDone = loaded();
     let courtyardResolve: () => void = () => {};
     courtyardReady = new Promise<void>((r) => (courtyardResolve = r));
-    const courtyard = new THREE.TextureLoader().load("/hero-bench/courtyard-emblem.jpg", () => {
+    // ⛔ 12 December 2026 — THE CODE IN ITS SKY (`courtyard-emblem-code.jpg`; `live-work/scripts/courtyard-code-sky-12-december.py`).
+    // Carl, of the blobs' black (the night sky they mirror): *"if we add and object in the sky, that would become distorted
+    // getting rid of most of the black"* … in code, the code rain's glyphs (*"Most fitting as thats fits into the story with
+    // our logo discombobulating"*) … *"keep them so they come out as the colour of the blobs arches and courtyard floor. The
+    // blobs must be seen as they are now, only with a little less black spaces"*. The same crop of the same original, the
+    // code painted into the SKY ONLY, in the arches' light; every other pixel the original's. ⚰️ Was `courtyard-emblem.jpg`
+    // (kept in `public/` for the A/B)
+    const courtyard = new THREE.TextureLoader().load("/hero-bench/courtyard-code-colonnade.jpg", () => {
       courtyardDone();
       courtyardResolve();
     });
@@ -2915,7 +2934,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     // R — the rest; the cloth once its map is in three's cache
     const rest = [rain.group, rain.codeMesh, marble.floor, marble.plinth];
     // …and the wet floor: its layer, and the logo into its reflection's target (`hero-wet-floor.ts`, `warm`)
-    const rDone = settle("R", [...gather(rest, () => rest.map((o) => renderer.compileAsync(o, camera, scene))), ...gather([logo], () => wetFloor.warm(renderer, scene, logo))], () => {});
+    const rDone = settle("R", [...gather(rest, () => rest.map((o) => renderer.compileAsync(o, camera, scene))), ...gather([logo], () => wetFloor.warm(renderer, scene, logo, parts?.opaque ?? null))], () => {});
     const clothDone = clothPrefiltered.then(() => settle("Cloth", disposed ? [] : gather([cloth.group], () => [renderer.compileAsync(cloth.group, camera, scene)]), () => {}));
     await Promise.all([fDone, tDone, rDone, clothDone]);
     await oDone;

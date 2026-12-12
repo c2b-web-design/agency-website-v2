@@ -136,3 +136,40 @@ Carl, on his stills: *"you can see where the red band on the inside suddenly cut
   to the marble's spread. Its pipelines in the warm-up's R. Seen at 5 s and 8 s from Carl's pose: the red and blue under the
   logo, rippled. Typecheck and lint clean. NOT MEASURED (cost: after, Carl's order); the first drop not yet checked for a
   stall. Not judged.
+- **THE WET FLOOR's COST, FOR REFERENCE** (`scripts/hero-wet-floor-cost-12-december.mjs`; real time, fresh headless Chrome,
+  1920 × 945, Carl's pose; rAF ms; the reflection's target 953 × 473). Clean runs: ON ×3, OFF ×2 (one OFF run discarded —
+  Carl's hero tab was playing). Median / p95 / worst:
+  - FIRST frames (−0.3 → 0.6 s): ON worst 100 / 167 / 150 ms; OFF 67 / 67 — **a hitch at the reflection's first frames**
+    (the warm-up does not cover its first render: unverified which part).
+  - BURST (the steam): 50 ms median both — no difference.
+  - RAIN (5 → 8 s): ON median 34 / 50 / 50; OFF 34 / 34 — **often one 30 → 20 fps step** after the steam.
+  - CLOTH (12 → 20 s): 33 ms median both; frames over 34 ms ON 66–77 of ~255, OFF 59–67.
+  Levers, not built: the reflection at a quarter size (it is rippled and streaked anyway), and its first render made in the
+  warm-up. ⚠ Headless on this PC, not Carl's Chrome.
+- **THE WET FLOOR, take 2** (Carl: *"implement the fix first. decide which one is best"* — the Builder: both, they fix
+  different things): `RES` 0.5 → 0.25 (target 476 × 236), and the warm-up makes the reflection's first real render (the logo
+  in its opaque material into the sized target, after its pipeline is built). MEASURED, ON ×2: FIRST worst 83 / 83 ms (take
+  1 ON 100–167; OFF 67); RAIN median 34 / 34 (= OFF; take 1 often 50); CLOTH over-34 frames 60 / 54 (OFF 59–67); BURST
+  unchanged. The picture at 5 s: as take 1, slightly softer. Uncommitted.
+- **THE CODE IN THE COURTYARD's SKY — take 1** (Carl: the blobs' black is the night sky they mirror; *"if we add and object
+  in the sky, that would become distorted getting rid of most of the black"* … in code, the code rain's glyphs: *"Most
+  fitting as thats fits into the story with our logo discombobulating"* … *"keep them so they come out as the colour of the
+  blobs arches and courtyard floor. The blobs must be seen as they are now, only with a little less black spaces. Also,
+  accross the night sky, the columns and sixe can be playrd woth given the medium"*). `scripts/courtyard-code-sky-12-
+  december.py`: the original (`Videos\C2B Films\03 The hero\00 References\Golden c2b Emblem in Illuminated Courtyard.png`)
+  cropped exactly as the site's (rows 128–895, matched), 64 columns of the shared glyphs (MS Gothic; kana + digits
+  mirrored, c 2 b) in the arches' light (251, 208, 94), sizes 13–34 px, 3–10 a column, fading from the head and toward the
+  pole, widened by 1/cos(elevation), wrapped at the seam, ADDED to the sky only (rows ≤ 205; every other pixel the
+  original's). `public/hero-bench/courtyard-emblem-code.jpg` (JPEG 92: 426 KB, the original 415 KB), loaded by `hero-scene.ts` (the old file kept). Stills
+  (`scripts/hero-blobs-sky-stills-12-december.mjs`, the blobs' arc at 0.2/0.5/0.8): the black caps now carry dim red
+  glyph-work; a faint starburst at each top (the columns converge at the zenith). Not judged; uncommitted. Also: Carl's
+  11 November approval of the DARK SKY (*"Wow ... the dark sky ... giving an anber edge to the blob"*) noted — the amber rim
+  is kept (the arches unchanged).
+- **CARL's CODE COLONNADE — take 2, LIVE ON THE BENCH** (Carl: *"look in downloads and try that one"*:
+  `Downloads\Golden Code Colonnade and Reflection.png`, 1508 × 1043, his image-model take — gold code rain filling the sky,
+  the colonnade, emblem and paving re-made). `scripts/courtyard-code-colonnade-12-december.py`: resized to 1536 wide,
+  cropped to 2:1 at rows 157–924 (its colonnade matched to the old map's, error 4.3/255); seam 7.6/255 (old 10.6); JPEG 92,
+  455 KB (old 415). `public/hero-bench/courtyard-code-colonnade.jpg`, now loaded by `hero-scene.ts` (the Builder's painted
+  `courtyard-emblem-code.jpg` and the original kept for A/B). Stills at the blobs' arc 0.5: the tops carry DENSER dark-red
+  glyph texture than the painted take (less black, evenly), the arches' bands as before; the starburst at each top MORE
+  marked (the columns meet at the zenith). Not judged; uncommitted.

@@ -19,14 +19,18 @@ import { cameraPosition, float, mx_noise_vec3, positionWorld, reflector, screenU
  * - fading at the rain disc's rim (`edge`).
  * It only ADDS light (additive; the background's colour taken off the picture first), so it cannot darken anything (NO
  * BLACK holds). It reflects the logo's live colour, red → blue, for nothing (the same material, drawn twice).
- * ⚠ COST: a second draw of the logo every wet frame, at `RES`. Unmeasured at the build (Carl's order: build, then price;
- * D-108). ⚠ The logo's pipeline for the reflection's target (half float, no MSAA) is built in the warm-up (`warm`);
- * unverified that `compileAsync` honours the bound target — check the first drop for a stall.
+ * ⚠ COST: a second draw of the logo every wet frame, at `RES`. MEASURED at 0.5 (take 1): no difference in the steam's burst
+ * or under the cloth; the rain after the steam often a 30 → 20 fps step; the first wet frames a hitch (worst 100–167 ms
+ * against 67 off). Take 2 (Carl: *"implement the fix first. decide which one is best"*): `RES` 0.25, and the warm-up
+ * makes the reflection's FIRST REAL RENDER (`warm`: the logo, in its opaque material, into the sized target, once its
+ * pipeline for that target is built) — so the first wet frame finds the target allocated and the pipeline used.
  * Values are takes.
  */
 export const WET_FLOOR_LAYER = 5;
-/** the reflection's size against the screen, and the streak's samples (shader constants) */
-const RES = 0.5;
+/** the reflection's size against the screen, and the streak's samples (shader constants). ⛔ 12 December 2026, take 2:
+ *  0.5 → 0.25 — MEASURED at 0.5 (`hero-wet-floor-cost-12-december.mjs`, 953 × 473): the rain after the steam often stepped
+ *  30 → 20 fps; the picture is rippled and streaked, so a quarter loses nothing that shows */
+const RES = 0.25;
 const TAPS = 8;
 
 export type HeroWetFloorSettings = {
@@ -54,7 +58,7 @@ export type HeroWetFloor = {
   /** the story's delta; the wet window (0–1); the rain's disc (world x, z; its radius in cm and the scale) — kept when null */
   update(delta: number, wet: number, disc: { x: number; z: number; radiusCm: number; unitsPerCm: number } | null): void;
   /** the background warm-up: the wet layer, and the logo into the reflection's target (its own pipeline) */
-  warm(renderer: WebGPURenderer, scene: THREE.Scene, logo: THREE.Object3D | null): Promise<void>[];
+  warm(renderer: WebGPURenderer, scene: THREE.Scene, logo: THREE.Mesh | null, opaque: THREE.Material | null): Promise<void>[];
   readonly info: { wet: number; drawn: boolean; size: [number, number] };
   dispose(): void;
 };
@@ -147,7 +151,7 @@ export function createHeroWetFloor(floorY: number, camera: THREE.Camera, backgro
       mesh.visible = settings.on && wetNow > 0 && u.radius.value > 1;
       if (wetNow === 0) u.time.value = 0;
     },
-    warm(renderer, scene, logo) {
+    warm(renderer, scene, logo, opaque) {
       const ps: Promise<void>[] = [];
       const keep = [mesh.visible, mesh.frustumCulled] as const;
       mesh.visible = true;
@@ -159,14 +163,43 @@ export function createHeroWetFloor(floorY: number, camera: THREE.Camera, backgro
         mesh.frustumCulled = keep[1];
       }
       if (logo) {
-        const was = renderer.getRenderTarget();
-        if (target.width === 0) target.setSize(64, 64);
+        // the target at the size the first wet frame will ask for (three's `_updateResolution`: the drawing buffer × RES),
+        // so that frame does not reallocate it
+        const buffer = renderer.getDrawingBufferSize(new THREE.Vector2());
+        target.setSize(Math.max(1, Math.round(buffer.x * RES)), Math.max(1, Math.round(buffer.y * RES)));
+        // the logo as the rain shows it: its OPAQUE material (the opening's fade is never reflected)
+        const asLogo = <T>(call: () => T): T => {
+          const keepMat = logo.material;
+          const keepVis = logo.visible;
+          if (opaque) logo.material = opaque;
+          logo.visible = true;
+          try {
+            return call();
+          } finally {
+            logo.material = keepMat;
+            logo.visible = keepVis;
+          }
+        };
+        const bound = renderer.getRenderTarget();
         renderer.setRenderTarget(target);
+        let built: Promise<void>;
         try {
-          ps.push(renderer.compileAsync(logo, mirrored, scene));
+          built = asLogo(() => renderer.compileAsync(logo, mirrored, scene));
         } finally {
-          renderer.setRenderTarget(was);
+          renderer.setRenderTarget(bound);
         }
+        // …then ONE REAL RENDER into it (the mirrored camera sees the logo's layer only), off the story's frames
+        ps.push(
+          built.then(() => {
+            const was = renderer.getRenderTarget();
+            renderer.setRenderTarget(target);
+            try {
+              asLogo(() => renderer.render(scene, mirrored));
+            } finally {
+              renderer.setRenderTarget(was);
+            }
+          }),
+        );
       }
       return ps;
     },
