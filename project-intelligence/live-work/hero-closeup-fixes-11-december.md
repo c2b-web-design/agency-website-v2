@@ -58,3 +58,74 @@ target), the steam (no depth written), the text's selective glow and the 2D hand
 - The bench's cloth-and-gold story view (`story-idea.tsx` `ONLY_CLOTH_AND_GOLD`): DELETE when the work is done (Carl).
 - The camera bench carries the edit only to its 30 s Cam 1 clip (shots 3 onward are on the hero only).
 - Uncommitted: the D-101 lock record and this note (commit with the next push).
+
+## D. FILMED, 12 December 2026 (Carl's close-up pose, his window 1920 × 945, frame-stepped; `scripts/hero-closeup-faults-film-12-december.mjs`, `scripts/hero-closeup-cut-ab-12-december.mjs`)
+
+Carl, on his stills: *"you can see where the red band on the inside suddenly cuts off"* … *"here as well, on the 2"*.
+
+- **THE CUT on the counters' inner walls (the b's bowl, the 2, the c)** = §A 3 (the blue notch) and Carl's new one. A/B at
+  rain 3.0 s, one moment three ways: heat OFF makes it HARDER; **wet coat 0 REMOVES it** (the walls stay red, the notch
+  goes). So it is the WET COAT (`hero-scene.ts`, `wet` → `clearcoatNode`): the run-off map restarts a run at every gap, so
+  the up-facing wall under a counter is wet at once (below-top ≈ 0) while the wall just above it ends the run above (dry);
+  the coat switches where the wall turns from facing sideways to facing up. `hero-scene.ts` is OPEN.
+- **§A 1, the bottom first** = the run-off map BY DESIGN (`hero-maps.worker.ts`, `runoffMapData`): rain falls through the
+  counters and lands on the lower strokes' up-facing edges. Physics for vertical rain, not a bug; whether it reads right
+  is Carl's.
+- **§A 4, the red under the b's bowl** — seen at rain 5 s on the outer underside: the temperature (the run's end, last
+  wet). Not yet A/B'd.
+- **§A 2, the c's outer left line** — NOT SEEN from this pose (0–7 s).
+- **§A 5, the floor reflection** — absent in every frame.
+- The wash is done by ~7 s at this pose (the last red at the b's stem foot); the cloth arrives ~11 s.
+- **THE CUT — TAKE 3 BUILT, for Carl's eye** (`hero-scene.ts` only, `WALL_WET`; Carl: *"Yes, proceed."* on the bar *"we would
+  not expect the atoms ... to be less energetic in a straight line"*): on the walls the wet coat FOLLOWS THE COOLING
+  (full by a quarter of the way to blue); the face keeps its own front (approved, unchanged); `heat.share` now gets the
+  face's front (heat off = the colour as before). Takes 1–2 (a warped ring of map taps) rejected by the Builder's eye:
+  cream blotches on the up-facing walls. Film: `closeup-walls-take3-12-december.mp4` (scratchpad), frames at 3 s / 5 s
+  show no cut on the 2 or the b. Uncommitted. Not yet judged by Carl.
+- Carl saw takes 1–2 live (HMR): *"the rain got quite intense there"*, *"the gold not perfectly dry ... was interesting.
+  Although not appropriate for us in this scene, it was good to see what is possible"* — RAISED, NOT CHOSEN for the hero
+  (the cream blotches read as wet gold). On take 3: *"the line is still there, its better than it was and less noticable."*
+  Carl's physics: *"The rain is falling straight down. Its going to fall on the top first and drip both the face and the
+  back."* He is reviewing take 3's film (paused) for how the rain behaves on the logo.
+- **DRIPS AND THE POOL — AGREED, HELD** (Carl, on the film: *"From the top area on the C + 2 there would be drips that land
+  here"*; *"there are also 2 curved edges ... look at this droplet. Wheres that goona go. Also on the b. theres a gap, rain
+  would pool there"*). The Builder's reading: water clings to an underside and runs downhill along it, dropping from its
+  lowest point (or in drops along a steep overhang) — the 2's curve's droplet runs down the 2's diagonal's underside to the
+  bar; the bar's top between the 2 and the b is a TROUGH (rain, the b's stem foot, the 2's run) that pools, then spills
+  down the face and back. Two chunks: (1) drips — the rain's own drops released from drip points found from the ink
+  (`hero-rain.ts` LOCKED + `hero-scene.ts`); (2) the pool. On opening `hero-rain.ts` for (1): *"yes but not yet."* —
+  NOT opened; wait for Carl's go. ⛔ §A 1 (the bottom first) reads as RIGHT by Carl's physics (rain and drips land on the
+  lower strokes).
+- **THE BLACK COLD WALLS** (Carl: *"im puzzled why they are black. If the cold hasnt reached there yet should they be red
+  and account for its shadow?"*; *"this effect is not consitent"*; *"the bevel is blue/cold ... the rain that has pooled, yet
+  its black when it should be blue"*). PROBED (`scripts/hero-innerwall-cold-probe-12-december.mjs`, rain 3.2 s, the
+  temperature's thresholds 0.15–0.17 = cooled beyond the air): the up-facing walls (the bar's top, the 2's diagonal top, the
+  b's bowl bottom) ARE cold, as cold as their bevels; coat 0 changes nothing. So the colour is right and the REFLECTION is
+  black: the cooled metal reflects the desk mark's JUDGING STUDIO (`LOGO_JUDGING_STUDIO`: five softboxes, all in front /
+  above / below, on #0d0b09). An up-facing wall seen from a near-level camera mirrors the horizon BEHIND the logo — empty in
+  that studio; the bevel tilts toward the front softboxes, so it reads blue. (A first probe at 0–0.02 showed the whole logo
+  blue: the air's share alone.) Options put to Carl; nothing built.
+- **NO BLACK — BUILT, a take** (`hero-scene.ts`, `NO_BLACK`: the world's blue at the horizon in the cooled reflection +
+  never darker than a deep shade of its own colour; from the rain until the cloth dries it). Rain 5 s: the trough's top
+  between the 2 and the b now a blue band (was black). Carl, live: *"this is good. the underside bevel- no black,"* —
+  PROGRESS, not approval (end of chunk).
+- Carl, live, on NO BLACK: (1) ✗ *"This is not good. with the black background in the scene it looks like missing
+  geometry"* — the c's top outer wall (up-facing, between the front and back bevels) still reads BLACK; OPEN, not yet
+  measured (the Builder's Chrome read of his pose was refused: ask before using his Chrome again). (2) ✔ progress: the c's
+  counter bottom, *"the transitions at the edges of blue and red. its on the right lines, gradient like."*
+- **NO BLACK take 2** (written when Carl stopped the call; `shade` 0.08 × the OWN HUE normalised, knee 0.1): typecheck and
+  lint clean; at 5 s from the Builder's pose the c's top outer wall is navy, not black — Carl's black was from his own
+  (unread) pose. Not judged.
+- **THE STRAIGHT LINE, "THE LAST TO GO"** (Carl: *"you can see in the next frames the gradient coming in at the top. the
+  straight line is the last to go."*). MEASURED (cold-beyond-air probe, 5 s): a near-VERTICAL straight edge on the b's
+  bowl's right side — the RUN-OFF MAP's column boundary: columns under the counter restart their run at the bar's top
+  edge (wet early); the columns just right of it run from the bowl's top (wet late); nothing spreads water sideways. It
+  feeds both the temperature (`hero-heat.ts` reads the same front) and the coat, so the fix belongs in ONE source, the map
+  (`hero-maps.worker.ts`, `runoffMapData`) — water wandering sideways as it runs down. File not in scope: asked.
+- **THE WATER WANDERS SIDEWAYS — BUILT, a take** (Carl: *"yes, proceed."*; `hero-maps.worker.ts` ADDED to scope,
+  `_runoffSpread12Dec`): `runoffMapData` now one top-to-bottom sweep, a cell reached from above (+1 cell) or along its own
+  row across the ink (+`sideCost` 3 × a smooth noise 1 ± 0.6, knots 6 cm); `RUNOFF` carries the three dials. At 5 s (the
+  cold-beyond-air probe) the straight vertical edge on the b's bowl is gone: a smaller red patch with a wandering edge; the
+  stem's top-right takes the bowl's water in a wavy edge. Typecheck and lint clean. Not judged.
+- Carl, pre-rain still: *"one last thing to drive the point home. Pre rain - only shades of red"* — THE REFERENCE for the
+  rule: the walls in shadow are deep red, never black.

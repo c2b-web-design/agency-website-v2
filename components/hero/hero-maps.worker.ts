@@ -230,31 +230,66 @@ export function flowMapData(grid: InkGrid, seedX: number, seedY: number, gravity
 
 /* ───────────────────────────── the run-off map (hero-scene.ts, RUNOFF) ───────────────────────────── */
 
-export type RunoffParams = { perCm: number; bandCm: number; spread: number; streakCm: number; ragCm: number };
+export type RunoffParams = { perCm: number; bandCm: number; spread: number; streakCm: number; ragCm: number; sideCost: number; sideVary: number; sideNoiseCm: number };
 export type RunoffCheck = { cells: number[]; inkCells: number; runs: number; tallestCm: number; reachCm: number; pace: number[] };
 /** the run-off map's texels (RG half floats, `W` × `H`) and its frame; the texture is made by `hero-scene.ts` */
 export type RunoffData = { data: Uint16Array; W: number; H: number; minX: number; minY: number; sizeX: number; sizeY: number; tallestCm: number; reachCm: number; check: RunoffCheck };
-/** THE RUN-OFF MAP (`hero-scene.ts`, `RUNOFF`, whose header holds its reasoning): lifted verbatim; `RUNOFF` is `p` */
+/** THE RUN-OFF MAP (`hero-scene.ts`, `RUNOFF`, whose header holds its reasoning): lifted verbatim; `RUNOFF` is `p`.
+ *  ⛔ 12 December 2026 — THE WATER WANDERS SIDEWAYS (D-101; `live-work/hero-closeup-fixes-11-december.md` §D). Carl, of the
+ *  b's bowl: *"the straight line is the last to go"* — measured as this map's COLUMN boundary: each column ran on its own,
+ *  so where a run restarts under a counter (the bar's top edge, wet early) beside a column running from far above (wet
+ *  late) the boundary was a ruler line straight down the face, and both the temperature and the coat read it. NOW one sweep
+ *  top to bottom: a cell is reached from the cell above (+1 cell down) or from a neighbour in its OWN ROW across the ink
+ *  (+`sideCost` × a smooth noise, 1 ± `sideVary`, knots every `sideNoiseCm`) — water runs down and spreads a little
+ *  sideways, never up. Where nothing is closer it is the column as before (a run's top is still 0). The boundary becomes a
+ *  wandering fan the conduction softens. Values are takes. */
 export function runoffMapData(grid: InkGrid, p: RunoffParams): RunoffData {
   const { ink, W, H, minX, minY, sizeX, sizeY } = grid;
   const below = new Float32Array(W * H).fill(-1);
   let runs = 0;
   let tallest = 0;
-  for (let x = 0; x < W; x++) {
-    let top = -1;
-    for (let y = H - 1; y >= 0; y--) {
-      const i = W * y + x;
-      if (!ink[i]) {
-        top = -1;
-        continue;
-      }
-      if (top < 0) {
-        top = y;
+  // the sideways cost's smooth noise (value noise on a knot grid, cosine-eased, a fixed seed: the same every run)
+  let nseed = 777;
+  const nrnd = () => ((nseed = (nseed * 1103515245 + 12345) >>> 0) / 4294967296) * 2 - 1;
+  const knotCells = Math.max(1, p.sideNoiseCm * p.perCm);
+  const KW = Math.ceil(W / knotCells) + 2;
+  const KH = Math.ceil(H / knotCells) + 2;
+  const knot = Array.from({ length: KW * KH }, nrnd);
+  const ease = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
+  const sideAt = (x: number, y: number) => {
+    const kx = x / knotCells;
+    const ky = y / knotCells;
+    const x0 = Math.floor(kx);
+    const y0 = Math.floor(ky);
+    const ex = ease(kx - x0);
+    const ey = ease(ky - y0);
+    const a = knot[KW * y0 + x0] + (knot[KW * y0 + x0 + 1] - knot[KW * y0 + x0]) * ex;
+    const b = knot[KW * (y0 + 1) + x0] + (knot[KW * (y0 + 1) + x0 + 1] - knot[KW * (y0 + 1) + x0]) * ex;
+    return (p.sideCost * (1 + p.sideVary * (a + (b - a) * ey))) / p.perCm;
+  };
+  const cell = 1 / p.perCm;
+  for (let y = H - 1; y >= 0; y--) {
+    const row = W * y;
+    // down: from the cell above, or a run's top (0)
+    for (let x = 0; x < W; x++) {
+      const i = row + x;
+      if (!ink[i]) continue;
+      if (y + 1 < H && ink[i + W]) below[i] = below[i + W] + cell;
+      else {
+        below[i] = 0;
         runs++;
       }
-      below[i] = (top - y) / p.perCm;
-      tallest = Math.max(tallest, below[i]);
     }
+    // sideways, across the ink in this row, both ways
+    for (let x = 1; x < W; x++) {
+      const i = row + x;
+      if (ink[i] && ink[i - 1]) below[i] = Math.min(below[i], below[i - 1] + sideAt(x, y));
+    }
+    for (let x = W - 2; x >= 0; x--) {
+      const i = row + x;
+      if (ink[i] && ink[i + 1]) below[i] = Math.min(below[i], below[i + 1] + sideAt(x, y));
+    }
+    for (let x = 0; x < W; x++) if (ink[row + x]) tallest = Math.max(tallest, below[row + x]);
   }
   // off the ink (the walls' and bevels' edges): the nearest ink cell's value, a few rounds (the flow map's spread)
   const steps = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];

@@ -17,7 +17,7 @@ import { createHeroMarble, type HeroMarble } from "./hero-marble";
 import { createHeroDry, type HeroDry } from "./hero-dry";
 import { createHeroSteam, MARGIN, type HeroSteamInfo, type HeroSteamSettings } from "./hero-steam";
 import { createHeroHeat, type HeroHeat, type HeroHeatInfo, type HeroHeatSettings } from "./hero-heat";
-import { createHeroFloor, type HeroFloorInfo, type HeroFloorSettings } from "./hero-floor";
+import { createHeroFloor, HERO_FLOOR_DEFAULTS, type HeroFloorInfo, type HeroFloorSettings } from "./hero-floor";
 import { faceMaps, landedMaps, type FaceRequest, type FaceResult, type FlowCheck, type FlowData, type InkGrid, type LandedRequest, type LandedResult, type MapsMessage, type MapsReply, type RunoffCheck, type RunoffData } from "./hero-maps.worker";
 import { GOLD_F0_LINEAR, LOGO_BLUE_DEFAULTS, LOGO_GOLD_DEFAULTS, LOGO_JUDGING_STUDIO, platinumBlueF0 } from "@/components/about/logo-mark-material";
 // ⛔ 10 December 2026: the directed move's length and the reveal's, ONE SOURCE with the bench and the player (pure)
@@ -393,6 +393,25 @@ function judgingStudioTexture(): THREE.DataTexture {
   tex.needsUpdate = true;
   return tex;
 }
+/**
+ * ⛔ NO BLACK ON THE LOGO DURING THE WASH (12 December 2026; D-101; `live-work/hero-closeup-fixes-11-december.md` §D). Carl, on
+ * the cold up-facing walls reading black: *"the rain that has pooled, yet its black when it should be blue"* … *"the problem
+ * is that black is used as an intermediary colour. Now, accounting for lights and shadows, there should be no black- only
+ * shades of reds ans blues."* Measured: those walls ARE cold (the temperature's threshold probe); the cooled metal mirrors
+ * the JUDGING STUDIO, whose softboxes are all in front / above / below on near-black — an up-facing wall seen from a
+ * near-level camera mirrors the empty horizon BEHIND the logo. Two parts:
+ * - THE CAUSE (Carl: *"yes"* to option 1): the WORLD's BLUE at the horizon added to what the cooled metal reflects — our
+ *   floor is lit blue all round it (its cold colour, `HERO_FLOOR_DEFAULTS.coldColour`, one source) — a band peaking at the
+ *   horizon, fading `aboveHorizon` up and `belowHorizon` down (sines of elevation), at `horizonIntensity`.
+ * - THE RULE: the logo's output never darker than its OWN HUE (the red's F0 → the blue's by `cooled`, normalised so its
+ *   strongest channel is 1) × `shade`, eased out above `kneeLum` (luminance) so lit metal is untouched. ⚠ Take 2, the same
+ *   day: take 1 lifted by 0.06 × the F0 itself — the blue's ~(10, 25, 40) on screen, still read as black by Carl (*"looks
+ *   like missing geometry"*; the b's bowl *"better than it was, but still there"*).
+ * Both from the rain (`wash` > 0; phase 1 untouched) until the cloth dries it (× (1 − `dried`); the gold untouched).
+ * ⚠ Unasserted: no gate counts black pixels on the logo; judged on frames. Values are takes.
+ */
+const NO_BLACK = { horizonIntensity: 0.6, aboveHorizon: 0.35, belowHorizon: -0.25, shade: 0.08, kneeLum: 0.1 } as const;
+const NO_BLACK_BLUE = new THREE.Color(HERO_FLOOR_DEFAULTS.coldColour);
 /** the cooled metal: the desk mark's (`LOGO_BLUE_DEFAULTS`); `exposure` the mark bench's ACES, 1 */
 const COOLED = { roughness: LOGO_BLUE_DEFAULTS.roughness, exposure: 1 } as const;
 /**
@@ -448,7 +467,28 @@ function wetUniforms(): WetUniforms {
  * everywhere, faster where wet, conducting through the metal. "Exact at both ends" still holds for the colour: 0 before the
  * rain (the field starts at 0); all platinum blue once every cell is cold (measured: the last red at ~33 s, as before).
  */
-const RUNOFF = { perCm: 2, bandCm: 6, spread: 0.6, streakCm: 3.5, ragCm: 4, ragScale: 0.12 } as const;
+// ⛔ 12 December 2026: `sideCost`, `sideVary`, `sideNoiseCm` — the water wanders sideways (`hero-maps.worker.ts`,
+// `runoffMapData`, its header): a cm sideways costs `sideCost` cm of run, ± `sideVary`, its noise's knots every `sideNoiseCm`
+const RUNOFF = { perCm: 2, bandCm: 6, spread: 0.6, streakCm: 3.5, ragCm: 4, ragScale: 0.12, sideCost: 3, sideVary: 0.6, sideNoiseCm: 6 } as const;
+/**
+ * ⛔ THE WALLS' WATER EDGE — NEVER A STRAIGHT LINE (12 December 2026; D-101; `live-work/hero-closeup-fixes-11-december.md`
+ * §D). Carl, in close-up: *"you can see where the red band on the inside suddenly cuts off"* … *"in real life, that is not how
+ * heat works ... we would not expect the atoms ... to be less energetic in a straight line."* Measured (rain 3.0 s, one moment
+ * three ways): the cut was the WET COAT, not the temperature (heat off made it harder; coat 0 removed it). WHY: a wall's
+ * point has its edge's x, y at every depth, and the run-off map restarts a run at every gap — so on a counter's inner wall
+ * the coat switched in ONE step, at one height, straight across the wall's thickness, where the wall turns from the run
+ * above's end (last wet) to the run below's top (first wet).
+ * NOW, on the walls only (`wallness`, from the normal; the face keeps its own front — approved, unchanged): THE COAT FOLLOWS
+ * THE COOLING (`hero-heat.ts`, the share cooled): where the metal has begun to cool, the water has been — the field already
+ * carries what Carl describes (it conducts: soft, uneven, wandering, never a line), and on the walls it reads the face's
+ * edge through its halo (the mean of its ink neighbours), measured with NO cut (the A/B above). The coat is full by
+ * `coatByCooled` of the way to blue, so it arrives as the colour starts to turn. Exact at both ends: 0 before the rain (the
+ * field starts at 0), 1 once cold. Heat OFF (the panel's A/B): `cooled` is the face's front, so the walls' coat follows that front (eased).
+ * ⚰️ Takes 1–2, the same day, REJECTED by the Builder's eye (never shown): the map read through a warped ring of 9 taps
+ * — the up-facing walls went wet early, in hard-edged cream blotches (the running-water ripple mirroring the studio's top):
+ * a glitch, worse than the line.
+ */
+const WALL_WET = { coatByCooled: 0.25 } as const;
 type RunoffMap = { tex: THREE.DataTexture; minX: number; minY: number; sizeX: number; sizeY: number; tallestCm: number; reachCm: number; check: RunoffCheck };
 // the map itself is built in `hero-maps.worker.ts` (16 November 2026, session 2: off the main thread, lifted verbatim —
 // `runoffMapData`); here the texture is made from its texels
@@ -503,10 +543,14 @@ function logoMaterial(studio: THREE.Texture, front: ReturnType<typeof makeFront>
   // coat (water does run in streaks); the METAL's state (colour, roughness, reflection, tone curve) follows the TEMPERATURE
   // (`hero-heat.ts`: cooling everywhere, faster where wet, conducting through the metal), which reads this same front.
   // Until 16 November it drove all of them (`cooled` was this front): the ruler lines Carl ruled out
-  const wet = smoothstep(0, RUNOFF.bandCm, reach.sub(belowTop).sub(rag));
+  const faceWet = smoothstep(0, RUNOFF.bandCm, reach.sub(belowTop).sub(rag));
   // ⛔ THE TEMPERATURE (`hero-heat.ts`): the share cooled, 0 (red) → 1 (platinum blue); exactly 0 before the rain (the field
   // starts cold-free: phase 1 unchanged). The heat panel's switch off = the front as before (an A/B)
-  const cooled = heat.share(runUv, wet);
+  // ⚠ 12 December 2026: given the FACE's front (heat off = the colour as before 12 December, everywhere)
+  const cooled = heat.share(runUv, faceWet);
+  // ⛔ THE WALLS' WATER EDGE (`WALL_WET`): on the walls the coat follows the cooling; on the face its own front
+  const wallness = float(1).sub(smoothstep(0.35, 0.85, normalLocal.z.abs()));
+  const wet = mix(faceWet, smoothstep(0, WALL_WET.coatByCooled, cooled), wallness);
   // the cooled metal's roughness is the desk mark's (`COOLED`, above)
   // ⛔ PHASE 3, DRIED TO GOLD BY THE CLOTH (`hero-dry.ts`; 22 November 2026): the share dried, 0 (platinum blue) → 1 (the desk
   // mark's gold) — a soft, wandering gradient where the cloth has been, never a line (Carl)
@@ -516,8 +560,13 @@ function logoMaterial(studio: THREE.Texture, front: ReturnType<typeof makeFront>
   // the material's own Rᵀ leaves the courtyard unturned
   const turn = uniform(new THREE.Matrix4().makeRotationFromEuler(m.envMapRotation));
   const reflected = pow4(roughness).mix(positionViewDirection.negate().reflect(normalView), normalView).normalize().transformDirection(cameraWorldMatrix);
-  // …and it reflects the desk mark's JUDGING STUDIO where cooled (looked up unturned, as the courtyard)
-  m.envNode = mix(mix(pmremTexture(courtyard, turn.mul(reflected)), pmremTexture(studio), harden), pmremTexture(judging, turn.mul(reflected)), cooled);
+  // …and it reflects the desk mark's JUDGING STUDIO where cooled (looked up unturned, as the courtyard) — ⛔ 12 December
+  // 2026: plus THE WORLD's BLUE at the horizon (`NO_BLACK`, above), until the cloth dries it (`dried`)
+  const lookDir = turn.mul(reflected);
+  const horizon = smoothstep(NO_BLACK.belowHorizon, 0, lookDir.y).mul(float(1).sub(smoothstep(0, NO_BLACK.aboveHorizon, lookDir.y)));
+  const worldBlue = vec3(NO_BLACK_BLUE.r, NO_BLACK_BLUE.g, NO_BLACK_BLUE.b).mul(horizon.mul(NO_BLACK.horizonIntensity));
+  const dryLeft = float(1).sub(dried);
+  m.envNode = mix(mix(pmremTexture(courtyard, lookDir), pmremTexture(studio), harden), pmremTexture(judging, lookDir).add(worldBlue.mul(dryLeft)), cooled);
   // floaty while liquid (LIQUID, above)
   const liquid = float(1).sub(harden);
   const field = positionLocal.mul(LIQUID.scale).add(vec3(0, 0, clock.mul(LIQUID.drift)));
@@ -540,7 +589,14 @@ function logoMaterial(studio: THREE.Texture, front: ReturnType<typeof makeFront>
   // …under the desk mark's tone curve (ACES), on THIS material's output only, where cooled
   // (the cast: r185's types give the tone-mapping function an untyped Node; it returns the colour's vec3)
   const aces = acesFilmicToneMapping(output.rgb, float(COOLED.exposure)) as unknown as ReturnType<typeof vec3>;
-  m.outputNode = vec4(mix(output.rgb, aces, cooled), output.a);
+  const shaded = mix(output.rgb, aces, cooled);
+  // ⛔ NO BLACK (`NO_BLACK`, above): never darker than a deep shade of its own colour, red → blue by the temperature; from
+  // the rain (0 before: phase 1 untouched) until the cloth dries it (0 on the gold)
+  const ownF0 = mix(materialColor, vec3(pr, pg, pb), cooled);
+  const own = ownF0.div(ownF0.x.max(ownF0.y).max(ownF0.z).max(1e-4));
+  const lum = shaded.dot(vec3(0.2126, 0.7152, 0.0722));
+  const lift = own.mul(NO_BLACK.shade).mul(float(1).sub(smoothstep(0, NO_BLACK.kneeLum, lum)));
+  m.outputNode = vec4(shaded.add(lift.mul(smoothstep(0, 0.02, wash)).mul(dryLeft)), output.a);
   // keep a fragment while its height is under the front, offset per chunk by up to half the band either way; and (THE
   // RE-FORMING's FILL, `REFORM`, `FLOW`) while its FLOW distance is under the fill LEVEL, the edge a soft liquid wobble
   // (smooth noise; the chunks were square up close) — the level far above until then (everything kept)
