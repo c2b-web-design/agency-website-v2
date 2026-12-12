@@ -18,6 +18,7 @@ import { createHeroDry, type HeroDry } from "./hero-dry";
 import { createHeroSteam, MARGIN, type HeroSteamInfo, type HeroSteamSettings } from "./hero-steam";
 import { createHeroHeat, type HeroHeat, type HeroHeatInfo, type HeroHeatSettings } from "./hero-heat";
 import { createHeroFloor, HERO_FLOOR_DEFAULTS, type HeroFloorInfo, type HeroFloorSettings } from "./hero-floor";
+import { createHeroWetFloor, WET_FLOOR_LAYER, type HeroWetFloorSettings } from "./hero-wet-floor";
 import { faceMaps, landedMaps, type FaceRequest, type FaceResult, type FlowCheck, type FlowData, type InkGrid, type LandedRequest, type LandedResult, type MapsMessage, type MapsReply, type RunoffCheck, type RunoffData } from "./hero-maps.worker";
 import { GOLD_F0_LINEAR, LOGO_BLUE_DEFAULTS, LOGO_GOLD_DEFAULTS, LOGO_JUDGING_STUDIO, platinumBlueF0 } from "@/components/about/logo-mark-material";
 // ⛔ 10 December 2026: the directed move's length and the reveal's, ONE SOURCE with the bench and the player (pure)
@@ -412,6 +413,8 @@ function judgingStudioTexture(): THREE.DataTexture {
  */
 const NO_BLACK = { horizonIntensity: 0.6, aboveHorizon: 0.35, belowHorizon: -0.25, shade: 0.08, kneeLum: 0.1 } as const;
 const NO_BLACK_BLUE = new THREE.Color(HERO_FLOOR_DEFAULTS.coldColour);
+/** the wet floor comes in over this from the rain's first landing (s; `hero-wet-floor.ts`) — a take */
+const WET_FLOOR_IN_S = 2;
 /** the cooled metal: the desk mark's (`LOGO_BLUE_DEFAULTS`); `exposure` the mark bench's ACES, 1 */
 const COOLED = { roughness: LOGO_BLUE_DEFAULTS.roughness, exposure: 1 } as const;
 /**
@@ -1258,6 +1261,9 @@ export type HeroScene = {
   /** ⛔ THE TEMPERATURE's dials (`hero-heat.ts`; the bench's Heat folder) and its read-out */
   heat: HeroHeatSettings;
   readonly heatInfo: HeroHeatInfo | null;
+  /** ⛔ THE WET FLOOR's REFLECTION (`hero-wet-floor.ts`): its dials, and what it is doing */
+  wetFloor: HeroWetFloorSettings;
+  readonly wetFloorInfo: { wet: number; drawn: boolean; size: [number, number] };
   /** ⛔ THE WET DIALS (`WET`; the bench's Wet folder) */
   wet: HeroWetSettings;
   /** the rain's shape again from now (once the logo has landed) */
@@ -1816,6 +1822,11 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   const floorHeat = createHeroFloor(FLOOR_Y);
   scene.add(floorHeat.mesh);
   disposables.push(floorHeat);
+  // ⛔ THE WET FLOOR's REFLECTION OF THE LOGO (`hero-wet-floor.ts`; 12 December 2026): over the rain's disc, from its first
+  // landing to the marble's entrance (`update`); the logo joins its layer when it is made
+  const wetFloor = createHeroWetFloor(FLOOR_Y, camera, scene.background as THREE.Color);
+  scene.add(wetFloor.mesh);
+  disposables.push(wetFloor);
   // ⛔ THE WET DIALS (`WET`, `wetUniforms`): the bench's Wet folder edits `wetSettings`; copied to the uniforms in `update`
   const wetSettings: HeroWetSettings = { ...WET };
   const wetU = wetUniforms();
@@ -1986,6 +1997,8 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       mark("lean");
       logo = new THREE.Mesh(g, material);
       logo.name = "hero logo";
+      // ⛔ the wet floor's mirrored camera sees this layer only (`hero-wet-floor.ts`)
+      logo.layers.enable(WET_FLOOR_LAYER);
       // ⛔ THE MARBLE (`hero-marble.ts`): in the statue's place, it casts and receives the spotlight's shadow (the example's)
       logo.castShadow = true;
       logo.receiveShadow = true;
@@ -2901,7 +2914,8 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     loadTimes.warmRainStep = Math.round(performance.now() - tr);
     // R — the rest; the cloth once its map is in three's cache
     const rest = [rain.group, rain.codeMesh, marble.floor, marble.plinth];
-    const rDone = settle("R", gather(rest, () => rest.map((o) => renderer.compileAsync(o, camera, scene))), () => {});
+    // …and the wet floor: its layer, and the logo into its reflection's target (`hero-wet-floor.ts`, `warm`)
+    const rDone = settle("R", [...gather(rest, () => rest.map((o) => renderer.compileAsync(o, camera, scene))), ...gather([logo], () => wetFloor.warm(renderer, scene, logo))], () => {});
     const clothDone = clothPrefiltered.then(() => settle("Cloth", disposed ? [] : gather([cloth.group], () => [renderer.compileAsync(cloth.group, camera, scene)]), () => {}));
     await Promise.all([fDone, tDone, rDone, clothDone]);
     await oDone;
@@ -3513,6 +3527,14 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     // is cooled by the water falling on it. (The note's [R9] had source 3 read `hero-heat.ts`; Carl's model is the rain.)
     const rainMap = rain.info?.map;
     floorHeat.update(fadeBuilt || warmed, unitsPerCm ?? 1, delta, rainMap ? { x: rainMap.centre[0], z: rainMap.centre[1], radiusCm: rain.settings.radiusCm, sinceFirstLanding: rain.sinceFirstLanding } : null);
+    // ⛔ THE WET FLOOR (`hero-wet-floor.ts`): wet from the rain's first landing (in over `WET_FLOOR_IN_S`), dry again as the
+    // marble spreads (its entrance, `marbleAt`, over its `spreadS`: the stone replaces the wet floor)
+    {
+      const since = rain.sinceFirstLanding;
+      const wetIn = Number.isFinite(since) ? Math.max(0, Math.min(1, since / WET_FLOOR_IN_S)) : 0;
+      const stone = Number.isNaN(marbleAt) ? 0 : Math.max(0, Math.min(1, (emitT - marbleAt) / Math.max(0.01, marble.settings.spreadS)));
+      wetFloor.update(delta, wetIn * (1 - stone), rainMap && unitsPerCm ? { x: rainMap.centre[0], z: rainMap.centre[1], radiusCm: rain.settings.radiusCm, unitsPerCm } : null);
+    }
     // the field's time — the example's `time += delta * speed * 0.5`; the clock itself is the bench's
     view.visible = live;
     // ⛔ THE ORANGE LIGHT BELONGS TO THE BLOBS (11 November 2026, session 1; Carl's idea, D-101): *"At the start of the scene
@@ -3716,6 +3738,10 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       return { fadeBuilt, touchBuilt, opaqueBuilt, warmed, shadowStarted, failed: [...warmFailed] };
     },
     wet: wetSettings,
+    wetFloor: wetFloor.settings,
+    get wetFloorInfo() {
+      return wetFloor.info;
+    },
     heat: logoHeat.settings,
     get heatInfo() {
       return logoHeat.info;

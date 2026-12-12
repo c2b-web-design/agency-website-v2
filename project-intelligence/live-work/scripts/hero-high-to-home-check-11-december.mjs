@@ -24,7 +24,6 @@ await p.waitForFunction(() => Number.isFinite(window.__heroBench.hero.circleInfo
 // ⛔ (the same session, later) the truck FROM THE CUT INTO SHOT 6, no hold
 const panAt = await p.evaluate((c) => { const h = window.__heroBench.hero; return h.direction.arrivalEndS + h.circleInfo.landAt + c; }, dir.DRY_TEASE.cutAfterLandS);
 const landAt = await p.evaluate(() => { const h = window.__heroBench.hero; return h.direction.arrivalEndS + h.circleInfo.landAt; });
-const rise = await p.evaluate(() => window.__heroBench.hero.marble.settings.plinthRiseS);
 const M = dir.PLINTH_MOVE.moveS, H = dir.HIGH_SHOT, highAt = landAt + dir.highCutAfterLandS(), homeAt = highAt + H.holdS + H.moveS;
 await p.evaluate((end) => { const h = window.__heroBench; window.__rec = []; const step = () => { const d = h.hero.direction; window.__rec.push({ T: d.storyT, cam: h.camera.position.toArray(), q: h.camera.quaternion.toArray() }); if (d.storyT < end) requestAnimationFrame(step); }; requestAnimationFrame(step); }, homeAt + 1.5);
 const at = async (T, name) => { await p.waitForFunction((T) => window.__heroBench.hero.direction.storyT >= T, T, { timeout: 180000, polling: 8 }); await p.screenshot({ path: `${out}/${name}.png` }); };
@@ -40,6 +39,5 @@ for (const r of rec) {
 }
 const home = W(dir.poseLooking(dir.SHOT1.home.position, dir.SHOT1.home.target, 45));
 const last = rec[rec.length - 1];
-const { createRequire } = await import("node:module");
 console.log(`the light at the cut ${lightDeg.toFixed(1)}° (wanted ${H.lightAtCutDeg}°)`);
 console.log(`truck ${panAt.toFixed(2)}–${(panAt + M).toFixed(2)}, cut to high ${highAt.toFixed(2)}, down ${(highAt + H.holdS).toFixed(2)}–${homeAt.toFixed(2)} (story); worst camera vs the edit ${worst.toFixed(3)} cm over ${rec.length} frames; the last frame from HOME ${(Math.hypot(...last.cam.map((v, i) => v - home[i])) / K).toFixed(3)} cm; errors ${errs.length ? errs.join(" | ") : "none"}`);

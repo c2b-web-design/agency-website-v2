@@ -5,7 +5,7 @@
 // back after the step, before the draw) → argv[2]/<pose>-new|old.png; prints the mean pixel difference per pose (HOME must
 // be ~0). ⚠ The poses are the Builder's approximations of Carl's views, not his saved camera (he was back at HOME).
 import { chromium } from "playwright";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 const out = process.argv[2]; mkdirSync(out, { recursive: true });
 const K = 4.41087572266, FLOOR = -437.5;
 const H = (c) => [c[0] * K, c[1] * K + FLOOR, c[2] * K];

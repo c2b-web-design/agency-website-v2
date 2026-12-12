@@ -129,3 +129,10 @@ Carl, on his stills: *"you can see where the red band on the inside suddenly cut
   stem's top-right takes the bowl's water in a wavy edge. Typecheck and lint clean. Not judged.
 - Carl, pre-rain still: *"one last thing to drive the point home. Pre rain - only shades of red"* — THE REFERENCE for the
   rule: the walls in shadow are deep red, never black.
+- **THE WET FLOOR's REFLECTION — BUILT, take 1** (`hero-wet-floor.ts` NEW, `_wetFloor12Dec`; note
+  `structural-note-wet-floor-reflection-12-december.md` v1.0 option A; Carl: *"Authorised to use and yes, proceed"*, no
+  Architect). Three's `reflector()` at half size, its mirrored camera on the logo's layer only (5); a disc over the rain's
+  disc adds it — rippled, streaked (8 samples), Fresnel (water F0 0.02), soft rim; wet from the first landing (in over 2 s)
+  to the marble's spread. Its pipelines in the warm-up's R. Seen at 5 s and 8 s from Carl's pose: the red and blue under the
+  logo, rippled. Typecheck and lint clean. NOT MEASURED (cost: after, Carl's order); the first drop not yet checked for a
+  stall. Not judged.

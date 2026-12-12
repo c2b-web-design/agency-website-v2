@@ -1,7 +1,7 @@
 // THE CUT INTO SHOT 6, THE PLINTH's RISE, ON FILM (11 December 2026, session 2; D-101). Carl, of the cloth briefly in shot 6 as
 // it fades: "We either keep it in or when we cut have it not be there ... go and film it and look." FRAME-STEPPED as
 // `hero-rain-closeup-film-11-december.mjs` (the bench's loop stopped; the scene stepped exactly 1/30 s a frame), at Carl's
-// window 1401 x 695: SHOT 5 (the drying wide at its move's END, `dryPoseAt(1)`: still through the fall) from `PRE` s before
+// window 1401 x 695: SHOT 5 (the drying wide at its move's END, `dryPoseAt(1)`: still through the fall) from ~1.6 s before (the circle at 200°; `PRE`, 2.2 s, was the plan and is gone — 12 December tidy)
 // the circle's landing → THE CUT at the landing's frame → SHOT 6 (Carl's position, the hero's remembered camera read from his
 // Chrome 11 December s2) to the plinth risen + `TAIL`. argv: frames dir, out .mp4, [cut offset s after the landing, default 0].
 // NOT WATCHED: real-time smoothness; the shot 5 move itself (filmed from its end); the edit's player (the camera set here).
@@ -12,7 +12,7 @@ import ts from "typescript";
 const load = (f) => { const src = ts.transpileModule(readFileSync(f, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText; const m = { exports: {} }; new Function("module", "exports", "require", src)(m, m.exports, () => ({})); return m.exports; };
 const dir = load("components/hero/hero-direction.ts");
 const [FRAMES_DIR, OUT, CUT_AFTER = "0"] = process.argv.slice(2);
-const PRE = 2.2, TAIL = 1.0, PLINTH_S = 5, FPS = 30, K = 4.41087572266, FLOOR = -437.5;
+const TAIL = 1.0, PLINTH_S = 5, FPS = 30, K = 4.41087572266, FLOOR = -437.5;
 const s5 = dir.dryPoseAt(1);
 const SHOT5 = { position: [s5.x * K, s5.y * K + FLOOR, s5.z * K], target: [s5.target[0] * K, s5.target[1] * K + FLOOR, s5.target[2] * K] };
 const SHOT6 = { position: [1242.3, -171.6, 915.6], target: [449.2, -207.2, -193.8] };
@@ -30,8 +30,8 @@ await p.waitForFunction(() => window.__heroBench?.hero?.steamInfo && window.__he
 await p.waitForTimeout(3000);
 await p.evaluate((c) => { window.__cutOnLand = Number(c) === 0; }, CUT_AFTER).catch(() => {});
 await p.addStyleTag({ content: ".lil-gui, nextjs-portal { display: none !important; } [data-hero-bench] > div:not(.lil-gui) { display: none !important; }" });
-// step (unfilmed) from the lean to PRE s before the landing
-const pre = await p.evaluate(({ PRE }) => {
+// step (unfilmed) from the lean to the circle at 200° (~1.6 s before the landing)
+const pre = await p.evaluate(() => {
   const { hero, renderer, controls } = window.__heroBench;
   renderer.setAnimationLoop(null);
   if (controls) controls.enabled = false;
@@ -47,7 +47,7 @@ const pre = await p.evaluate(({ PRE }) => {
   }
   window.__emit = emit;
   return { emit, landAt: hero.circleInfo.landAt, at: hero.circleInfo.at };
-}, { PRE });
+});
 console.log("stepped to", pre);
 // ⚠ the scene's circle clock is NOT this script's step count (run 1 cut ~5 s early): the landing is read from the circle's
 // angle reaching 360°, the cut CUT_AFTER s after it
