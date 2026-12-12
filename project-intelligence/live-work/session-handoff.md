@@ -1,76 +1,66 @@
-# Session Handoff — 12 December 2026 (Saturday). PHASE 5's CLOSE-UP FIXES, THE DRIPS AND THE POOLS DONE; NEXT, THE POLISH
+# Session Handoff — 12 December 2026 (Saturday), session 2. THE LENS TRIED AND DROPPED; TWO STALLS GONE; THE POLISH WAITS FOR CARL's HOMEWORK
 
-⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces 11 December s2's handoff. Delete it at the end of
-the session that reads it, once its replacement is written.
+⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces 12 December session 1's handoff. Delete it at the
+end of the session that reads it, once its replacement is written.
 
-**The record:** D-101 in `decisions.md`, every entry dated 12 December; `live-work/hero-closeup-fixes-11-december.md` §D (the
-day's measurements, take by take). Last push `92c0d18`; tree clean but for this handoff.
+**The record:** D-101 in `decisions.md`, the entries dated 12 December (session 2), from "THE LENS, STEP 1 MEASURED" to "THE
+POLISH WAITS FOR CARL's HOMEWORK"; `live-work/structural-note-hero-lens-effects-11-december.md` (now CLOSED). The work is
+pushed at `2458012`; this handoff, the hero row of `current-sprint.md` and the last two D-101 entries in the commit after it.
 
-## ⛔ THE NEXT SESSION (Carl: *"we will do that in a new session. server can stay up"*)
+## ⛔ THE NEXT SESSION — NOTHING SCHEDULED BY CARL
 
-1. **THE PROFESSIONAL POLISH** — depth of field and motion blur, STRUCTURAL
-   (`live-work/structural-note-hero-lens-effects-11-december.md`): MEASURE the pass's cost first (nothing adopted), then
-   one effect on one shot for Carl's eye; a new `hero-lens.ts` needs Carl's word. Carl builds substantial code in a FRESH
-   session (this one).
-2. **The pools' first show** — their material is not in the warm-up: check the rain's first second for a hitch.
+- **THE POLISH IS PAUSED until Carl brings his homework.** Carl: *"There are no short cuts, if you try, you get slop. If you
+  research, learn and have a vision - it gets better. Put short, i need to do some homework on the polishing and we will go
+  again."* It restarts from a FRAMEWORK — each shot's purpose and rules, then only techniques that serve them — not from a
+  list of techniques. ⛔ Build nothing as "polish" meanwhile. If Carl wants help, the offer on the table: one page gathering
+  what is already ruled (HOME in stone, no cut out of HOME, camera moves sparingly, one camera placed per shot, cut on
+  movement, no glitch, D-108 pricing, close-ups under the microscope) with each shot's PURPOSE left blank for him to set.
+- **Offered, not chosen (not polish):** measure where the rain close-up's frame time goes (~30 fps headless) — first whether
+  the blobs' marching-cubes field still runs after the blobs have merged into the logo. Ask before starting.
 
-## (DONE THIS SESSION — see below) Carl, at 43% to compaction: *"The drips and the pool, Lets look at this."*
+## THIS SESSION (all pushed)
 
-Agreed earlier today, two chunks, HELD until now (*"yes but not yet."*):
-1. **THE DRIPS.** Carl: *"From the top area on the C + 2 there would be drips that land here"* (the 2's diagonal's up-facing
-   top); *"there are also 2 curved edges ... look at this droplet. Wheres that goona go"* (the 2's curved underside). The
-   Builder's physics, given: water clings to an underside and runs DOWNHILL along it, dropping from its LOWEST point (or in
-   drops along a steep overhang). The plan: the rain's OWN drops released from DRIP POINTS found from the ink (the lowest
-   points of every underside: the c's tip, the 2's hook and curve, the b's stem foot and bowl), each starting as the wash
-   reaches it, falling onto what is below, splashing with the existing splash. Files: `hero-rain.ts` (⛔ LOCKED — Carl's
-   *"yes"* to opening it was followed by *"but not yet"*: ASK for the go before editing) + `hero-scene.ts` (open).
-2. **THE POOL** (after 1): the bar's top between the 2 and the b is a TROUGH (rain, the b's stem foot's drips, the 2's run);
-   water pools, then spills over the face and back. A glassy surface, ripples where drips land. Design to Carl first.
+1. **The word count** (Carl: *"Address the word count issue first"*): `current-sprint.md` 4,718 → 2,244 words — the four
+   longest workstream rows moved VERBATIM to `active-sprints/archive/sprint-3-detail.md`, one summary each. The required read
+   ~8,150 words with a ~1,000-word handoff.
+2. **The lens** (`hero-lens.ts`, BUILT AND REMOVED): step 1 measured — three r185's `pass()` draws the scene NESTED (call
+   depth 1), where no warm-up reaches; option A (redirect the warm-up) built and measured ineffective; option D (the lens draws
+   the scene itself at the top level, three's own target state) cost nothing measurable, the picture identical. Step 2, depth
+   of field on the solidifying / rain close-up: +~9.5 ms a frame, its steps compile at first use. Carl: *"i dont think these
+   lens effects are useful here"*, then the RULE below. The file deleted, the bench restored, `hero-lens.ts` removed from
+   `chunk-scope.json`. All that was learned is in D-101 for any later post-processing.
+3. **The rain-landing stall** (Carl: *"theres a stall when the rain falls"*): the warm-up built the rain phase's pipelines in
+   another STATE than the draw's (the steam's two states on one render object; the opening's lights off; the pool film never
+   warmed). `hero-scene.ts` `warmRainPhase` (`RAIN_PREWARM_S` 4) compiles them again, once, 4 s before phase 1's end, in their
+   draw state. Worst frame 350–400 → 133–166 ms headless. ✔ Carl: *"not noticable"* (reloaded and incognito).
+4. **The stall at the cut to the close-up** was the depth of field's first use — gone with the lens. ✔ Carl: *"its gone and
+   the new dials are gone"*. Progress verdicts; the chunk's approval at its end.
+5. Probes kept (`live-work/scripts/`, `*-12-december.*`): `hero-warm-miss-12-december.mjs` lists every render pipeline three
+   builds SYNCHRONOUSLY in the loop, why (key, render object, shader text), every pipeline release and every frame over
+   100 ms — the instrument for any future first-use stall. ⚠ Still seen, cheap now: the steam, drops, splashes and floor heat
+   re-built at the rain's landing (their state changes there; cause not named).
 
-## ⛔ THE DRIPS AND THE POOL — BUILT AND PUSHED (late 12 December)
+## ⛔ CORRECTIONS / RULES GIVEN THIS SESSION
 
-- **THE DRIPS BUILT** (`hero-rain.ts` opened: *"yes. proceed"*; `DRIP`; `dripPoints` in `hero-scene.ts`): film
-  `closeup-drips-12-december.mp4` shown. ⚠ WebGPU's 8-storage-buffer limit per compute stage: the rain's step is AT 8 now.
-- **THE POOLS BUILT** (*"implement it"*; `POOL_FILM`, `poolFilms`): a mm-deep reflective film in the concave inside
-  bottoms; barely visible in the edit's near-level shots (honest physics) — Carl's verdict pending.
-- ✔ CARL: *"Its looks great, more realistic. The drips are subtle but noticable ... when we cut to the wide shot and the
-  logo makes its ascent drips can be seen coming off it"* (the drops in the air as the circle lifts it: KEEP). Progress.
-- Open: the pool material is not in the warm-up (it compiles at its first show) — check the rain's first second for a hitch.
+- **CLOSE-UPS ARE UNDER THE MICROSCOPE** (D-101; memory `project_closeups_under_the_microscope.md`): *"we dont need blur,
+  bokeh or bloom. This is a close up to highlight craftmanship ... If anything, we need sharpness and clarity. W are putting
+  ourselves under the microscope for clients to scrutinise at this point."* Scope: the close-ups (the text's glow not reopened).
+- **A FRAMEWORK BEFORE CREATIVE LATITUDE** (memory `feedback_framework_before_creative_freedom.md`): Carl — *"My mistake was not
+  to let you have at it, it was doing so without a framework."* He knows Resolve and its subtext: speak in those terms.
+- **A shape decision is put to Carl even mid-fix** — done twice today (option A, then D), each approved before building.
+- **Measure with Carl's tab idle**: two timing rounds were disturbed today (36 and 67 frames in 3 s) and discarded.
 
-## THE DAY (all pushed; progress verdicts — approval at the chunk's end)
+## OPEN (Carl's)
 
-- **The walls' wet coat follows the cooling** (`WALL_WET`) — the cut on the counters' inner walls gone.
-- **NO BLACK** (`NO_BLACK`): the logo never darker than a deep shade of its own red/blue during the wash (Carl: *"there should
-  be no black- only shades of reds ans blues"*). Its horizon-blue part REMOVED (it WAS the light blue splodge on the b).
-- **The water wanders sideways** (`hero-maps.worker.ts`, `RUNOFF.sideCost` 1.5) — the column lines gone.
-- **Edges cool first** (`hero-heat.ts`, `EDGE_CM` 2.5, `edgePerS` 0.8, a bench dial) — the c's edge and the b's underside
-  strips gone. Carl: *"It looks very good, a vast improvement."*
-- **The cooled blue reads FEATHERED softboxes** (`JUDGING_FEATHER`; the gold keeps the hard studio).
-- **The wet floor's reflection** (`hero-wet-floor.ts`, NEW: three's reflector, the logo only, quarter size, warmed; wet from
-  the first landing to the marble). *"That looks brilliant."* Cost measured: as off in the rain and under the cloth.
-- **The blobs' sky is code** — Carl's own image (`public/hero-bench/courtyard-code-colonnade.jpg`; source copied to
-  `Videos\C2B Films\03 The hero\00 References\`). The STARBURST at the blobs' tops is KEPT (*"like peaking in to someones
-  brain as all the neurons are firing"*).
-- **The blobs smooth** (`BLOB_GRID` 56, was 28; measured; 60 fps held): *"That looks great."* The blobs ZOOM DISCARDED.
-- §A of the fixes list: 1 right by Carl's physics; 2, 3, 4 gone; 5 built.
-
-## ⛔ CORRECTIONS / RULES GIVEN TODAY
-
-- **No black on the logo** — only shades of red and blue (lights and shadows included). Pre-rain the reference.
-- **Edges cool first** (physics); **water never runs uphill, never stops on an inside curve** (Carl).
-- **Claude Code's mascot is NOT used** (Anthropic's brand) — raised by Carl, not chosen.
-- Measure with Carl's tab idle: his hero tab skewed one run today (discarded).
-- Carl may look at an older take — ask which version when a note doesn't match the latest film.
-
-## OPEN
-
-- The polish: depth of field, motion blur (STRUCTURAL; `structural-note-hero-lens-effects-11-december.md`; measure first).
-- From earlier, unanswered: the plinth's edge line; film 3's title; the films' hosting; Carl's big jobs; a Windows restart.
-- ✔ The bench's cloth-and-gold story view DELETED, `story-idea.tsx` LOCKED and TESTED (12 December).
+- Unanswered from session 1: the 1 December target in `current-sprint.md` "Standing" has passed; `context-rules.md` is the
+  largest required read (4,448 words, mostly worked cases).
+- From earlier: the plinth's edge line; film 3's title (music → title → cards); the films' hosting; Carl's big jobs; a
+  Windows restart.
 
 ## STATE
 
-- **Scope:** open to Phase 5's end (Carl): `hero-direction.ts`, `camera-bench.tsx`, `hero-scene.ts`, `hero-bench.tsx`; ADDED
-  today: `hero-maps.worker.ts`, `hero-wet-floor.ts` (new), `hero-heat.ts`. `hero-rain.ts` LOCKED (ask).
-- Dev server LEFT RUNNING on Carl's word (*"server can stay up"*; port 3000, started this session).
-- Films and stills of the day in the session scratchpad (not kept).
+- **Scope** (`chunk-scope.json` `files`): the Phase 5 four kept open across sessions — `hero-direction.ts`, `camera-bench.tsx`,
+  `hero-scene.ts`, `hero-bench.tsx` — plus `hero-maps.worker.ts`, `hero-wet-floor.ts`, `hero-heat.ts`, `hero-rain.ts` (the
+  last LOCKED by Carl's word: ask before editing). `hero-lens.ts` closed and deleted.
+- The dev server is still up on port 3000 (PID 21856, started in session 1 — Carl: *"server can stay up"*); not stopped.
+- Stills and timings of the session in the scratchpad (not kept).
