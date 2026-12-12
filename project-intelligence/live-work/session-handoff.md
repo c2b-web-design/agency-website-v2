@@ -58,7 +58,7 @@ Agreed earlier today, two chunks, HELD until now (*"yes but not yet."*):
 
 - The polish: depth of field, motion blur (STRUCTURAL; `structural-note-hero-lens-effects-11-december.md`; measure first).
 - From earlier, unanswered: the plinth's edge line; film 3's title; the films' hosting; Carl's big jobs; a Windows restart.
-- The bench's cloth-and-gold story view (`story-idea.tsx` `ONLY_CLOTH_AND_GOLD`): DELETE when the work is done.
+- ✔ The bench's cloth-and-gold story view DELETED, `story-idea.tsx` LOCKED and TESTED (12 December).
 
 ## STATE
 
