@@ -1,66 +1,82 @@
-# Session Handoff — 12 December 2026 (Saturday), session 2. THE LENS TRIED AND DROPPED; TWO STALLS GONE; THE POLISH WAITS FOR CARL's HOMEWORK
+# Session Handoff — 13 December 2026 (Sunday). THE FRAMEWORK PAGE; A POST-PROCESSING AND BACKGROUND BRAINSTORM, ALL ON THE LIST
 
-⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces 12 December session 1's handoff. Delete it at the
+⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces 12 December session 2's handoff. Delete it at the
 end of the session that reads it, once its replacement is written.
 
-**The record:** D-101 in `decisions.md`, the entries dated 12 December (session 2), from "THE LENS, STEP 1 MEASURED" to "THE
-POLISH WAITS FOR CARL's HOMEWORK"; `live-work/structural-note-hero-lens-effects-11-december.md` (now CLOSED). The work is
-pushed at `2458012`; this handoff, the hero row of `current-sprint.md` and the last two D-101 entries in the commit after it.
+**The record:** D-101 in `decisions.md`, the entries dated 13 December (from "THE SHOT FRAMEWORK PAGE" to "THE ARCH TILE: GPT's
+CHOSEN", plus "CARL: THE TARGET REMOVED" beside the 18 November target entry); `live-work/hero-shot-framework-13-december.md`.
+⚠ **NOT COMMITTED** (Carl did not ask): `decisions.md`, `current-sprint.md`, this handoff (staged with `-f`), and
+`.claude/settings.json` (three permission entries from Carl's "always allow" on today's browser prompts: the Chrome tab list,
+threejs.org, threejs.dev — his grants, left as they are).
 
-## ⛔ THE NEXT SESSION — NOTHING SCHEDULED BY CARL
+## ⛔ THE NEXT SESSION (14 December) — "plenty to develop" (Carl); nothing chosen to build yet
 
-- **THE POLISH IS PAUSED until Carl brings his homework.** Carl: *"There are no short cuts, if you try, you get slop. If you
-  research, learn and have a vision - it gets better. Put short, i need to do some homework on the polishing and we will go
-  again."* It restarts from a FRAMEWORK — each shot's purpose and rules, then only techniques that serve them — not from a
-  list of techniques. ⛔ Build nothing as "polish" meanwhile. If Carl wants help, the offer on the table: one page gathering
-  what is already ruled (HOME in stone, no cut out of HOME, camera moves sparingly, one camera placed per shot, cut on
-  movement, no glitch, D-108 pricing, close-ups under the microscope) with each shot's PURPOSE left blank for him to set.
-- **Offered, not chosen (not polish):** measure where the rain close-up's frame time goes (~30 fps headless) — first whether
-  the blobs' marching-cubes field still runs after the blobs have merged into the logo. Ask before starting.
+- Carl: *"weve got a lot through the brainstorming, plenty to develop."* Where to start is HIS. ⛔ Nothing on the list is
+  authorised to build; the polish still restarts from the FRAMEWORK, not from a technique.
+- **The framework page** (`live-work/hero-shot-framework-13-december.md`): Part 1, sixteen rules already ruled, each with Carl's
+  words and source; Part 2, the seven shots with **PURPOSE / MUST SHOW / MUST NOT left BLANK for Carl**; "Not decided here",
+  the list below.
+- **THE LIST (raised, nothing built; each needs a structural note and a measured price before any build):**
+  1. **The transition** (three's `TransitionNode`; dissolve or matte wipe) on ONE of the three light cuts. MEASURED: cut 3
+     (shot 3 → shot 4, STORY 18.33) the lightest, ~44 fps while both angles draw (+6 ms); cut 1 38–39 fps; cut 2 32–33.
+     Cuts 1 and 2 bracket the 2.7 s Cam 2 drop-in. Carl: *"we will not implement yet."* A second camera only for the overlap.
+  2. **The text's glow brought into the hero** (the 9 November selective bloom, `components/showcase/hero-bloom.ts`, approved
+     and built on the sketch bench, never carried into the hero): OFF at HOME; rises with the camera's nearness to the TEXT
+     through shot 1's arc; Carl's method: *"when the arc is completed we dial it up to what we want, then work backwards"*;
+     at shot 3's tint on the text, dialled down or off by eye.
+  3. **Rays off one object, going BACKWARDS** (three's `radialBlur`, direction flipped, our own copy): one object through a
+     mask; the vanishing point a point IN THE WORLD behind it (a screen-fixed centre would flatten). Purpose (Carl): *"our
+     objects exists in a black 3d world, it would be a way to add depth"*. Object and moment: not chosen. Not in close-ups.
+  4. **The afterimage** (three's `AfterImageNode`): 2–3 BURSTS of 0.5–1 s in the blob dance, never the whole dance; each
+     switched off by letting its trails decay (rule 16). Whole-screen: the camera moves most of the dance (still in shot 3's
+     holds ~2 s and Cam 2's 2.7 s). `damp` is per frame: set it from the frame time if built.
+  5. **A background: THE ARCHES** — GPT's bay (`Videos\C2B Films\03 The hero\00 References\Golden Stone Archway in Shadow.png`,
+     the tile x 103 → 920, CHOSEN over Nano Banana's) repeated round ONE curved strip at a real distance (a cyc / matte
+     painting: real parallax; one mesh, one draw; the count free); the code sky and the emblem OUT; our floor fading to black
+     before it (Carl saw the floor problem). ~220° across × ~25–30° up covers every shot as edited (computed). ⚠ It resolves
+     the 26 October orbit ambiguity (*"the logo could be rotating"*) — flagged, Carl's to weigh.
+  - **Depth of field:** NOT reopened; Carl's condition: *"if the scene had some real depth there could be a place for it"*.
+- **The shared foundation (Builder's observation):** every item draws the scene to a picture at the TOP LEVEL (the 12 December
+  lens lesson) and most need a MASK channel (glow, rays, maybe the afterimage). When Carl opens one, that foundation is the
+  first structural note; each effect after it is small.
+- **Offered, not chosen:** (a) stop the blobs' marching-cubes field once the blobs are in and the pool gone (MEASURED: it runs
+  every frame to the story's end, ~4.3–5.5 ms CPU, drawing 0 triangles from STORY 20; does NOT lift the close-up on this PC);
+  (b) a per-layer GPU measurement of the rain close-up (~21 fps headless, ~39 ms of ~46 ms a frame is GPU, not CPU);
+  (c) three's **Inspector** on the bench (per-call GPU timings via timestamp queries — the blind spot of today's probes).
 
-## THIS SESSION (all pushed)
+## THIS SESSION
 
-1. **The word count** (Carl: *"Address the word count issue first"*): `current-sprint.md` 4,718 → 2,244 words — the four
-   longest workstream rows moved VERBATIM to `active-sprints/archive/sprint-3-detail.md`, one summary each. The required read
-   ~8,150 words with a ~1,000-word handoff.
-2. **The lens** (`hero-lens.ts`, BUILT AND REMOVED): step 1 measured — three r185's `pass()` draws the scene NESTED (call
-   depth 1), where no warm-up reaches; option A (redirect the warm-up) built and measured ineffective; option D (the lens draws
-   the scene itself at the top level, three's own target state) cost nothing measurable, the picture identical. Step 2, depth
-   of field on the solidifying / rain close-up: +~9.5 ms a frame, its steps compile at first use. Carl: *"i dont think these
-   lens effects are useful here"*, then the RULE below. The file deleted, the bench restored, `hero-lens.ts` removed from
-   `chunk-scope.json`. All that was learned is in D-101 for any later post-processing.
-3. **The rain-landing stall** (Carl: *"theres a stall when the rain falls"*): the warm-up built the rain phase's pipelines in
-   another STATE than the draw's (the steam's two states on one render object; the opening's lights off; the pool film never
-   warmed). `hero-scene.ts` `warmRainPhase` (`RAIN_PREWARM_S` 4) compiles them again, once, 4 s before phase 1's end, in their
-   draw state. Worst frame 350–400 → 133–166 ms headless. ✔ Carl: *"not noticable"* (reloaded and incognito).
-4. **The stall at the cut to the close-up** was the depth of field's first use — gone with the lens. ✔ Carl: *"its gone and
-   the new dials are gone"*. Progress verdicts; the chunk's approval at its end.
-5. Probes kept (`live-work/scripts/`, `*-12-december.*`): `hero-warm-miss-12-december.mjs` lists every render pipeline three
-   builds SYNCHRONOUSLY in the loop, why (key, render object, shader text), every pipeline release and every frame over
-   100 ms — the instrument for any future first-use stall. ⚠ Still seen, cheap now: the steam, drops, splashes and floor heat
-   re-built at the rain's landing (their state changes there; cause not named).
+1. A PC check at Carl's request (not the project): scam notifications from one site, blocked by Carl in Chrome; nothing
+   downloaded or installed, no remote session, Defender clean.
+2. **The target date REMOVED** (Carl: *"Remove that target"*): `current-sprint.md` Standing reads "No target date".
+3. **The framework page** written; **two measurements** (`live-work/scripts/hero-frame-budget-13-december.mjs`,
+   `hero-dissolve-cost-13-december.mjs`; headless, this PC; ⚠ neither watches GPU time per layer).
+4. The brainstorm (the list above), from three's examples on threejs.dev (the code beside the running page — Carl's tip).
+5. Music, for the films (Carl's and Funky Claude's, not this seat's): the four masters are 8:28 / 9:15 / **17:43** (the hero)
+   / 8:35; the beds LOOP seamlessly; variations on a theme across the phases; NOT Mickey-Mousing (*"this is not the silent
+   movie era"*). Gemini's music download read: MP3, 44.1 kHz, 192 kbps, −11.4 LUFS, true peak +0.3 dBTP.
 
 ## ⛔ CORRECTIONS / RULES GIVEN THIS SESSION
 
-- **CLOSE-UPS ARE UNDER THE MICROSCOPE** (D-101; memory `project_closeups_under_the_microscope.md`): *"we dont need blur,
-  bokeh or bloom. This is a close up to highlight craftmanship ... If anything, we need sharpness and clarity. W are putting
-  ourselves under the microscope for clients to scrutinise at this point."* Scope: the close-ups (the text's glow not reopened).
-- **A FRAMEWORK BEFORE CREATIVE LATITUDE** (memory `feedback_framework_before_creative_freedom.md`): Carl — *"My mistake was not
-  to let you have at it, it was doing so without a framework."* He knows Resolve and its subtext: speak in those terms.
-- **A shape decision is put to Carl even mid-fix** — done twice today (option A, then D), each approved before building.
-- **Measure with Carl's tab idle**: two timing rounds were disturbed today (36 and 67 frames in 3 s) and discarded.
+- **RULE 16 — NO EFFECT POPS ON OR OFF** (Carl: *"your turning off point is important and should be noted."*): an effect is
+  brought in and taken out over time; a trail decays, a glow ramps, a transition has its length (framework Part 1; D-101).
+- **ONE AUTHOR PER PROJECT** (Carl): this seat may READ `C:\Users\Carl Buckley\Music Production` (Funky Claude's) for context,
+  never write there; FC and the Architect never write here. ⚠ BEHAVIOURAL: nothing in this seat's permissions blocks the path
+  (found by listing it). FC has ONLY that folder, not this repo; CLI-only, read-only now; write access promised for the films'
+  backing music.
+- **The transition: the lightest, and only one of the three** (Carl).
 
 ## OPEN (Carl's)
 
-- Unanswered from session 1: the 1 December target in `current-sprint.md` "Standing" has passed; `context-rules.md` is the
-  largest required read (4,448 words, mostly worked cases).
+- The framework's PURPOSE lines; which list item first, if any.
+- `context-rules.md` remains the largest required read (4,448 words, mostly worked cases) — raised 12 Dec, unanswered.
 - From earlier: the plinth's edge line; film 3's title (music → title → cards); the films' hosting; Carl's big jobs; a
   Windows restart.
 
 ## STATE
 
-- **Scope** (`chunk-scope.json` `files`): the Phase 5 four kept open across sessions — `hero-direction.ts`, `camera-bench.tsx`,
-  `hero-scene.ts`, `hero-bench.tsx` — plus `hero-maps.worker.ts`, `hero-wet-floor.ts`, `hero-heat.ts`, `hero-rain.ts` (the
-  last LOCKED by Carl's word: ask before editing). `hero-lens.ts` closed and deleted.
-- The dev server STOPPED at the session's end on Carl's word (*"kill the server"*): the whole `next dev` tree, port 3000 free.
-- Stills and timings of the session in the scratchpad (not kept).
+- **Scope** (`chunk-scope.json`) UNCHANGED: the Phase 5 four kept open (`hero-direction.ts`, `camera-bench.tsx`,
+  `hero-scene.ts`, `hero-bench.tsx`) plus `hero-maps.worker.ts`, `hero-wet-floor.ts`, `hero-heat.ts`, `hero-rain.ts` (the last
+  LOCKED by Carl's word). No code changed this session.
+- The dev server STOPPED (the whole `next dev` tree, port 3000 free).
+- Images: the arch and Gemini's bay copied into `00 References`; the tiled strips in the scratchpad (not kept).
