@@ -30,6 +30,7 @@ kept like an EDL), memory notes as named.
 | 14 | **The showcase standard:** the best showcase of THAT object, route chosen per object | *"the beat quality showcase for a particular object. How we get there must be object dependent"* | D-106 |
 | 15 | **§14a:** effects caused by the world, not layered on it; restraint; a theme with variations | *"Effects should feel caused by the world, not layered on top of it"* | ethos §14a |
 | 16 | **⛔ No effect pops on or off.** An effect is brought in and taken out over time, never switched in one frame: a trail effect stops laying new trails and lets the old ones DECAY; a glow ramps; a transition has its length. Raised by the Builder on the afterimage; Carl made it a note | *"your turning off point is important and should be noted."* | D-101, 13 Dec |
+| 17 | **⛔ Smooth movement between assets, everywhere.** The movement between assets is part of every asset's quality | *"Building assets is one thing, if there is not smooth movementr between assets this will denigrate any asset, no matter how well its built."*; for everywhere: *"yrs for everywhere"* | D-101, 14 Dec |
 
 **The test for any polish technique, from these:** *does it serve THIS shot's purpose, does it break a rule above, and what
 does it cost (rule 13)?* A technique that cannot answer the first question is not proposed.
@@ -47,11 +48,17 @@ its purpose is repeated here.
 - **Ruled:** HOME first, no cut out of it (rules 1–3); the move leaves only once the 2D is gone; text and subtext never out of
   shot during the arc. *"No one, short of Web Devs, are going to expect the camera to move. This is why this move is more
   powerful than a cut to Cam 2."*
-- **PURPOSE:**
-- **MUST SHOW:**
-- **MUST NOT:**
-- ⏸ *Written after the glow is set on the bench (Carl, 14 December 2026: "We cannot know until we move the dials and see
-  what looks right. Numbers in theory are one thing, numbers in practice another.")*
+- **PURPOSE** (Carl, 14 December 2026): **_"Shot 1 literally draws them in. They go from a website voyeur to being pulled
+  in."_** (house rule 5). *"Shot 1 starts off as a traditional Hero from Home."* *"Camera movement will not
+  be expected."* *"From close up the text is showcased, from the angle we are at it is almost pointing"* — its lines run to
+  a vanishing point (Carl: *"Does it not have a vanishing point?"*), to the right, where the logo arrives: **the text LEADS
+  THE USER to it** (Carl confirmed the reading: *"Your reading is right ... Look at the q+a. The way i described it as
+  leading the user."* — the Q&A's purpose, R-077: *"to gently guide and lead the user"*).
+- **MUST SHOW:** *"Its imperitive from Home users can see the 3d text emerge."* Then the text showcased from close up.
+- **MUST NOT:** *"What definately shouldnt happen is a long gap where nothing happens. Users might navigate away."* Movement
+  that is not smooth between assets — house rule 17.
+- (Written after the glow was set on the bench, as Carl asked: *"We cannot know until we move the dials and see what looks
+  right."* The glow as built: D-101, 14 December.)
 
 ### SHOT 2 — Cam 2: into the thick of it (the first cut)
 - **What happens:** a drop-in over shot 1's held end: close to the plinth, looking left, the blobs filling the frame.
