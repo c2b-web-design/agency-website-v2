@@ -13,6 +13,7 @@ import { HERO_UNITS_PER_CM } from "./hero-frame";
 // ⛔ 10 December 2026: THE DIRECTED EDIT, played (the player, below) — its ONE SOURCE
 import { BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, HIGH_SHOT, highCutAfterLandS, highPoseAt, DRY_PATH, dryPathPoseAt, dryPose, DRY_TEASE, dryTeasePoseAt, EDIT, PLINTH_MOVE, plinthMovePoseAt, plinthPose, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
 import { RAIN_MAX_DROPS } from "./hero-rain";
+import { createHeroPost, type HeroPost } from "./hero-post";
 import { LOGO_OUTLINE } from "@/components/about/logo-mark-outline";
 
 /**
@@ -209,6 +210,25 @@ export default function HeroBench() {
     const flowing = !optA;
     const hero = createHeroScene(w / h, { opening: optA ? "a" : "flow" });
     const { scene, camera, settings } = hero;
+
+    // ⛔ THE POST-PROCESSING FOUNDATION (`hero-post.ts`; 14 December 2026, session 2; the structural note APPROVED, D-101):
+    // SWITCHED — the plain draw as before, the foundation only in an effect's window. STEP 1, THE PROBE (strength 0, nothing
+    // meant to change): OFF unless asked — `?post=shot1` (shot 1's window: the opening's move to the cut to Cam 2) or
+    // `?post=always` (every frame: the identity checks at any moment). Built once the renderer exists.
+    // ⛔ `?post=glow` (14 December 2026; Carl: *"position the camera next to the text in the approx shot position. Then move
+    // the dial"*): the foundation draws whenever either of the Glow folder's two line dials is above 0 — plain at 0
+    const postMode = new URLSearchParams(window.location.search).get("post") ?? "off";
+    let post: HeroPost | null = null;
+    const postWindow = () => {
+      if (postMode === "always") return true;
+      if (postMode === "glow") return !!post && post.strength.value > 0 && (post.headLevel.value > 0 || post.subLevel.value > 0);
+      if (postMode !== "shot1") return false;
+      const d = hero.direction;
+      if (!d.storyStarted) return d.moveAt >= 0 && d.openingT >= d.moveAt;
+      return d.storyT < d.liftoffS - EDIT.cam2InBeforeLiftoffS;
+    };
+    // THE FRAME's DRAW — the loop's, and the one a harness judging an effect must call (`__heroBench.draw`)
+    const draw = () => (post ? post.draw(postWindow()) : renderer!.render(scene, camera));
 
     // ⛔ THE GRID FLOOR — a GUIDE, bench only, drawn APART from the field (so nothing puddles into it) at the scene's
     // `FLOOR_Y` (the subtext's y tips). Carl: *"without a floor, everything is floating in space for me, it would be good to
@@ -839,7 +859,7 @@ export default function HeroBench() {
       // ⛔ PHASE 2, THE RAIN: the scene's GPU step before the draw (D-101, 14 November 2026 — the one new call)
       hero.compute(renderer!);
       buildMouldLine();
-      renderer!.render(scene, camera);
+      draw();
       stats!.update();
       // ⛔ THE FLOWING OPENING: the HTML headline goes as the 3D starts growing back from under it; each line once its 3D letters are all in
       if (flowing) {
@@ -949,7 +969,9 @@ export default function HeroBench() {
       window.addEventListener("resize", onWindowResize);
 
       if (process.env.NODE_ENV !== "production") {
-        (window as unknown as { __heroBench?: unknown }).__heroBench = { backend, hero, settings, renderer: r, scene, camera, controls, pose };
+        // `draw`: the frame as the loop draws it (plain, or through the post foundation in its window) — a harness judging an
+        // effect calls THIS, not `renderer.render` (14 December 2026)
+        (window as unknown as { __heroBench?: unknown }).__heroBench = { backend, hero, settings, renderer: r, scene, camera, controls, pose, draw, postMode };
       }
       await hero.ready;
       if (!live) return;
@@ -974,6 +996,24 @@ export default function HeroBench() {
       performance.mark("hero:FirstCompileDone");
       if (!live) return;
       renderer.setAnimationLoop(animate);
+      // ⛔ THE FOUNDATION's WARM-UP IN THE BACKGROUND, the loop running (`hero-post.ts`'s header: safe while drawing; the
+      // window stays plain until it is done, the skips counted). Only when asked for (`?post=`)
+      if (postMode !== "off") {
+        const p = createHeroPost(renderer, scene, camera, () => hero.text);
+        post = p;
+        if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as { __heroBench: object }).__heroBench, { post });
+        // ⛔ THE GLOW's DIALS (Carl, 14 December 2026; D-101): TWO, one a line (*"the subtext is snaller. we may need 2
+        // dials"*) — 0 = none (both 0: the plain path under `?post=glow`) — and the SPREAD: how far it radiates from the
+        // letters (low: held to the finest blur levels, tight; high: the widest levels, a haze). What the bloom ADDS to the ice
+        if (gui) {
+          const g = gui.addFolder("Glow (post-processing)");
+          const dials = { head: p.headLevel.value, sub: p.subLevel.value, spread: p.radius.value };
+          g.add(dials, "head", 0, 1.5, 0.005).name("headline glow").onChange((v: number) => void (p.headLevel.value = v));
+          g.add(dials, "sub", 0, 1.5, 0.005).name("subtext glow").onChange((v: number) => void (p.subLevel.value = v));
+          g.add(dials, "spread", 0, 1, 0.01).name("glow spread").onChange((v: number) => void (p.radius.value = v));
+        }
+        post.warm().then(() => void performance.mark("hero:PostWarmDone"));
+      }
     };
     start().catch((e: unknown) => {
       container.dataset.heroError = String(e);
@@ -998,6 +1038,7 @@ export default function HeroBench() {
       (grid?.material as THREE.Material | undefined)?.dispose();
       mouldLine?.geometry.dispose();
       (mouldLine?.material as THREE.Material | undefined)?.dispose();
+      post?.dispose();
       hero.dispose();
       renderer?.domElement.remove();
       renderer?.dispose();

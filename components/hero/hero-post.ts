@@ -1,0 +1,406 @@
+import * as THREE from "three";
+import { MeshBasicNodeMaterial, NodeMaterial, QuadMesh, RenderTarget, type WebGPURenderer } from "three/webgpu";
+import { color, dot, float, Fn, int, Loop, luminance, mix, normalView, positionViewDirection, pow, saturate, smoothstep, texture, uniform, uniformArray, uv, vec4 } from "three/tsl";
+import { HERO_TEXT_ACRYLIC } from "@/components/showcase/hero-text-material";
+import { HERO_BLOOM_DIALS } from "@/components/showcase/hero-bloom";
+
+/**
+ * ⛔ THE HERO's POST-PROCESSING FOUNDATION (14 December 2026, session 2; D-101). The structural note
+ * `live-work/structural-note-hero-post-foundation-14-december.md`, APPROVED by Carl (*"Approval given. Proceed"*), its four
+ * rulings as recommended. STEP 1, THE PROBE: the foundation, the text's mask and the glow's blur, all at strength 0 — the
+ * picture must be identical to the plain path; nothing visible is meant to change.
+ *
+ * THE PATH (only while an effect's window is open; the plain `renderer.render(scene, camera)` everywhere else, untouched):
+ *   1. THE SCENE at the TOP LEVEL into `sceneTarget` — a copy of three r185's own hidden frame-buffer target (`Renderer.js`
+ *      `_getFrameBufferTarget`, :1425: RGBA, the output buffer type, the renderer's samples, depth, no stencil, the working
+ *      colour space). Three keys a render context by ATTACHMENT STATE + MRT + call depth (`RenderContexts.js:41–57`), not by
+ *      the target object — so the scene's draw here meets the SAME render context, render objects and pipelines as the plain
+ *      path: every warm-up already made lands. ⚰️ NOT three's `pass()`: it draws the scene NESTED (call depth 1), where no
+ *      warm-up reaches (12 December, the lens).
+ *   2. THE MASK: a second, NARROW draw — the text only, as STAND-INS in a scene of their own (`maskScene`, below: three keeps
+ *      one lights node per scene), each through a mask material (Unreal's Custom Depth): the 9 November glow's own edge — the ice × Fresnel × glow of `heroTextMaterial`, its
+ *      values from `HERO_TEXT_ACRYLIC` — into `maskTarget` (single sample, its own depth). No existing pipeline changes: the
+ *      mask's materials are new, built by our own call. ⚰️ NOT MRT (the note, decision 2: an extra output re-keys every
+ *      material in the scene while background warm-ups build from the renderer's live MRT).
+ *   3. THE GLOW's BLUR: three's UnrealBloom ALGORITHM, written here as our own passes (high pass, five mips of separable
+ *      Gaussian at half resolution, kernels 6–22, the mip sum lerped by `radius` × `strength`) — the approved dials
+ *      (`HERO_BLOOM_DIALS`). ⛔ WHY NOT three's `bloom()` (the note's decision 3, route 1, FOUND AT THE SOURCE before the
+ *      build): `BloomNode` draws its passes inside `updateBefore` of the material that uses it — NESTED (call depth 1;
+ *      `Renderer.js:644`, `:1540`, `:1589`) — through a quad PRIVATE to its module (`BloomNode.js`, `_quadMesh`): no
+ *      `compileAsync` (always call depth 0, `:911`) can reach the render objects it draws with. Route 2, the approved
+ *      fallback: every pass an ordinary `QuadMesh` drawn at the top level and warmed on the SAME object.
+ *   4. THE COMPOSITE (`scene + glow · alpha`, the 9 November formula at the hero's opaque alpha) drawn to the canvas THROUGH
+ *      THREE's OWN OUTPUT PASS: the renderer's tone mapping and colour space are left alone, so three draws the composite
+ *      into its frame-buffer target and converts it exactly as it converts the plain path (`NodeManager.js:904`). The
+ *      identity is by construction: at strength 0 the composite writes the scene's texel unchanged (nearest-filtered).
+ *      The price: one extra full-screen quad in the window (Inspector: "hero post: composite").
+ *
+ * ⛔ THE WARM-UP (`warm`): every quad and the mask built by `compileAsync` on the object that draws it, with its target
+ * bound AT THE CALL (the render context is captured there, `Renderer.js:911`); the asynchronous node build afterwards reads
+ * only the live MRT (none, here) and the target's number type (all float: the same) — so it may run while the loop draws.
+ * The window is NOT opened before the warm-up is done (`draw` stays plain; the skips are COUNTED in `info.coldSkips`).
+ *
+ * ⚠ OPEN FOR THE GLOW's CHUNK (not the probe's): the mask ignores the text's REVEAL (a stand-in draws its letters whole —
+ * a subtext not yet revealed would glow: MEASURED, `live-work/hero-post-probe-14-december.md`); OCCLUSION by the logo (the mask has its own depth: nothing
+ * else is in it) — measured in step 1.
+ */
+
+export type HeroPostInfo = {
+  /** the warm-up finished; failures listed */
+  warmed: boolean;
+  warmMs: number;
+  failed: string[];
+  /** frames the window asked for the foundation before the warm-up was done (drawn plain instead) */
+  coldSkips: number;
+  /** frames drawn through the foundation */
+  frames: number;
+  /** the scene target's size (drawing-buffer px) */
+  size: [number, number];
+  /** a throw turned the foundation off for the session (the frame drawn plain) */
+  dead: string | null;
+};
+
+export type HeroPost = {
+  /** THE FRAME: through the foundation when `on` (and warmed, and alive), else the plain path */
+  draw(on: boolean): void;
+  /** the background warm-up (see the header) */
+  warm(): Promise<void>;
+  /** the master strength (1; 0 = nothing added) */
+  readonly strength: { value: number };
+  /** the HEADLINE's glow (Carl's dial; 0 = none) */
+  readonly headLevel: { value: number };
+  /** the glow's spread: 0 keeps it to the finest blur levels, 1 leans on the widest (three's bloom `radius`) */
+  readonly radius: { value: number };
+  /** the SUBTEXT's glow (Carl's dial; 0 = none) */
+  readonly subLevel: { value: number };
+  readonly info: HeroPostInfo;
+  /** the targets, for checks (frozen-frame read-backs) */
+  readonly targets: { scene: RenderTarget; mask: RenderTarget };
+  dispose(): void;
+};
+
+const N_MIPS = 5;
+const KERNELS = [6, 10, 14, 18, 22];
+const FACTORS = [1.0, 0.8, 0.6, 0.4, 0.2];
+
+export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, maskObjects: () => THREE.Object3D | null): HeroPost {
+  const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  const w0 = Math.max(1, size.x);
+  const h0 = Math.max(1, size.y);
+
+  // 1. THE SCENE's TARGET — three's own frame-buffer target's settings (the header). Nearest: the composite copies texels
+  const sceneTarget = new RenderTarget(w0, h0, {
+    depthBuffer: renderer.depth,
+    stencilBuffer: renderer.stencil,
+    type: renderer.getOutputBufferType(),
+    format: THREE.RGBAFormat,
+    colorSpace: THREE.ColorManagement.workingColorSpace as THREE.ColorSpace,
+    generateMipmaps: false,
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    samples: renderer.samples,
+  });
+  sceneTarget.texture.name = "hero post: scene";
+
+  // 2. THE MASK — single sample, half float (the 9 November mask was the scene pass's half-float MRT), its own depth.
+  // ⛔ AT HALF RESOLUTION (Carl, 14 December 2026: *"do the savings now"*): the blur starts at half (`bright`), so a full-res
+  // mask was read at every other pixel anyway — measured 0.8–0.9 ms a frame at full resolution (the probe record)
+  const maskTarget = new RenderTarget(Math.max(1, Math.floor(w0 * 0.5)), Math.max(1, Math.floor(h0 * 0.5)), { depthBuffer: true, type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  maskTarget.texture.name = "hero post: mask";
+  const s = HERO_TEXT_ACRYLIC;
+  // the SAME edge as `heroTextMaterial`'s `glowMRT` (N·V in view space, the Fresnel, the ice, the glow)
+  const facing = saturate(dot(normalView, positionViewDirection));
+  const edge = color(s.glowColor).mul(pow(float(1).sub(facing), uniform(s.power))).mul(uniform(s.glow));
+  // ⛔ TWO DIALS, ONE A LINE (Carl, 14 December 2026: *"As i have mentioned the subtext is snaller. we may need 2 dials"*):
+  // the headline's mask × `headLevel`, the subtext's × `subLevel` — each the glow's strength for that line (0 = none). The
+  // blur is linear in its input (threshold 0), so each line's glow scales with its own dial
+  const headLevel = uniform(0);
+  const subLevel = uniform(0);
+  const maskColour = vec4(edge.mul(headLevel), 1);
+  const subMaskColour = vec4(edge.mul(subLevel), 1);
+  // one mask material PER SOURCE MATERIAL: it carries the source's `positionNode` (the headline's depth growth, `squash`), so
+  // the mask follows the letters' shape; made when the stand-ins are (the warm-up), so each is warmed
+  const maskMaterials = new Map<THREE.Material, MeshBasicNodeMaterial>();
+  const maskMaterialFor = (src: THREE.Material) => {
+    let m = maskMaterials.get(src);
+    if (!m) {
+      m = new MeshBasicNodeMaterial();
+      m.colorNode = /subtext/i.test(src.name) ? subMaskColour : maskColour;
+      const pos = (src as unknown as { positionNode?: { isNode?: boolean } | null }).positionNode;
+      if (pos?.isNode) (m as unknown as { positionNode: unknown }).positionNode = pos;
+      m.side = src.side;
+      m.fog = false;
+      m.name = `hero post: the text's mask (${src.name || "text"})`;
+      maskMaterials.set(src, m);
+    }
+    return m;
+  };
+
+  // 3. THE GLOW's BLUR — three's UnrealBloom algorithm (`BloomNode.js`), our own passes
+  // the master strength: 1 (the two line dials set the glow; 0 here = nothing added whatever they say)
+  const strength = uniform(1);
+  const radius = uniform(HERO_BLOOM_DIALS.radius);
+  const threshold = uniform(HERO_BLOOM_DIALS.threshold);
+  // ⛔ WITH A DEPTH BUFFER, though nothing tests depth (MEASURED 14 December, `hero-post-warm-miss-14-december.mjs`): three
+  // r185's `compileAsync` sets the render context's depth from the RENDERER (`renderContext.depth = this.depth`, `:911` ff.),
+  // the draw from the TARGET — a depthless target warmed as "depth24plus" and drew as "": every pass rebuilt at first use
+  const halfTarget = (name: string) => {
+    const t = new RenderTarget(1, 1, { depthBuffer: true, type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    t.texture.name = name;
+    return t;
+  };
+  const bright = halfTarget("hero post: bright");
+  const horizontal = Array.from({ length: N_MIPS }, (_, i) => halfTarget(`hero post: h${i}`));
+  const vertical = Array.from({ length: N_MIPS }, (_, i) => halfTarget(`hero post: v${i}`));
+  const glowTarget = halfTarget("hero post: glow");
+
+  // ⛔ EACH QUAD IN ITS OWN SCENE (MEASURED 14 December): drawn bare, a quad's render list is keyed by the QUAD
+  // (`_renderScene`: `_renderLists.get(scene, camera)`) but warmed under three's empty module scene (`compileAsync`'s
+  // `sceneRef`): two lists, two lights nodes, two render objects — the warm-up missed. A Scene makes both the same
+  const quad = (name: string, fragment: NodeMaterial["fragmentNode"]) => {
+    const m = new NodeMaterial();
+    m.fragmentNode = fragment;
+    m.name = name;
+    const q = new QuadMesh(m);
+    q.name = name;
+    const holder = new THREE.Scene();
+    holder.name = name;
+    holder.add(q);
+    return { q, holder };
+  };
+  type Quad = ReturnType<typeof quad>;
+  const drawQuad = (x: Quad) => renderer.render(x.holder, x.q.camera);
+  // the high pass (three's `luminosityHighPass`; threshold 0: the mask is already the selection)
+  const highPass = quad(
+    "hero post: high pass",
+    Fn(() => {
+      const input = texture(maskTarget.texture, uv());
+      const a = smoothstep(threshold, threshold.add(0.01), luminance(input.rgb));
+      return mix(vec4(0), input, a);
+    })(),
+  );
+  // the separable Gaussian (three's `_getSeparableBlurMaterial`): the loop IN THE SHADER (a JS-unrolled loop is inlined by
+  // D3D: the 10 November 130 s compile); one pass a direction a mip
+  const invSizes = Array.from({ length: N_MIPS }, () => uniform(new THREE.Vector2(1, 1)));
+  const blur = (src: THREE.Texture, mip: number, dir: [number, number], name: string) => {
+    const k = KERNELS[mip];
+    const sigma = k / 3;
+    const coefficients = Array.from({ length: k }, (_, i) => (0.39894 * Math.exp((-0.5 * i * i) / (sigma * sigma))) / sigma);
+    const weights = uniformArray(coefficients, "float");
+    const direction = uniform(new THREE.Vector2(dir[0], dir[1]));
+    return quad(
+      name,
+      Fn(() => {
+        const at = uv();
+        // (the element read as a float: three's typings give `uniformArray`'s elements an untyped node)
+        const weight = (i: Parameters<typeof weights.element>[0]) => float(weights.element(i) as unknown as number);
+        const sum = texture(src, at).rgb.mul(weight(0)).toVar();
+        Loop({ start: int(1), end: int(k), type: "int", condition: "<" }, ({ i }) => {
+          const offset = direction.mul(invSizes[mip]).mul(float(i));
+          sum.addAssign(texture(src, at.add(offset)).rgb.add(texture(src, at.sub(offset)).rgb).mul(weight(i)));
+        });
+        return vec4(sum, 1);
+      })(),
+    );
+  };
+  const blurs: { q: Quad; target: RenderTarget }[] = [];
+  let input: THREE.Texture = bright.texture;
+  for (let i = 0; i < N_MIPS; i++) {
+    blurs.push({ q: blur(input, i, [1, 0], `hero post: blur h${i}`), target: horizontal[i] });
+    blurs.push({ q: blur(horizontal[i].texture, i, [0, 1], `hero post: blur v${i}`), target: vertical[i] });
+    input = vertical[i].texture;
+  }
+  // the mips' sum (three's `compositePass`): each mip × lerp(factor, 1.2 − factor, radius), × strength
+  const glowSum = quad(
+    "hero post: glow sum",
+    Fn(() => {
+      const mips = vertical.map((t, i) => texture(t.texture, uv()).mul(mix(float(FACTORS[i]), float(1.2 - FACTORS[i]), radius)));
+      return mips[0].add(mips[1]).add(mips[2]).add(mips[3]).add(mips[4]).mul(strength);
+    })(),
+  );
+
+  // 4. THE COMPOSITE — the 9 November formula's opaque case, in LINEAR: three's own output pass converts it.
+  // ⛔ NOT STRAIGHT TO THE CANVAS (the ~1 ms saving, Carl's "do the savings now", 14 December 2026 — FOUND AT THE SOURCE,
+  // not taken): a canvas pipeline's key reads the renderer's LIVE output colour space and sample count when it is built
+  // (`WebGPUUtils.js` `getCurrentColorSpace` :184, `getSampleCountRenderContext` :232), and a background build happens
+  // later — with the output switched off only around the composite's draw (as `RenderPipeline` does) the warm-up builds
+  // the wrong pipeline and the draw rebuilds it on the frame; holding the switch across the build would corrupt the scene's
+  // own warm-ups and frames meanwhile
+  const composite = quad(
+    "hero post: composite",
+    Fn(() => {
+      const c = texture(sceneTarget.texture, uv());
+      const g = texture(glowTarget.texture, uv());
+      return vec4(c.rgb.add(g.rgb.mul(c.a)), c.a);
+    })(),
+  );
+
+  const passes: { q: Quad; target: RenderTarget }[] = [{ q: highPass, target: bright }, ...blurs, { q: glowSum, target: glowTarget }];
+
+  // sizes follow the drawing buffer (the root zoom: DPR × zoom, `hero-bench.tsx`)
+  const fit = () => {
+    renderer.getDrawingBufferSize(size);
+    const w = Math.max(1, size.x);
+    const h = Math.max(1, size.y);
+    if (sceneTarget.width === w && sceneTarget.height === h && bright.width > 1) return;
+    sceneTarget.setSize(w, h);
+    let rx = Math.max(1, Math.floor(w * 0.5));
+    let ry = Math.max(1, Math.floor(h * 0.5));
+    bright.setSize(rx, ry);
+    maskTarget.setSize(rx, ry);
+    glowTarget.setSize(rx, ry);
+    for (let i = 0; i < N_MIPS; i++) {
+      horizontal[i].setSize(rx, ry);
+      vertical[i].setSize(rx, ry);
+      invSizes[i].value.set(1 / rx, 1 / ry);
+      rx = Math.max(1, Math.floor(rx / 2));
+      ry = Math.max(1, Math.floor(ry / 2));
+    }
+  };
+
+  // ⛔ THE MASK IS ITS OWN SCENE OF STAND-INS (MEASURED 14 December, `hero-post-warm-miss-14-december.mjs`, run 2). Three r185
+  // keeps ONE lights node PER SCENE (`Lighting.js` `getNode(scene)`), rewritten by every draw of that scene: drawn from the
+  // hero's scene, the mask (0 lights) and the scene (3) took turns in the one node, and the background warm-ups build from
+  // whatever it holds at that moment — the mask warmed with 3 lights, rebuilt at its draw (a second camera did not separate
+  // them: run 2). So the mask draws `maskScene`: for each text mesh a STAND-IN — the SAME geometry, its mask material, the
+  // source's world matrix and world visibility copied each use (`syncMask`). Its own lights node (none), its own render list:
+  // the warm-up and the draw meet the same render objects. ⚰️ Run 1: an override material on the hero's scene, by layer.
+  const maskScene = new THREE.Scene();
+  maskScene.name = "hero post: the mask";
+  const maskCamera = new THREE.PerspectiveCamera();
+  maskCamera.name = "hero post: the mask's camera";
+  const standIns = new Map<THREE.Mesh, THREE.Mesh>();
+  const worldVisible = (o: THREE.Object3D) => {
+    for (let x: THREE.Object3D | null = o; x; x = x.parent) if (!x.visible) return false;
+    return true;
+  };
+  const syncMask = (forceVisible: boolean) => {
+    const seen = new Set<THREE.Mesh>();
+    maskObjects()?.traverse((o) => {
+      const src = o as THREE.Mesh;
+      if (!src.isMesh) return;
+      seen.add(src);
+      let p = standIns.get(src);
+      if (!p) {
+        p = new THREE.Mesh(src.geometry, maskMaterialFor(Array.isArray(src.material) ? src.material[0] : src.material));
+        p.name = `hero post: stand-in for ${src.name || "text"}`;
+        p.matrixAutoUpdate = false;
+        p.matrixWorldAutoUpdate = false;
+        maskScene.add(p);
+        standIns.set(src, p);
+      }
+      if (p.geometry !== src.geometry) p.geometry = src.geometry;
+      p.matrixWorld.copy(src.matrixWorld);
+      p.renderOrder = src.renderOrder;
+      p.visible = forceVisible || worldVisible(src);
+      p.frustumCulled = forceVisible ? false : src.frustumCulled;
+    });
+    for (const [src, p] of standIns) {
+      if (seen.has(src)) continue;
+      maskScene.remove(p);
+      standIns.delete(src);
+    }
+    maskCamera.copy(camera as THREE.PerspectiveCamera, false);
+    maskCamera.updateMatrixWorld(true);
+  };
+  // the clear: 0 (the renderer's clear colour is shared) — set and PUT BACK around each use
+  const clearColor = new THREE.Color();
+  const withClearZero = <T>(call: () => T): T => {
+    const alpha = renderer.getClearAlpha();
+    renderer.getClearColor(clearColor);
+    renderer.setClearColor(0x000000, 0);
+    try {
+      return call();
+    } finally {
+      renderer.setClearColor(clearColor, alpha);
+    }
+  };
+
+  const info: HeroPostInfo = { warmed: false, warmMs: -1, failed: [], coldSkips: 0, frames: 0, size: [w0, h0], dead: null };
+
+  const plain = () => renderer.render(scene, camera);
+
+  const throughPost = () => {
+    fit();
+    const bound = renderer.getRenderTarget();
+    try {
+      // 1. the scene, at the top level
+      renderer.setRenderTarget(sceneTarget);
+      renderer.render(scene, camera);
+      // 2. the mask
+      renderer.setRenderTarget(maskTarget);
+      syncMask(false);
+      withClearZero(() => renderer.render(maskScene, maskCamera));
+      // 3. the blur
+      for (const p of passes) {
+        renderer.setRenderTarget(p.target);
+        drawQuad(p.q);
+      }
+      // 4. the composite, through three's own output pass
+      renderer.setRenderTarget(bound);
+      drawQuad(composite);
+      info.frames++;
+    } finally {
+      renderer.setRenderTarget(bound);
+    }
+  };
+
+  return {
+    draw(on) {
+      if (!on || info.dead) return plain();
+      if (!info.warmed) {
+        info.coldSkips++;
+        return plain();
+      }
+      try {
+        throughPost();
+      } catch (e) {
+        // ⛔ A THROW TURNS THE FOUNDATION OFF FOR THE SESSION and the frame is drawn plain (the 9 November rule: the renderer's
+        // state is put back first — `throughPost`'s finally, `withClearZero`'s finally)
+        info.dead = String(e).slice(0, 300);
+        console.error("[hero post] the foundation failed; drawing plain", e);
+        plain();
+      }
+    },
+    async warm() {
+      const t0 = performance.now();
+      fit();
+      const builds: Promise<void>[] = [];
+      const bound = renderer.getRenderTarget();
+      const at = (target: RenderTarget | null, call: () => Promise<void>, label: string) => {
+        renderer.setRenderTarget(target);
+        try {
+          builds.push(call().catch((e: unknown) => void info.failed.push(`${label}: ${String(e).slice(0, 120)}`)));
+        } finally {
+          renderer.setRenderTarget(bound);
+        }
+      };
+      // the mask: every stand-in shown (and not culled) for `compileAsync`'s synchronous gather only
+      if (maskObjects()) {
+        syncMask(true);
+        at(maskTarget, () => withClearZero(() => renderer.compileAsync(maskScene, maskCamera)), "mask");
+        syncMask(false);
+      } else info.failed.push("mask: no objects yet");
+      // the blur's passes, each against its own target; the composite against the canvas (three's frame-buffer target)
+      for (const p of passes) at(p.target, () => renderer.compileAsync(p.q.holder, p.q.q.camera), p.q.q.name);
+      at(null, () => renderer.compileAsync(composite.holder, composite.q.camera), composite.q.name);
+      await Promise.all(builds);
+      info.warmMs = Math.round(performance.now() - t0);
+      info.warmed = true;
+    },
+    strength,
+    radius,
+    headLevel,
+    subLevel,
+    get info() {
+      return { ...info, size: [sceneTarget.width, sceneTarget.height] as [number, number] };
+    },
+    targets: { scene: sceneTarget, mask: maskTarget },
+    dispose() {
+      // ⛔ every target and material is ours to free (9 November: `RenderPipeline.dispose()` freed only its quad)
+      for (const t of [sceneTarget, maskTarget, bright, glowTarget, ...horizontal, ...vertical]) t.dispose();
+      for (const m of maskMaterials.values()) m.dispose();
+      for (const p of [...passes, { q: composite }]) (p.q.q.material as THREE.Material).dispose();
+    },
+  };
+}

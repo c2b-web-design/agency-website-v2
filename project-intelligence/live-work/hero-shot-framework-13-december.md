@@ -50,6 +50,8 @@ its purpose is repeated here.
 - **PURPOSE:**
 - **MUST SHOW:**
 - **MUST NOT:**
+- ⏸ *Written after the glow is set on the bench (Carl, 14 December 2026: "We cannot know until we move the dials and see
+  what looks right. Numbers in theory are one thing, numbers in practice another.")*
 
 ### SHOT 2 — Cam 2: into the thick of it (the first cut)
 - **What happens:** a drop-in over shot 1's held end: close to the plinth, looking left, the blobs filling the frame.
@@ -119,6 +121,10 @@ its purpose is repeated here.
     HOME; rising with the camera's nearness to the text through shot 1's arc, to the approved strength (*"As if the cameras
     proximity caused the effect"*); at shot 3's tint on the text, dialled down or off by eye. Method: the strength set by eye
     at the arc's END first, then the ramp worked backwards to 0 at HOME.
+    ⛔ **Carl, 14 December 2026 (D-101):** set BY HAND on the bench with the camera by the text; *"very subtle"* (it spills
+    onto the adjacent letters); the set value a CEILING, *"it must not exceed that"*; 0 at HOME, rising with nearness;
+    KEPT ON through the swing round to the blobs at first, then judged (*"it may have to be dialed down or turned off at
+    this point"*). Why it was left out at HOME: legibility. The subtext's level apart (*"The subtext is smaller"*).
   - **Rays off an object, going BACKWARDS** (three's `radialBlur`, direction flipped: the rays recede into the scene
     towards a point behind the object). One object only, through a mask. The object and the moment: not yet chosen. Not in
     the close-ups (rule 10).
