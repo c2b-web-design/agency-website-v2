@@ -91,7 +91,7 @@ its purpose is repeated here.
 
 ### SHOT 5 — the drying: the establishing wide, then the tease
 - **What happens:** square on, centred; the cloth fades in; the circle through it (the gold hidden behind it, rule 12); the
-  fall in a still frame; the tease (the aim tilts down, the lens zooms 45° → 32°), cut on the move.
+  fall in a still frame; the tease, cut on the move. ⚠ *Corrected 14 December 2026 (session 3): the tease is a DOLLY (15% toward the gold) with the aim tilting down, from 0.3 s after the landing, the plinth starting to rise (`DRY_TEASE`, Carl 11 December s2: "moving the camera to get the same effect"); this line said "the lens zooms 45° → 32°", take 1's.*
 - **Ruled:** *"here is the establishing shot after the close up."*; the tease: *"The zoom gets you closer and teases, the next
   shot is the "money shot"."* Its crane up is still a PROPOSED take.
 - **PURPOSE:**
