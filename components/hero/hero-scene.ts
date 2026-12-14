@@ -1480,6 +1480,11 @@ export type HeroScene = {
   openingInfo: { t: number; ready: boolean; subAtS: number; fadeAtS: number; done: boolean; lit: number; logoOpacity: number; flowing: boolean; growAt: number; headDepth: number; subExtrudeAt: [number, number]; subDone: [boolean, boolean]; beats: { moveAt: number; arriveAt: number; revealEnd: number } };
   /** the blobs' centres this frame, world units (born blobs only) — a READ-OUT for checks */
   blobs: number[][];
+  /** ⛔ THE MERGES since the emission: each pair of blobs whose surfaces joined, as its STORY time (the afterimage's trigger;
+   *  14 December 2026, D-101). A proxy from the centres (`updateCubes`) */
+  readonly merges: readonly number[];
+  /** the blobs' drawn mesh (the field's geometry, live) — the afterimage's mask draws a stand-in of it (`hero-post.ts`) */
+  readonly blobsView: THREE.Mesh;
   /** THE FLOW MAP (`FLOW`), once the logo is in — a READ-OUT for checks: its texture (half floats, RGBA) and frame (cm) */
   flow: { tex: THREE.DataTexture; minX: number; minY: number; sizeX: number; sizeY: number; check: FlowMap["check"] } | null;
   /** THE RE-FORMING's plan (`REFORM`), once it has started — a READ-OUT for checks: emission seconds, the fill share */
@@ -2986,6 +2991,10 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   // the shared dance clock (the example's `time`), from the emission
   let danceT = 0;
   let blobRead: number[][] = [];
+  // ⛔ THE MERGES (`updateCubes`): the pairs joined last frame (key: lower id × 64 + higher), and each merge's STORY time since
+  // the emission — the afterimage's trigger (`hero.merges`)
+  let joinedPairs = new Set<number>();
+  let mergeTimes: number[] = [];
   /** blob i's path (field units) at dance time t — the example's formulas, the floor's re-scaled heights */
   function pathAt(i: number, t: number, low: number, floor: boolean): [number, number, number] {
     const x = Math.sin(i + 1.26 * t * (1.03 + 0.5 * Math.cos(0.21 * i))) * 0.27 + 0.5;
@@ -3095,6 +3104,24 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
         poolIn[i] = on;
       }
     }
+
+    // ⛔ THE MERGES (the afterimage's trigger; Carl, 14 December 2026, session 3: *"seeing as the merges are choreographed that
+    // would be better rather than the clock"*; D-101): a pair of blobs whose SURFACES JOIN, on its rising edge, stamped with
+    // the story's time. Two equal balls of the example's field (strength / d² − subtract) meet when the field at their midpoint
+    // reaches the isolation: D ≤ 2 √(s / (iso / 2 + subtract)), the full-grown base strength. ⚠ A PROXY from the centres (the
+    // squash and blob-to-pool joins not counted) — the same as `live-work/scripts/hero-afterimage-merges-14-december.mjs`,
+    // which measured hold 1's ten; checked by eye on the film
+    const join = 2 * Math.sqrt(baseStrength / (object.isolation / 2 + subtract));
+    const joinedNow = new Set<number>();
+    for (let a = 0; a < balls.length; a++) {
+      for (let c = a + 1; c < balls.length; c++) {
+        if (Math.hypot(balls[a][0] - balls[c][0], balls[a][1] - balls[c][1], balls[a][2] - balls[c][2]) > join) continue;
+        const key = ids[a] * 64 + ids[c];
+        joinedNow.add(key);
+        if (!joinedPairs.has(key)) mergeTimes.push(storyT);
+      }
+    }
+    joinedPairs = joinedNow;
 
     // the read-out (`blobs`): each born blob's centre, world units, with its index
     blobRead = balls.map(([x, y, z], k) => [ids[k], (2 * x - 1) * 700 + object.position.x, (2 * y - 1) * 700 + object.position.y, (2 * z - 1) * 700 + object.position.z]);
@@ -4014,7 +4041,14 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     heatMat.color.setScalar(1 - filled);
     if (!heatPlane.visible) heat.fill(0);
     // before the emission the dance's clock waits at its start
-    if (emitT < 0) danceT = 0;
+    if (emitT < 0) {
+      danceT = 0;
+      // the merges start again with the dance
+      if (mergeTimes.length || joinedPairs.size) {
+        mergeTimes = [];
+        joinedPairs = new Set();
+      }
+    }
     // before touchdown (or the blobs off): not drawn, not moved; the read-out emptied (it held the last run's blobs)
     if (!live) {
       blobRead = [];
@@ -4121,6 +4155,10 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     get blobs() {
       return blobRead;
     },
+    get merges() {
+      return mergeTimes;
+    },
+    blobsView: view,
     get mould() {
       return mould;
     },

@@ -234,6 +234,30 @@ export function blobsMovePoseAt(s: number): Shot1Pose {
   return poseLooking(position, target, BLOBS_SHOT.fov + (BLOBS_MOVE.endFovDeg - BLOBS_SHOT.fov) * z);
 }
 
+/**
+ * ⛔ THE AFTERIMAGE's TWO BURSTS (Carl, 14 December 2026, session 3; D-101; `live-work/structural-note-hero-afterimage-14-december.md`,
+ * APPROVED: *"No, just build it. if you film it i will give you feedback on it."*). PURPOSE: *"the shock of the landing of the
+ * logo makes it come apart. The effect of the afterimage are a couple of moments of discombobulation."* / *"the blobs momentary
+ * confusion. They merge frequently, trying to get the collective wherewithal to reform the logo"*. The trails are the BLOBS'
+ * only (*"no, just the blobs"*); the look (damp, fade) is `hero-post.ts`'s `HERO_TRAILS`. In STORY time, from the live clock:
+ * - BURST 1, in HOLD 1 (after the push-arc): ON at the hold's FIFTH merge (Carl: *"on hold 1 pick 5."*; measured STORY 10.27,
+ *   blobs 5 and 8; the merges from `hero.merges`, the scene's own blob centres), for `onS` (the Builder's: Carl, *"youre at
+ *   liberty to play with the settings ... just male it fit in the time frame we have"*).
+ * - BURST 2, in the mirrored arc (the camera moving; masked to the blobs, so only they trail): Carl's two stills from the end
+ *   hold's film, STORY 14.83 → 15.92 (*"start it here and keep it on. Not dor single frames, the eyr will miss it ... then end
+ *   it here. on and off"*) — kept as offsets from the arc's start (measured 11.62), so it moves with the edit.
+ * - ⛔ THE OFF (Carl: *"when the order is given to off, the after image doesnt stop having ab effect. What ever trails are there
+ *   would complete."*): at a burst's end no new trail is laid; those there decay at their own rate (rule 16).
+ */
+export const AFTERIMAGE = {
+  burst1: { mergeInHold: 5, onS: 0.9 },
+  burst2: { fromAfterArcS: 3.21, toAfterArcS: 4.3 },
+} as const;
+/** hold 1's start (STORY s): the cut back, the beat, the push-arc — as `hero-bench.tsx`'s `direct` places them (one set of constants) */
+export const blobsHold1At = (arrivalEndS: number) => arrivalEndS - EDIT.cam2OutBeforeEndS + BLOBS_SHOT.beatS + BLOBS_SHOT.moveS;
+/** the mirrored arc's start (STORY s): hold 1's end */
+export const blobsArcAt = (arrivalEndS: number) => blobsHold1At(arrivalEndS) + BLOBS_MOVE.holdS;
+
 /** ⛔ CAM 1's whole clip on the BENCH's timeline at clip time T (s): shot 1 (`shot1BenchPoseAt`), then from `EDIT.cam2OutS`
  *  (the cut back) the blobs' shot over `BLOBS_SHOT.moveS`, a hold, the mirrored arc (`BLOBS_MOVE`), held */
 export const cam1BenchPoseAt = (T: number) => {

@@ -1,0 +1,48 @@
+
+===== RUN 1 — headless, 1920 x 945, dev, ?inspector=1
+  hold 1, before burst 1 (control: plain)      GPU a frame 5.20 ms (p90 6.58) | frame 16.70 ms → 59.88 fps | 27 timed of 27; through the foundation: 0
+      Scene                                4.38 ms (in 27 frames)
+      Output Color Transform               0.74 ms (in 27 frames)
+  BURST 1 on (hold 1)                          GPU a frame 12.27 ms (p90 35.68) | frame 32.90 ms → 30.40 fps | 10 timed of 10; through the foundation: 10
+      Scene                                5.79 ms (in 10 frames)
+      hero post: composite                 2.25 ms (in 10 frames)
+      hero post: trail                     1.34 ms (in 10 frames)
+      hero post: trail copy                1.00 ms (in 10 frames)
+      Output Color Transform               0.91 ms (in 10 frames)
+      hero post: the blobs' mask           0.79 ms (in 10 frames)
+  the arc, before burst 2 (control: plain)     GPU a frame 5.85 ms (p90 8.31) | frame 16.70 ms → 59.88 fps | 77 timed of 77; through the foundation: 0
+      Scene                                5.05 ms (in 77 frames)
+      Output Color Transform               0.74 ms (in 77 frames)
+  BURST 2 on (the arc)                         GPU a frame 10.31 ms (p90 11.93) | frame 16.70 ms → 59.88 fps | 23 timed of 23; through the foundation: 23
+      Scene                                4.90 ms (in 23 frames)
+      hero post: composite                 2.10 ms (in 23 frames)
+      hero post: trail                     1.24 ms (in 23 frames)
+      Output Color Transform               0.83 ms (in 23 frames)
+      hero post: trail copy                0.81 ms (in 23 frames)
+      hero post: the blobs' mask           0.53 ms (in 23 frames)
+  post: {"warmed":true,"warmMs":1521,"failed":[],"coldSkips":0,"frames":602,"trailFrames":150,"size":[1905,945],"dead":null}
+
+===== RUN 2 — headless, 1920 x 945, dev, ?inspector=1
+  hold 1, before burst 1 (control: plain)      GPU a frame 4.81 ms (p90 5.25) | frame 16.60 ms → 60.24 fps | 27 timed of 27; through the foundation: 0
+      Scene                                4.00 ms (in 27 frames)
+      Output Color Transform               0.73 ms (in 27 frames)
+  BURST 1 on (hold 1)                          GPU a frame 11.29 ms (p90 12.05) | frame 16.70 ms → 59.88 fps | 15 timed of 15; through the foundation: 15
+      Scene                                5.58 ms (in 15 frames)
+      hero post: composite                 1.86 ms (in 15 frames)
+      hero post: trail                     1.13 ms (in 15 frames)
+      hero post: trail copy                0.87 ms (in 15 frames)
+      Output Color Transform               0.80 ms (in 15 frames)
+      hero post: the blobs' mask           0.60 ms (in 15 frames)
+  the arc, before burst 2 (control: plain)     GPU a frame 6.25 ms (p90 9.08) | frame 16.70 ms → 59.88 fps | 79 timed of 79; through the foundation: 0
+      Scene                                5.55 ms (in 79 frames)
+      Output Color Transform               0.76 ms (in 79 frames)
+  BURST 2 on (the arc)                         GPU a frame 10.25 ms (p90 11.46) | frame 16.80 ms → 59.52 fps | 26 timed of 26; through the foundation: 26
+      Scene                                5.05 ms (in 26 frames)
+      hero post: composite                 1.74 ms (in 26 frames)
+      hero post: trail                     1.29 ms (in 26 frames)
+      Output Color Transform               0.85 ms (in 26 frames)
+      hero post: trail copy                0.83 ms (in 26 frames)
+      hero post: the blobs' mask           0.60 ms (in 26 frames)
+  post: {"warmed":true,"warmMs":1199,"failed":[],"coldSkips":0,"frames":635,"trailFrames":164,"size":[1905,945],"dead":null}
+
+⚠ Headless on this PC; Carl's Chrome reads lower. NOT WATCHED: production; the timestamp queries' own cost; the decays.

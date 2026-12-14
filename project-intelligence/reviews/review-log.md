@@ -65,6 +65,34 @@ process was at the time; `context-rules.md` forbids retroactive rewriting.
 
 ---
 
+## R-126 — The Hero, The Afterimage: The Blobs' Trails In Two Bursts, Hold 1's Fifth Merge And The Mirrored Arc (D-101): APPROVED
+
+**Date:** 2026-12-14
+**Reviewer:** Human Founder
+**Subject:** `/proto/hero` (on by default; `?trails=off` the A/B): the afterimage on the post foundation
+(`live-work/structural-note-hero-afterimage-14-december.md`, approved by Carl without the Architect's review: *"No, just
+build it"*). The BLOBS' trails only (a depth-tested mask of the blobs' mesh), in two bursts: burst 1 on hold 1's fifth merge
+(STORY ~10.27, 0.9 s, the camera still), burst 2 in the mirrored arc (14.82 → 15.92, Carl's frames, the camera moving); at
+each off no new trail is laid and those there decay at their own rate (damp 0.88, fade 0.003 a 1/60 s; gone ~0.65 s at
+most). Seen in a frame-stepped film (60 fps), then live on the bench.
+
+**Carl's verdict, verbatim:** *"Its more pronounced in Hold 2 as the 2 blobs dive downwards, with some nice trails coming of
+it. My biggest qualm is that it would read as a glitch, but its deliberate and looks grat approved."* On the film before
+it: *"That looks great. the effect is fleeting but noticable."*
+
+**Findings:**
+
+- ✔ **APPROVED** — the words used.
+- ⚠ **Carl's qualm, recorded:** the risk that it reads as a glitch (house rule 11); judged deliberate. ("Hold 2" in his
+  verdict is burst 2, in the mirrored arc.)
+- Measured, not judged: the switch identical to the pixel in the holds and the arc (negative control: 498,240 px differ
+  mid-burst); the loop's builds the same 7 as plain, none at either burst; the price +5–6 ms GPU a frame inside a burst
+  (headless), 60 fps except one run's burst 1 (30 fps, not repeated).
+- ⚠ **Not covered:** production; phones and tablets (mastering, D-108); an unattributed 117–150 ms frame at opening ~9–10 s
+  in both trails-on build runs (before the story; the trails do not draw there).
+
+---
+
 ## R-125 — The Hero, The Text's Glow In Shot 1: Carl's Values, The Ramp From Nearness 0.741, The Reveal, Shot 1 Only (D-101): APPROVED
 
 **Date:** 2026-12-14

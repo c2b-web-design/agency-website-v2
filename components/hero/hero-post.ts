@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { MeshBasicNodeMaterial, NodeMaterial, QuadMesh, RenderTarget, type WebGPURenderer } from "three/webgpu";
-import { cameraFar, cameraNear, color, dot, float, Fn, int, Loop, luminance, max, mix, normalView, perspectiveDepthToViewZ, positionView, positionViewDirection, pow, saturate, screenUV, smoothstep, texture, uniform, uniformArray, uv, vec4 } from "three/tsl";
+import { cameraFar, cameraNear, color, dot, float, Fn, int, Loop, luminance, max, min, mix, normalView, perspectiveDepthToViewZ, positionView, positionViewDirection, positionWorld, pow, saturate, screenUV, smoothstep, texture, uniform, uniformArray, uv, vec3, vec4 } from "three/tsl";
 import { HERO_TEXT_ACRYLIC } from "@/components/showcase/hero-text-material";
 
 /**
@@ -39,6 +39,23 @@ import { HERO_TEXT_ACRYLIC } from "@/components/showcase/hero-text-material";
  * only the live MRT (none, here) and the target's number type (all float: the same) — so it may run while the loop draws.
  * The window is NOT opened before the warm-up is done (`draw` stays plain; the skips are COUNTED in `info.coldSkips`).
  *
+ * ⛔ THE AFTERIMAGE (14 December 2026, session 3; D-101; `live-work/structural-note-hero-afterimage-14-december.md`, APPROVED by
+ * Carl: *"No, just build it. if you film it i will give you feedback on it."*). The BLOBS' trails, in two bursts (their times:
+ * `hero-direction.ts` `AFTERIMAGE`; the bench decides each frame). In the foundation's frame, when the trails are asked for:
+ *   5. THE BLOBS' MASK: a stand-in of the blobs' mesh (`hero.blobsView`, the field's live geometry) in a scene of its own
+ *      (`trailScene`), white, kept only where the scene's own depth is not nearer (the glow's 14 December rule) and above the
+ *      floor (the liquid is drawn through a clipping group at `FLOOR_Y`; the stand-in is not in it), into `trailMaskTarget`
+ *      (half size, single sample: the trail is soft-edged anyway).
+ *   6. THE TRAIL: `trailB` = max(the scene × the mask × LAY, max(`trailA` × damp − fade, 0)) — three's `AfterImageNode` rule
+ *      (the brighter of the new and the faded old), with two changes, stated: only the blobs' pixels are laid (Carl: *"no, just
+ *      the blobs"*), and three's 0.1 cut-off (a trail pixel cleared in one step) is replaced by a small FIXED fade a frame,
+ *      so a tail goes to zero without a snap (rules 11, 16) and a bright HDR highlight ends as soon as a dim one. Damp and
+ *      fade are per 1/60 s, converted from the frame's time (`trailFrame`): a burst lasts the same at 30 or 60 fps.
+ *      ⛔ THE OFF (Carl: *"What ever trails are there would complete."*): LAY = 0 stops new trails; the old decay at their rate.
+ *   7. THE COMPOSITE adds the trail where it is brighter than the scene (max, as three's), then `trailB` is copied to `trailA`
+ *      for the next frame (one copy: no texture swapped in a built material).
+ * Two full-size half-float histories (~14 MB each at 1896 × 946). Plain whenever neither the glow nor the trails run.
+ *
  * ⚠ OPEN FOR THE GLOW's CHUNK (not the probe's): the mask ignores the text's REVEAL (a stand-in draws its letters whole —
  * a subtext not yet revealed would glow: MEASURED, `live-work/hero-post-probe-14-december.md`); OCCLUSION by the logo (the mask has its own depth: nothing
  * else is in it) — measured in step 1.
@@ -53,6 +70,8 @@ export type HeroPostInfo = {
   coldSkips: number;
   /** frames drawn through the foundation */
   frames: number;
+  /** … of them with the trails (the afterimage) */
+  trailFrames: number;
   /** the scene target's size (drawing-buffer px) */
   size: [number, number];
   /** a throw turned the foundation off for the session (the frame drawn plain) */
@@ -60,8 +79,13 @@ export type HeroPostInfo = {
 };
 
 export type HeroPost = {
-  /** THE FRAME: through the foundation when `on` (and warmed, and alive), else the plain path */
-  draw(on: boolean): void;
+  /** THE FRAME: through the foundation when `on` (and warmed, and alive), else the plain path. `parts`: which effects run in it
+   *  (default: the glow alone, as the probe and the glow were built) */
+  draw(on: boolean, parts?: { glow: boolean; trails: boolean }): void;
+  /** ⛔ THE AFTERIMAGE (header, 5–7): `lay` 1 lays new trails (a burst), 0 lets them decay; set each frame by the bench */
+  readonly trails: { readonly lay: { value: number } };
+  /** the frame's time (s): the trails' damp and fade are converted from it */
+  trailFrame(dt: number): void;
   /** the background warm-up (see the header) */
   warm(): Promise<void>;
   /** the strength drawn this frame (0 = nothing added; the bench: Carl's ceiling × nearness) */
@@ -76,7 +100,7 @@ export type HeroPost = {
   readonly threshold: { value: number };
   readonly info: HeroPostInfo;
   /** the targets, for checks (frozen-frame read-backs) */
-  readonly targets: { scene: RenderTarget; mask: RenderTarget };
+  readonly targets: { scene: RenderTarget; mask: RenderTarget; trailMask: RenderTarget; trail: RenderTarget };
   dispose(): void;
 };
 
@@ -93,12 +117,30 @@ export const HERO_GLOW = { threshold: 0.134, strength: 0.5, radius: 0.2 };
  * are at about 75% from home. If its ramped up from here we should see the effect happen."* From it, 0 → the ceiling at 1
  */
 export const HERO_GLOW_RAMP_FROM = 0.741;
+/**
+ * ⛔ THE AFTERIMAGE's LOOK (the Builder's, delegated: Carl, 14 December 2026, session 3: *"youre at liberty to play with the
+ * settings. For a human this effect will be fleeting. Pin point accuracy is not needed here, just male it fit in the time frame
+ * we have."*). Per 1/60 s: `damp` the share of a trail kept a frame (three's default 0.96: a ~2 s tail, too long for the
+ * windows), `fade` a fixed amount lost a frame (linear HDR), `maxHdr` the brightest value laid (so the tail's longest length is
+ * known: `trailTailS`). Takes, for Carl's eye on the film
+ */
+export const HERO_TRAILS = { damp: 0.88, fade: 0.003, maxHdr: 4 };
+/** the longest a trail lasts after the off (s): a `maxHdr` pixel decayed at 60 fps to 0 */
+export function trailTailS(damp = HERO_TRAILS.damp, fade = HERO_TRAILS.fade, maxHdr = HERO_TRAILS.maxHdr) {
+  let v = maxHdr;
+  let n = 0;
+  while (v > 0 && n < 1200) {
+    v = v * damp - fade;
+    n++;
+  }
+  return n / 60;
+}
 
 const N_MIPS = 5;
 const KERNELS = [6, 10, 14, 18, 22];
 const FACTORS = [1.0, 0.8, 0.6, 0.4, 0.2];
 
-export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, maskObjects: () => THREE.Object3D | null): HeroPost {
+export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, maskObjects: () => THREE.Object3D | null, trailObject: () => THREE.Mesh | null, floorY: number): HeroPost {
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
   const w0 = Math.max(1, size.x);
   const h0 = Math.max(1, size.y);
@@ -250,6 +292,70 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
     })(),
   );
 
+  // 5–7. THE AFTERIMAGE (header): the blobs' mask, the two histories, the trail and the copy
+  const trailMaskTarget = new RenderTarget(1, 1, { depthBuffer: true, type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  trailMaskTarget.texture.name = "hero post: the blobs' mask";
+  const history = (name: string) => {
+    const t = new RenderTarget(w0, h0, { depthBuffer: true, type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    t.texture.name = name;
+    return t;
+  };
+  const trailA = history("hero post: trail (last frame)");
+  const trailB = history("hero post: trail");
+  const lay = uniform(0);
+  const damp = uniform(HERO_TRAILS.damp);
+  const fade = uniform(HERO_TRAILS.fade);
+  const maxHdr = uniform(HERO_TRAILS.maxHdr);
+  const glowOn = uniform(1);
+  const trailOn = uniform(0);
+  // the blobs' mask material: white where the blob is the nearest thing (the scene's depth) and above the floor
+  const trailMaskMaterial = new MeshBasicNodeMaterial();
+  {
+    const sceneDepth = texture(sceneTarget.depthTexture!, screenUV).x;
+    const sceneDist = perspectiveDepthToViewZ(sceneDepth, cameraNear, cameraFar).negate();
+    const unhidden = positionView.z.negate().lessThanEqual(sceneDist.mul(1.002).add(0.5));
+    (trailMaskMaterial as unknown as { maskNode: unknown }).maskNode = unhidden.and(positionWorld.y.greaterThanEqual(floorY));
+    trailMaskMaterial.colorNode = vec4(1, 1, 1, 1);
+    trailMaskMaterial.side = THREE.DoubleSide;
+    trailMaskMaterial.fog = false;
+    trailMaskMaterial.name = "hero post: the blobs' mask";
+  }
+  const trailScene = new THREE.Scene();
+  trailScene.name = "hero post: the blobs' mask";
+  let trailStandIn: THREE.Mesh | null = null;
+  const syncTrail = (forceVisible: boolean) => {
+    const src = trailObject();
+    if (!src) return false;
+    if (!trailStandIn) {
+      trailStandIn = new THREE.Mesh(src.geometry, trailMaskMaterial);
+      trailStandIn.name = "hero post: stand-in for the blobs";
+      trailStandIn.matrixAutoUpdate = false;
+      trailStandIn.matrixWorldAutoUpdate = false;
+      trailScene.add(trailStandIn);
+    }
+    if (trailStandIn.geometry !== src.geometry) trailStandIn.geometry = src.geometry;
+    trailStandIn.matrixWorld.copy(src.matrixWorld);
+    trailStandIn.visible = forceVisible || worldVisible(src);
+    trailStandIn.frustumCulled = forceVisible ? false : src.frustumCulled;
+    maskCamera.copy(camera as THREE.PerspectiveCamera, false);
+    maskCamera.updateMatrixWorld(true);
+    return true;
+  };
+  const trailPass = quad(
+    "hero post: trail",
+    Fn(() => {
+      const fresh = min(texture(sceneTarget.texture, uv()).rgb, vec3(maxHdr)).mul(texture(trailMaskTarget.texture, uv()).r).mul(lay);
+      const kept = max(texture(trailA.texture, uv()).rgb.mul(damp).sub(fade), vec3(0));
+      return vec4(max(fresh, kept), 1);
+    })(),
+  );
+  const trailCopy = quad(
+    "hero post: trail copy",
+    Fn(() => vec4(texture(trailB.texture, uv()).rgb, 1))(),
+  );
+  /** the trails ran last frame (else `trailA` is stale: cleared before the next run) */
+  let trailLive = false;
+
   // 4. THE COMPOSITE — the 9 November formula's opaque case, in LINEAR: three's own output pass converts it.
   // ⛔ NOT STRAIGHT TO THE CANVAS (the ~1 ms saving, Carl's "do the savings now", 14 December 2026 — FOUND AT THE SOURCE,
   // not taken): a canvas pipeline's key reads the renderer's LIVE output colour space and sample count when it is built
@@ -265,10 +371,14 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
       // blending), and three's output pass divides it back out — invisible in the plain picture. `glow × alpha` dimmed the
       // glow inside every such quad: its edges showed as a box. Now the 9 November rule: the glow added WHOLE (premultiplied)
       // and the alpha RAISED by its brightest channel where it lands (a + max(g)·(1 − a)) — at glow 0 exactly the scene
+      // ⛔ AND THE TRAIL (14 December 2026, session 3): added where it is BRIGHTER than the scene (three's `max`), as the glow is
+      // added (premultiplied, the alpha raised where it lands); each part × its switch, so a part not drawn this frame adds 0
       const c = texture(sceneTarget.texture, uv());
-      const g = texture(glowTarget.texture, uv());
-      const m = max(g.r, max(g.g, g.b)).clamp(0, 1);
-      return vec4(c.rgb.add(g.rgb), c.a.add(m.mul(c.a.oneMinus())).clamp(0, 1));
+      const g = texture(glowTarget.texture, uv()).rgb.mul(glowOn);
+      const t = max(texture(trailB.texture, uv()).rgb.sub(c.rgb), vec3(0)).mul(trailOn);
+      const add = g.add(t);
+      const m = max(add.r, max(add.g, add.b)).clamp(0, 1);
+      return vec4(c.rgb.add(add), c.a.add(m.mul(c.a.oneMinus())).clamp(0, 1));
     })(),
   );
 
@@ -281,10 +391,13 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
     const h = Math.max(1, size.y);
     if (sceneTarget.width === w && sceneTarget.height === h && bright.width > 1) return;
     sceneTarget.setSize(w, h);
+    trailA.setSize(w, h);
+    trailB.setSize(w, h);
     let rx = Math.max(1, Math.floor(w * 0.5));
     let ry = Math.max(1, Math.floor(h * 0.5));
     bright.setSize(rx, ry);
     maskTarget.setSize(rx, ry);
+    trailMaskTarget.setSize(rx, ry);
     glowTarget.setSize(rx, ry);
     for (let i = 0; i < N_MIPS; i++) {
       horizontal[i].setSize(rx, ry);
@@ -353,29 +466,52 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
     }
   };
 
-  const info: HeroPostInfo = { warmed: false, warmMs: -1, failed: [], coldSkips: 0, frames: 0, size: [w0, h0], dead: null };
+  const info: HeroPostInfo = { warmed: false, warmMs: -1, failed: [], coldSkips: 0, frames: 0, trailFrames: 0, size: [w0, h0], dead: null };
 
   const plain = () => renderer.render(scene, camera);
 
-  const throughPost = () => {
+  const throughPost = (parts: { glow: boolean; trails: boolean }) => {
     fit();
     const bound = renderer.getRenderTarget();
+    const trails = parts.trails && syncTrail(false);
     try {
       // 1. the scene, at the top level
       renderer.setRenderTarget(sceneTarget);
       renderer.render(scene, camera);
-      // 2. the mask
-      renderer.setRenderTarget(maskTarget);
-      syncMask(false);
-      withClearZero(() => renderer.render(maskScene, maskCamera));
-      // 3. the blur
-      for (const p of passes) {
-        renderer.setRenderTarget(p.target);
-        drawQuad(p.q);
+      if (parts.glow) {
+        // 2. the mask
+        renderer.setRenderTarget(maskTarget);
+        syncMask(false);
+        withClearZero(() => renderer.render(maskScene, maskCamera));
+        // 3. the blur
+        for (const p of passes) {
+          renderer.setRenderTarget(p.target);
+          drawQuad(p.q);
+        }
+      }
+      if (trails) {
+        // 5. the blobs' mask; 6. the trail (the last frame's history cleared first if the trails did not run then)
+        if (!trailLive) {
+          renderer.setRenderTarget(trailA);
+          withClearZero(() => renderer.clear());
+        }
+        renderer.setRenderTarget(trailMaskTarget);
+        withClearZero(() => renderer.render(trailScene, maskCamera));
+        renderer.setRenderTarget(trailB);
+        drawQuad(trailPass);
       }
       // 4. the composite, through three's own output pass
+      glowOn.value = parts.glow ? 1 : 0;
+      trailOn.value = trails ? 1 : 0;
       renderer.setRenderTarget(bound);
       drawQuad(composite);
+      // 7. the history for the next frame
+      if (trails) {
+        renderer.setRenderTarget(trailA);
+        drawQuad(trailCopy);
+        info.trailFrames++;
+      }
+      trailLive = trails;
       info.frames++;
     } finally {
       renderer.setRenderTarget(bound);
@@ -383,14 +519,18 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
   };
 
   return {
-    draw(on) {
-      if (!on || info.dead) return plain();
+    draw(on, parts = { glow: true, trails: false }) {
+      if (!on || info.dead || (!parts.glow && !parts.trails)) {
+        trailLive = false;
+        return plain();
+      }
       if (!info.warmed) {
         info.coldSkips++;
+        trailLive = false;
         return plain();
       }
       try {
-        throughPost();
+        throughPost(parts);
       } catch (e) {
         // ⛔ A THROW TURNS THE FOUNDATION OFF FOR THE SESSION and the frame is drawn plain (the 9 November rule: the renderer's
         // state is put back first — `throughPost`'s finally, `withClearZero`'s finally)
@@ -420,10 +560,24 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
       } else info.failed.push("mask: no objects yet");
       // the blur's passes, each against its own target; the composite against the canvas (three's frame-buffer target)
       for (const p of passes) at(p.target, () => renderer.compileAsync(p.q.holder, p.q.q.camera), p.q.q.name);
+      // the afterimage: the blobs' mask (its stand-in shown for the gather only), the trail, the copy
+      if (syncTrail(true)) {
+        at(trailMaskTarget, () => withClearZero(() => renderer.compileAsync(trailScene, maskCamera)), "the blobs' mask");
+        syncTrail(false);
+      } else info.failed.push("the blobs' mask: no blobs' mesh");
+      at(trailB, () => renderer.compileAsync(trailPass.holder, trailPass.q.camera), trailPass.q.name);
+      at(trailA, () => renderer.compileAsync(trailCopy.holder, trailCopy.q.camera), trailCopy.q.name);
       at(null, () => renderer.compileAsync(composite.holder, composite.q.camera), composite.q.name);
       await Promise.all(builds);
       info.warmMs = Math.round(performance.now() - t0);
       info.warmed = true;
+    },
+    trails: { lay },
+    trailFrame(dt) {
+      const k = Math.max(0, dt) * 60;
+      damp.value = Math.pow(HERO_TRAILS.damp, k);
+      fade.value = HERO_TRAILS.fade * k;
+      maxHdr.value = HERO_TRAILS.maxHdr;
     },
     strength,
     radius,
@@ -433,12 +587,13 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
     get info() {
       return { ...info, size: [sceneTarget.width, sceneTarget.height] as [number, number] };
     },
-    targets: { scene: sceneTarget, mask: maskTarget },
+    targets: { scene: sceneTarget, mask: maskTarget, trailMask: trailMaskTarget, trail: trailB },
     dispose() {
       // ⛔ every target and material is ours to free (9 November: `RenderPipeline.dispose()` freed only its quad)
-      for (const t of [sceneTarget, maskTarget, bright, glowTarget, ...horizontal, ...vertical]) t.dispose();
+      for (const t of [sceneTarget, maskTarget, bright, glowTarget, ...horizontal, ...vertical, trailMaskTarget, trailA, trailB]) t.dispose();
       for (const m of maskMaterials.values()) m.dispose();
-      for (const p of [...passes, { q: composite }]) (p.q.q.material as THREE.Material).dispose();
+      trailMaskMaterial.dispose();
+      for (const p of [...passes, { q: composite }, { q: trailPass }, { q: trailCopy }]) (p.q.q.material as THREE.Material).dispose();
     },
   };
 }

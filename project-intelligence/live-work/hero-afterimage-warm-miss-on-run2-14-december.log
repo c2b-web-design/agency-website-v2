@@ -1,0 +1,30 @@
+mode on: 7 synchronous builds in the loop
+{"name":"Output Color Transform / outputColorTransform","story":0,"why":"no async build for this object + material"}
+{"name":"hero logo / MeshPhysicalNodeMaterial","story":0,"warmBuilds":2,"diff":["NOTHING differs from the last warm build (the warm pipeline was released, or keyed elsewhere)"]}
+{"name":"hero steam: volume / MeshBasicNodeMaterial","story":25.67,"warmBuilds":3,"diff":["NOTHING differs from the last warm build (the warm pipeline was released, or keyed elsewhere)"]}
+{"name":"hero rain: drops / MeshBasicNodeMaterial","story":25.67,"warmBuilds":1,"diff":["NOTHING differs from the last warm build (the warm pipeline was released, or keyed elsewhere)"]}
+{"name":"hero rain: splashes / MeshBasicNodeMaterial","story":25.67,"warmBuilds":1,"diff":["NOTHING differs from the last warm build (the warm pipeline was released, or keyed elsewhere)"]}
+{"name":"hero floor heat / MeshBasicMaterial","story":25.67,"warmBuilds":1,"diff":["render object lights: warm 0 draw 3"]}
+{"name":"hero rain: code drops / hero code drops","story":30.87,"warmBuilds":1,"diff":["render object lights: warm 0 draw 3"]}
+pipeline releases: 13
+release {"by":"Mesh / PMREM_ggx","story":0,"opening":0,"looping":false}
+release {"by":"Mesh / PMREM_ggx","story":0,"opening":0,"looping":false}
+release {"by":"hero post: composite / hero post: composite","story":0,"opening":2.8,"looping":true}
+release {"by":"hero logo / MeshPhysicalNodeMaterial","story":0,"opening":3.09,"looping":true}
+release {"by":"Output Color Transform / outputColorTransform","story":0,"opening":4.07,"looping":true}
+release {"by":"Output Color Transform / outputColorTransform","story":0,"opening":10.75,"looping":true}
+release {"by":"Output Color Transform / outputColorTransform","story":0.2,"opening":15.41,"looping":true}
+release {"by":"Output Color Transform / outputColorTransform","story":21.67,"opening":15.41,"looping":true}
+release {"by":"hero wet floor / hero wet floor (the logo's reflection)","story":25.67,"opening":15.41,"looping":true}
+release {"by":"hero steam: volume / MeshBasicNodeMaterial","story":25.67,"opening":15.41,"looping":true}
+release {"by":"hero rain: drops / MeshBasicNodeMaterial","story":25.67,"opening":15.41,"looping":true}
+release {"by":"hero rain: splashes / MeshBasicNodeMaterial","story":25.67,"opening":15.41,"looping":true}
+release {"by":"hero wet floor / hero wet floor (the logo's reflection)","story":30.87,"opening":15.41,"looping":true}
+frames over 100 ms: 5
+{"ms":317,"opening":2.9,"story":0,"builds":[]}
+{"ms":217,"opening":3,"story":0,"builds":[]}
+{"ms":133,"opening":3.14,"story":0,"builds":[]}
+{"ms":117,"opening":3.25,"story":0,"builds":[]}
+{"ms":150,"opening":8.89,"story":0,"builds":[]}
+post: {"warmed":true,"warmMs":1033,"failed":[],"coldSkips":0,"frames":648,"trailFrames":182,"size":[1905,945],"dead":null} warm done (ms after load): 4241 loop started: 3204
+⚠ NOT WATCHED: objects never warmed at all are listed, not judged; compute pipelines; anything after the rain's 8 s.

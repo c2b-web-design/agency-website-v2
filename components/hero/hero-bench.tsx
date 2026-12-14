@@ -11,9 +11,9 @@ import { BTN, Edges, FEEL, readPad, rigAt, stepRig, type Intent, type Rig } from
 import { createHeroScene, FLOOR_Y, FLOW_OPENING, FLOW_TIMES, HERO_ENVIRONMENTS, HOME, SUBTEXT_2D, type HeroEnvironment } from "./hero-scene";
 import { HERO_UNITS_PER_CM } from "./hero-frame";
 // ⛔ 10 December 2026: THE DIRECTED EDIT, played (the player, below) — its ONE SOURCE
-import { BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, HIGH_SHOT, highCutAfterLandS, highPoseAt, DRY_PATH, dryPathPoseAt, dryPose, DRY_TEASE, dryTeasePoseAt, EDIT, PLINTH_MOVE, plinthMovePoseAt, plinthPose, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
+import { AFTERIMAGE, blobsArcAt, blobsHold1At, BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, HIGH_SHOT, highCutAfterLandS, highPoseAt, DRY_PATH, dryPathPoseAt, dryPose, DRY_TEASE, dryTeasePoseAt, EDIT, PLINTH_MOVE, plinthMovePoseAt, plinthPose, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
 import { RAIN_MAX_DROPS } from "./hero-rain";
-import { createHeroPost, HERO_GLOW, HERO_GLOW_RAMP_FROM, type HeroPost } from "./hero-post";
+import { createHeroPost, HERO_GLOW, HERO_GLOW_RAMP_FROM, HERO_TRAILS, trailTailS, type HeroPost } from "./hero-post";
 import { LOGO_OUTLINE } from "@/components/about/logo-mark-outline";
 
 /**
@@ -259,6 +259,37 @@ export default function HeroBench() {
       if (!d.storyStarted) return d.moveAt >= 0 && d.openingT >= d.moveAt;
       return d.storyT < d.liftoffS - EDIT.cam2InBeforeLiftoffS;
     };
+    // ⛔ THE AFTERIMAGE's BURSTS (`hero-direction.ts` `AFTERIMAGE`; 14 December 2026, session 3; D-101): decided each frame from
+    // the story's live clock and the scene's own merges. `lay` while a burst is on; the foundation stays on after it until the
+    // longest trail has decayed (`trailTailS`: Carl, *"What ever trails are there would complete"*), then plain again.
+    // `?trails=off`: none (the A/B). Only in the default mode (with the glow), not the probe's identity modes
+    const trailsMode = glowMode && new URLSearchParams(window.location.search).get("trails") !== "off";
+    const trailsNow = { lay: false, active: false, burst: 0, burst1At: NaN, lastLayT: -Infinity, dt: 1 / 60 };
+    const trailState = () => {
+      const d = hero.direction;
+      trailsNow.lay = false;
+      trailsNow.burst = 0;
+      if (!trailsMode || !d.storyStarted || !Number.isFinite(d.arrivalEndS)) {
+        trailsNow.lastLayT = -Infinity;
+        trailsNow.burst1At = NaN;
+        return (trailsNow.active = false);
+      }
+      const t = d.storyT;
+      // a replay (the clock back to 0): nothing laid in the new story yet
+      if (trailsNow.lastLayT > t) trailsNow.lastLayT = -Infinity;
+      const h1 = blobsHold1At(d.arrivalEndS);
+      const arc = blobsArcAt(d.arrivalEndS);
+      // BURST 1: the hold's Nth merge (only one inside the hold counts)
+      const inHold = hero.merges.filter((m) => m >= h1 && m < arc);
+      const at = inHold[AFTERIMAGE.burst1.mergeInHold - 1];
+      trailsNow.burst1At = at ?? NaN;
+      if (at !== undefined && t >= at && t < at + AFTERIMAGE.burst1.onS) trailsNow.burst = 1;
+      // BURST 2: Carl's window in the mirrored arc
+      if (t >= arc + AFTERIMAGE.burst2.fromAfterArcS && t < arc + AFTERIMAGE.burst2.toAfterArcS) trailsNow.burst = 2;
+      trailsNow.lay = trailsNow.burst > 0;
+      if (trailsNow.lay) trailsNow.lastLayT = t;
+      return (trailsNow.active = trailsNow.lay || t - trailsNow.lastLayT < trailTailS());
+    };
     // THE FRAME's DRAW — the loop's, and the one a harness judging an effect must call (`__heroBench.draw`)
     const draw = () => {
       if (post && glowMode) {
@@ -275,7 +306,12 @@ export default function HeroBench() {
         glowNow.radius = post.radius.value = glowCeiling.radius * f;
         glowNow.strength = post.strength.value = glowCeiling.strength * f;
       }
-      return post ? post.draw(postWindow()) : renderer!.render(scene, camera);
+      if (!post) return renderer!.render(scene, camera);
+      const trails = trailState();
+      post.trails.lay.value = trailsNow.lay ? 1 : 0;
+      post.trailFrame(trailsNow.dt);
+      const glow = postWindow();
+      return post.draw(glow || trails, { glow, trails });
     };
 
     // ⛔ THE GRID FLOOR — a GUIDE, bench only, drawn APART from the field (so nothing puddles into it) at the scene's
@@ -905,6 +941,7 @@ export default function HeroBench() {
         flowSynced = true;
         flowScale();
       }
+      trailsNow.dt = dt;
       fly(dt);
       hero.update(dt);
       if (directing.on) direct(); // ⛔ THE PLAYER (10 December 2026): the edit on the scene's clock, this frame
@@ -1023,7 +1060,7 @@ export default function HeroBench() {
       if (process.env.NODE_ENV !== "production") {
         // `draw`: the frame as the loop draws it (plain, or through the post foundation in its window) — a harness judging an
         // effect calls THIS, not `renderer.render` (14 December 2026)
-        (window as unknown as { __heroBench?: unknown }).__heroBench = { backend, hero, settings, renderer: r, scene, camera, controls, pose, draw, postMode, step: frame, glow: glowNow };
+        (window as unknown as { __heroBench?: unknown }).__heroBench = { backend, hero, settings, renderer: r, scene, camera, controls, pose, draw, postMode, step: frame, glow: glowNow, trails: trailsNow };
       }
       await hero.ready;
       if (!live) return;
@@ -1051,7 +1088,7 @@ export default function HeroBench() {
       // ⛔ THE FOUNDATION's WARM-UP IN THE BACKGROUND, the loop running (`hero-post.ts`'s header: safe while drawing; the
       // window stays plain until it is done, the skips counted). Only when asked for (`?post=`)
       if (postMode !== "off") {
-        const p = createHeroPost(renderer, scene, camera, () => hero.text);
+        const p = createHeroPost(renderer, scene, camera, () => hero.text, () => hero.blobsView, FLOOR_Y);
         post = p;
         if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as { __heroBench: object }).__heroBench, { post });
         // ⛔ THE GLOW's DIALS: the example's (`webgl_postprocessing_unreal_bloom`: threshold 0–1, strength 0–3, radius 0–1),
@@ -1071,6 +1108,14 @@ export default function HeroBench() {
           c.add(glowCeiling, "strength", 0.0, 3.0);
           c.add(glowCeiling, "radius", 0.0, 1.0).step(0.01);
           c.add(glowCeiling, "rampFrom", 0, 0.99, 0.001).name("ramp starts at (nearness)");
+        }
+        // ⛔ THE AFTERIMAGE's DIALS (the Builder's takes, delegated by Carl; `HERO_TRAILS`): per 1/60 s
+        if (trailsMode && gui) {
+          const a = gui.addFolder("Afterimage (the blobs' trails, two bursts)");
+          a.add(HERO_TRAILS, "damp", 0.5, 0.99, 0.001).name("damp (kept a frame)");
+          a.add(HERO_TRAILS, "fade", 0, 0.02, 0.0005).name("fade (lost a frame)");
+          a.add(trailsNow, "burst").name("burst now (0 none)").listen().disable();
+          a.add(trailsNow, "active").name("trails drawing").listen().disable();
         }
         post.warm().then(() => void performance.mark("hero:PostWarmDone"));
       }

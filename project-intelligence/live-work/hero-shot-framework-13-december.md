@@ -138,6 +138,12 @@ its purpose is repeated here.
   - **The afterimage, sparingly, in the blob dance** (three's `AfterImageNode`: trails). Whole-screen unless masked to the
     blobs; the camera moves through most of the dance (still only in shot 3's holds). 2–3 BURSTS of 0.5–1 s, not the whole
     dance (Carl); each switched off by letting its trails decay. Where: not yet chosen.
+    **PURPOSE (Carl, 14 December 2026, session 3):** *"the shock of the landing of the logo makes it come apart. The effect of
+    the afterimage are a couple of moments of discombobulation."*
+    **WHERE (Carl, same session):** *"Yes, a still camera, and should happen twice. for between 500ms and 1s. It can be seen as
+    the blobs momentary confusion. They merge frequently, trying to get the collective wherewithal to reform the logo"*
+    **TRIGGER (Carl, same session):** *"seeing as the merges are choreographed that would be better rather than the clock.
+    Place to do it would be the 2 holds after the pan."*
 - **A background: the arches** (raised, not chosen): GPT's bay (`00 References\Golden Stone Archway in Shadow.png`)
   repeated round a curved strip at a real distance; the code sky and the emblem out; our floor fading to black before it.
 - **Candidates on record but not shots** (under the blobs looking up with a speed ramp; across the text; from behind
