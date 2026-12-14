@@ -523,6 +523,8 @@ export default function HeroBench() {
         f.add(mb, "plinthFill", 0, 10, 0.1).name("plinth fill");
         f.add(mb, "plinthFillUpDeg", 0, 80, 1).name("plinth fill: up (°)");
         f.add(mb, "plinthFillLeftDeg", -80, 80, 1).name("plinth fill: from the left (°)");
+        // ⛔ the fill's reflection (14 December 2026): off = no pinpoint on the plinth's corners (Carl's option 1); on = the A/B
+        f.add(mb, "plinthFillReflection").name("plinth fill: its reflection (A/B)");
       }
 
       // ⛔ PHASE 3 REDESIGNED — ONE CIRCLE THROUGH THE CLOTH (`hero-scene.ts`, `circle`; Carl, 26 November 2026): the cloth hung

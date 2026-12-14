@@ -65,6 +65,29 @@ process was at the time; `context-rules.md` forbids retroactive rewriting.
 
 ---
 
+## R-124 — The Hero, The Performance Work Of 14 December: The Logo's Switched Material, The Liquid's Ranged Upload, The Field's Stop, The Touchdown Pre-Warm (D-101): APPROVED SO FAR
+
+**Date:** 2026-12-14
+**Reviewer:** Human Founder
+**Subject:** `/proto/hero`, cold loads in Carl's Chrome (Incognito): the whole story after commit `4538ea5` (`hero-scene.ts`:
+the logo's material computed per effect only while it can show, the same picture proven to the pixel; the liquid's upload
+ranged to what it draws; the blobs' field stopped at the last entry; the liquid pre-warmed in its draw state).
+`hero-bench.tsx`: three's Inspector on `?inspector=1` (an instrument, not part of the picture).
+
+**Carl's verdict, verbatim:** *"Thats a marjrd improvement."* … *"It looks a lot smoother. Rain fps fell to 30 and that is
+a significant improvent."* … *"A lot smoother is an approval so far. there was a marked inprovement."* … *"what i mean so far
+is the stage we are at. i suspect that when post pro is completed we may have to look at it again"*.
+
+**Findings:**
+
+- ✔ **Approved so far**, at the stage the hero is at: the performance as it stands (Carl's counter in the rain close-up
+  ~20 → ~30 fps; headless, the jump 41–46 → 60, the close-up 18–21 → 34).
+- ⚠ **To be looked at again after post-processing** (Carl): every post pass adds to the frame; the Inspector prices each.
+- ⚠ **Not covered:** production; phones and tablets (mastering); the steam's cost (~8–10 ms in the close-up), left for
+  after the post-processing render target exists (the order agreed, D-101).
+
+---
+
 ## R-123 — The Hero, Phase 5 So Far: Shot 1's Arc, Cam 2's Cut (Take 2), The Subtext Reveal, The Opening's Smoothness (D-101): APPROVED SO FAR
 
 **Date:** 2026-12-10

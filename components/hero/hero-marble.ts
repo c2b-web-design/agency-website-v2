@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { MeshPhysicalNodeMaterial } from "three/webgpu";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { abs, clamp, color, float, fwidth, lights, max, mix, normalWorld, mx_fractal_noise_float, mx_fractal_noise_vec3, mx_noise_float, neutralToneMapping, output, positionWorld, smoothstep, texture as sampleTexture, uniform, vec2, vec3, vec4 } from "three/tsl";
+import { abs, clamp, clearcoatNormalView, color, diffuseColor, float, fwidth, lights, max, mix, normalWorld, positionViewDirection, mx_fractal_noise_float, mx_fractal_noise_vec3, mx_noise_float, neutralToneMapping, output, positionWorld, smoothstep, texture as sampleTexture, uniform, vec2, vec3, vec4 } from "three/tsl";
 
 /**
  * ⛔ PHASE 4, THE MARBLE, STEP 1 — `webgpu_lights_spotlight` EXACTLY AS IT IS (23 November 2026; D-101, route B).
@@ -91,6 +91,9 @@ export type HeroMarbleSettings = {
   plinthFill: number;
   plinthFillUpDeg: number;
   plinthFillLeftDeg: number;
+  /** ⛔ the fill's REFLECTION (14 December 2026): false = the fill lights the plinth's faces WITHOUT reflecting in it (no
+   *  pinpoint on its rounded corners); true = the fill as a light, its reflected dot back (the A/B) */
+  plinthFillReflection: boolean;
   /** "ours": built in the shader; "gpt": the AI marble on the floor (static; THE BAR); "disturb.jpg": the example's,
    *  projected by the light; "none" */
   map: "ours" | "gpt" | "disturb.jpg" | "none";
@@ -178,6 +181,7 @@ export function createHeroMarble(): HeroMarble {
     plinthFill: 2.5,
     plinthFillUpDeg: 20,
     plinthFillLeftDeg: 25,
+    plinthFillReflection: false,
     map: "gpt",
     color: "#f7f8c9",
     intensity: 100,
@@ -384,7 +388,29 @@ export function createHeroMarble(): HeroMarble {
   plinthFill.layers.set(MARBLE_LIGHT_LAYER);
   group.add(plinthFill);
   group.add(plinthFill.target);
-  plinthMaterial.lightsNode = lights([spotLight, ambient, plinthFill]);
+  // ⛔ THE FILL WITHOUT ITS REFLECTION (14 December 2026; Carl, close up on the plinth's left corner: *"the only problem close
+  // up is the dot on the left hand side"* … *"the bottom dot is permanently there"* … option 1, *"yes,"*; D-101). MEASURED
+  // (`live-work/scripts/hero-plinth-edge-light-14-december.mjs`): the dot is THIS light's reflection — three's directional
+  // light has no size, so on the polished rounded corner it reflects as a pinpoint (the base's and the clear coat's lobes);
+  // the circling SPOTLIGHT's line along the edge, which Carl keeps (*"it adds to the realism"*), is untouched. The fill is
+  // no longer in the plinth's light list: its DIFFUSE light is added in the material (`emissiveNode`), the same terms three
+  // r185's physical model gives a directional light — `irradiance` = max(N·L, 0) × colour × intensity, `BRDF_Lambert` =
+  // the diffuse colour ÷ π (`diffuseContribution`: metalness 0) — and dimmed as three's clear-coat FINISH dims what is under
+  // the coat, × (1 − coat × F_Schlick(0.04, 1, N·V)) (emissive is added AFTER that finish, so it is applied here). Unreal:
+  // the light's Specular Scale at 0. `plinthFillReflection` (the bench's A/B) puts the light back in the list instead.
+  const fillDir = uniform(new THREE.Vector3(0, 0, 1));
+  const fillRadiance = uniform(new THREE.Color(0));
+  const fillDiffuse = uniform(1);
+  const lightsWithoutFill = lights([spotLight, ambient]);
+  const lightsWithFill = lights([spotLight, ambient, plinthFill]);
+  let fillReflection = false;
+  plinthMaterial.lightsNode = lightsWithoutFill;
+  // the coat's Fresnel, three r185's `F_Schlick` written out (its Epic exp2 form, f0 0.04, f90 1: `clearcoatF0`/`F90` in
+  // `PhysicalLightingModel.js`) — written here because r185's types give the imported function an untyped node
+  const ccNV = clearcoatNormalView.dot(positionViewDirection).clamp(0, 1);
+  const ccFresnel = ccNV.mul(-5.55473).sub(6.98316).mul(ccNV).exp2();
+  const coatDim = float(0.04).mul(ccFresnel.oneMinus()).add(ccFresnel).mul(coatU).oneMinus();
+  plinthMaterial.emissiveNode = diffuseColor.rgb.mul(1 / Math.PI).mul(normalWorld.dot(fillDir).clamp(0, 1)).mul(fillRadiance).mul(coatDim).mul(fillDiffuse);
   plinthMaterial.name = "hero marble plinth (the floor's marble, folded)";
   const plinth = new THREE.Mesh(new RoundedBoxGeometry(1, 1, 1, 4, 0.05), plinthMaterial);
   plinth.name = "hero marble plinth";
@@ -471,6 +497,20 @@ export function createHeroMarble(): HeroMarble {
     // (never `visible`: the light set must not change — intensity 0 when off)
     plinthFill.color.set(settings.color);
     plinthFill.intensity = plinth.visible ? settings.plinthFill * share : 0;
+    // ⛔ THE FILL WITHOUT ITS REFLECTION (above): its direction (world, light → target reversed: towards the light), colour ×
+    // intensity, every frame; the A/B swaps the light list (a rebuild of the plinth only, when the dial is changed)
+    {
+      const lp = plinthFill.getWorldPosition(new THREE.Vector3());
+      const tp = plinthFill.target.getWorldPosition(new THREE.Vector3());
+      fillDir.value.copy(lp.sub(tp).normalize());
+      fillRadiance.value.copy(plinthFill.color).multiplyScalar(plinthFill.intensity);
+      if (settings.plinthFillReflection !== fillReflection) {
+        fillReflection = settings.plinthFillReflection;
+        plinthMaterial.lightsNode = fillReflection ? lightsWithFill : lightsWithoutFill;
+        plinthMaterial.needsUpdate = true;
+      }
+      fillDiffuse.value = fillReflection ? 0 : 1;
+    }
     lightHelper.visible = on && settings.helpers;
     shadowCameraHelper.visible = on && settings.helpers;
     if (!placed) return;
