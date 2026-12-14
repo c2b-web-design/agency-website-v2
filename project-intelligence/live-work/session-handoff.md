@@ -1,65 +1,65 @@
-# Session Handoff — 14 December 2026 (Monday), SESSION 2 → SESSION 3. THE TEXT's GLOW APPROVED; THE AFTERIMAGE NEXT
+# Session Handoff — 14 December 2026 (Monday), SESSION 3 → THE NEXT SESSION. THE AFTERIMAGE APPROVED; THE TRANSITION NEXT
 
-⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces session 2's working handoff. Delete it at the end of
-the session that reads it, once its replacement is written. Session 3 is the same day (Carl: a third session; compaction
-was at 37%, his limit at 41%).
+⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces session 2's handoff (deleted as this was written).
+Delete it at the end of the session that reads it, once its replacement is written.
 
-**The record:** D-101, the entries dated 14 December from "THE POST-PROCESSING FOUNDATION: THE STRUCTURAL NOTE APPROVED" to
-"THE TEXT's GLOW APPROVED"; **R-125** (the glow, APPROVED); `live-work/structural-note-hero-post-foundation-14-december.md`
-(APPROVED); `live-work/hero-post-probe-14-december.md` (the probe's measurements); `live-work/hero-shot-framework-13-december.md`
-(shot 1's lines, house rule 17).
-**Git:** pushed `7c5edd0` (the foundation), `eb6d0da` (the glow), `d2cecde` (shot 1's lines). Then R-125, the D-101
-approval line and this handoff, committed and pushed at the session's end (Carl: *"commit and push"*).
+**The record:** D-101, the entries dated 14 December session 3, from "THE AFTERIMAGE's PURPOSE, CARL's" to "✔ THE AFTERIMAGE
+APPROVED"; **R-126**; `live-work/structural-note-hero-afterimage-14-december.md` (APPROVED by Carl without the Architect:
+*"No, just build it"*); the afterimage's lines on `live-work/hero-shot-framework-13-december.md` (PURPOSE, WHERE, TRIGGER).
+**Git:** `c2fac89` (the afterimage, pushed); this handoff committed and pushed at the session's end (Carl: *"commit and push"*).
 
 ## WHERE THINGS STAND
 
-- **✔ THE TEXT's GLOW, APPROVED (R-125: *"text glow is approved"*; before it *"its good. its very subtle."*).** On
-  `/proto/hero` by default. `hero-post.ts`: the scene drawn at the top level into a copy of three's own target; the text's
-  mask as its own scene of STAND-INS (the 9 November ice × Fresnel edge), each following its line's own fade
-  (`userData.glowFade` from `hero-scene.ts`) and testing the scene's DEPTH; our own UnrealBloom passes; the composite through
-  three's output pass. Carl's ceiling `HERO_GLOW` 0.134 / 0.5 / 0.2; all three ramp from 0 below nearness
-  `HERO_GLOW_RAMP_FROM` 0.741 to the ceiling at shot 1's end; **0 from the cut to Cam 2** (*"the blobs are our main
-  character"*). Plain at 0 (HOME and the 2D hand-over untouched). Builds in the loop: the same 7 as plain. Shot 1's
-  price ~+3 ms GPU a frame (headless), 0 elsewhere.
-- **The bench:** `?post=off` (no foundation), `?post=shot1|always` (the probe's identity modes). The panel's "Glow" folder:
-  the LIVE values, nearness, and a "ceiling" sub-folder (incl. "ramp starts at"). `__heroBench.draw` (the frame as drawn —
-  a harness judging an effect must call it), `.step(dt)` (the loop's frame body: frame-accurate films), `.glow`, `.post`.
-- **Films and stills** (local, not committed): `live-work/hero-glow-film-14-december/` — the stepped shot-1 films with the
-  values burnt in, the on/off stills at Carl's dance pose. Scripts `live-work/scripts/hero-post-*`, `hero-glow-*` (committed).
-- **Shot 1's framework lines WRITTEN (Carl's words):** PURPOSE headed *"Shot 1 literally draws them in. They go from a
-  website voyeur to being pulled in."*; the text's lines to a vanishing point LEAD THE USER to the logo (as the Q&A, R-077),
-  subtly (*"Many people dont like to be lead"*). **House rule 17, everywhere:** smooth movement between assets.
+- **✔ THE AFTERIMAGE, APPROVED (R-126):** *"Its more pronounced in Hold 2 as the 2 blobs dive downwards, with some nice
+  trails coming of it. My biggest qualm is that it would read as a glitch, but its deliberate and looks grat approved."*
+  Carl's purpose: *"the shock of the landing of the logo makes it come apart ... a couple of moments of discombobulation"*,
+  *"the blobs momentary confusion"*. On `/proto/hero` by default (`?trails=off` the A/B).
+  - The BLOBS' trails only (a depth-tested mask of `hero.blobsView`), two bursts: **burst 1** on hold 1's FIFTH MERGE (STORY
+    ~10.27, 0.9 s; merges from `hero.merges`, the scene's own blob centres), **burst 2** STORY 14.83 → 15.92 in the mirrored
+    arc (Carl's frames; kept as offsets from the arc's start). At each off the trails DECAY at their own rate (Carl: *"What
+    ever trails are there would complete"*). Look: `HERO_TRAILS` damp 0.88, fade 0.003 a 1/60 s (the Builder's, delegated:
+    *"just male it fit in the time frame we have"*); the panel's "Afterimage" folder.
+  - Code: `hero-post.ts` (steps 5–7; `draw(on, parts)`), `hero-direction.ts` (`AFTERIMAGE`, `blobsHold1At`, `blobsArcAt`),
+    `hero-scene.ts` (`merges`, `blobsView`), `hero-bench.tsx` (the bursts each frame; `__heroBench.trails`).
+  - Measured: the switch identical to the pixel (negative control 498,240 px); builds the same 7 as plain; +5–6 ms GPU a
+    frame in a burst (headless). ⚠ Unattributed: a 117–150 ms frame at opening ~9–10 s in both trails-on build runs, not in
+    the one control run (before the story; the trails do not draw there). One cost run's burst 1 at 30 fps, not repeated.
+- The text's glow: APPROVED (R-125), shot 1 only.
 
-## NEXT (Carl's order: post-processing in the order of the scene)
+## NEXT (Carl: *"Lets do that next session"*): THE TRANSITION, CUT 3
 
-1. **The afterimage bursts in the dance** (three's `AfterImageNode`, trails; 2–3 bursts of 0.5–1 s, each switched off by
-   letting its trails DECAY — rule 16; D-101, 13 December). **Start from its framework, not the technique:** what the bursts
-   are for in the dance (the blobs are the main character now), where they fall, MUST NOT. Then on the foundation: a
-   history target; warmed like the glow's passes (own quads at the top level, NOT three's node: it draws nested — the
-   `bloom()` lesson); masked to the blobs or the whole frame — Carl's. Priced with the Inspector (shot 3 has ~11 ms room).
-2. Then the transition (cut 3, the lightest); the rays and the arches (where they fall: still Carl's).
+Post-processing in the order of the scene. **The transition** (three's `TransitionNode`: a dissolve or a matte wipe) on ONE
+light cut — **cut 3** (STORY ~18.33, the blobs' held end → the solidifying close-up), measured the lightest on 13 December
+(+6 ms while two angles draw). D-101 13 December: *"we will not implement yet"* — **Carl reopened it by naming it next**;
+confirm with him at the start. Open: dissolve or matte, the matte's shape, the duration. **Start from its framework, as the
+afterimage did:** what the transition is FOR at that cut, where, MUST NOT; then a structural note (a SECOND CAMERA exists only
+for the overlap: the incoming shot's pose from its own `hero-direction.ts` function — structural, 5a), on the foundation
+(our own quads at the top level, warmed; NOT three's node: nested draws). The afterimage does not
+reach the cut: burst 2's trails are gone by ~16.6. Then the rays and the arches
+(where they fall: Carl's).
 
-## CORRECTIONS / RULES GIVEN THIS SESSION (all in D-101 or memory)
+## CORRECTIONS / RULES GIVEN THIS SESSION (all in D-101)
 
-- **Ask before writing my reading into Carl's lines** — confirmed right (*"yout right for asking"*).
-- **Leading the user, subtly; the resolution withheld** (Mozart's Lacrimosa); **a designed slow beat is tension** (Helm's
-  Deep and the Ents) — memory `project_leading_the_user.md`.
-- **Numbers in practice, not theory:** the framework lines were written only after the dials were moved.
-- **Carl stopped two tool calls** this session (the "any mode" edit; a stills run) — on "stop", halt and report what may
-  have been written.
-- Threshold bites over ~0.1–0.25 only (the Fresnel source is mostly dim); Carl's W test sets it: the bevel's shading
-  visible through the glow.
+- **Merges over the clock** where the choreography offers them (*"seeing as the merges are choreographed"*); but Carl placed
+  burst 2 by eye on a film when the merges did not read (*"Its hard for me to say ... film it and i can slow it down and
+  pause"*): **film it, let him pick the frames.**
+- **"Not for single frames, the eye will miss it"**: an effect's on-time is a stretch, not a frame.
+- **An effect's off lets it complete** (the trails decay at their own rate, not hastened) — rule 16 as Carl means it.
+- **Delegated values:** *"youre at liberty to play with the settings ... Pin point accuracy is not needed"* — set, film, he
+  drills down if needed.
+- **Carl may rule a structural note himself** (*"No, just build it"*): asked "route or rule?", he ruled.
 
 ## OPEN (Carl's)
 
-- Where the rays and the arches fall in scene order.
+- The transition (above); where the rays and the arches fall.
 - `context-rules.md`'s size (4,448 words, the largest required read; raised 12 Dec, unanswered).
 - From earlier: film 3's title; the films' hosting; Carl's big jobs; a Windows restart.
 
 ## STATE
 
-- **The dev server is UP** (PID 6672, port 3000) — Carl: keep it up.
+- **The dev server is STOPPED** (Carl: *"kill the server"*).
 - **Scope** (`chunk-scope.json`): the Phase 5 four kept open (`hero-direction.ts`, `camera-bench.tsx`, `hero-scene.ts`,
-  `hero-bench.tsx`), plus `hero-maps.worker.ts`, `hero-wet-floor.ts`, `hero-heat.ts`, `hero-rain.ts`, and `hero-post.ts`
-  (`_heroPost14Dec`, open until Carl says lock and test). Any other file: name it and ask.
-- tsc clean; lint at the baseline (1 error, 0 warnings).
+  `hero-bench.tsx`), plus `hero-maps.worker.ts`, `hero-wet-floor.ts`, `hero-heat.ts`, `hero-rain.ts`, `hero-post.ts` (open
+  until Carl says lock and test). Any other file: name it and ask.
+- tsc clean; lint at the baseline (1 error, 0 warnings). Films local, not committed: `live-work/hero-afterimage-bursts-film-14-december/`,
+  `live-work/hero-afterimage-film-14-december/` (the end hold, merges numbered).
