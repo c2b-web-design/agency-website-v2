@@ -65,6 +65,29 @@ process was at the time; `context-rules.md` forbids retroactive rewriting.
 
 ---
 
+## R-125 — The Hero, The Text's Glow In Shot 1: Carl's Values, The Ramp From Nearness 0.741, The Reveal, Shot 1 Only (D-101): APPROVED
+
+**Date:** 2026-12-14
+**Reviewer:** Human Founder
+**Subject:** `/proto/hero` (the glow on by default; commits `eb6d0da`, `d2cecde`): the post-processing foundation
+(`hero-post.ts`, the structural note APPROVED) drawing the text's selective glow — the 9 November edge (ice × Fresnel) as
+the mask, by stand-ins that follow each line's own fade and test the scene's depth; Carl's values set by eye beside the
+text (threshold 0.134, strength 0.5, radius 0.2: the ceiling); all three 0 at HOME (the plain path) and ramped from
+nearness 0.741 (Carl's spot in the stepped film) to the ceiling at the arc's end; the subtext glowing as it reveals; off
+from the cut to Cam 2. Seen in the bench, two frame-stepped films and on/off stills.
+
+**Carl's verdict, verbatim:** *"text glow is approved"*. Before it, on the take: *"its good. its very subtle."*
+
+**Findings:**
+
+- ✔ **APPROVED** — the words used.
+- Measured, not judged: the picture through the foundation identical at glow 0; the loop's builds the same 7 as plain; the
+  shot-1 price ~+3 ms GPU a frame (headless), 0 outside shot 1.
+- ⚠ **Not covered:** production; Carl's Chrome on a cold load with the glow (the films are stepped, not live); phones and
+  tablets (mastering, D-108).
+
+---
+
 ## R-124 — The Hero, The Performance Work Of 14 December: The Logo's Switched Material, The Liquid's Ranged Upload, The Field's Stop, The Touchdown Pre-Warm (D-101): APPROVED SO FAR
 
 **Date:** 2026-12-14
