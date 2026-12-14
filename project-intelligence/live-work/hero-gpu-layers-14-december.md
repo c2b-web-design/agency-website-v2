@@ -124,3 +124,25 @@ The reflection lookups go from 12 to 6 in the close-up and to 3 at the jump.
 **The jump** (the intro timeline, 2 runs) is **60 fps** from STORY 0.5 to 7.5 (was 41–46). The warm-up builds the logo
 earlier (`WarmFLogoDone` 8.9–9.2 s, was 9.7–10.5) and adds no mid-story build (the same 7 rain items).
 ⚠ Not watched: Carl's Chrome; production.
+
+## The baseline before post-processing: each shot's GPU cost (14 December 2026)
+
+Carl: *"we will take your order"* (the baseline → the shared foundation's structural note → shot 1's framework lines → the
+text's glow). `scripts/hero-shot-budget-14-december.mjs`: `/proto/hero?inspector=1`, headless, dev, the edit playing,
+2 runs (agree within 0.6 ms). The Inspector's GPU time per frame (every pass; timestamp queries), against **16.7 ms at
+60 fps**. ⚠ The windows after shot 3 are approximate. ⚠ Headless on this PC: Carl's Chrome reads lower.
+
+| Shot | GPU a frame (median; p90) | Main pass | fps | Headroom at 60 |
+|---|---|---|---|---|
+| 1 the arc | 2.8–3.4 (6.4) | 2.0–2.5 | 60 | ~13 ms |
+| 2 Cam 2 | 6.0 (6.3–6.9) | 5.4–5.5 | 60 | ~10.6 |
+| 3 the blobs | 5.0 (5.7–5.9) | 4.2 | 60 | ~11.7 |
+| 4 solidifying | 7.9–8.1 (9.1–9.3) | 7.2–7.5 | 60 | ~8.7 |
+| **4 rain close-up** | **17.2–17.5 (30.3)** | 15.6–15.8 | **30** | **none (~1 ms over: frames miss)** |
+| 5 drying wide | 13.5–13.8 (16.6–16.8) | 11.9–12.0 | 60 | ~3 |
+| **6 plinth and gold** | **17.4–17.6 (19.0–19.2)** | 15.7–15.8 | 59 | **none (at the edge)** |
+| 7 high view | 8.5 (8.7–8.9) | 7.2 | 60 | ~8 |
+
+Reading: shot 1 (the text's glow, first in scene order) has the most room. The close-up is ~1 ms over budget: the
+steam's fix (after the post-processing foundation) may take it to 60 here. Shot 6, the money shot, has none: any effect
+there needs its own room made first.
