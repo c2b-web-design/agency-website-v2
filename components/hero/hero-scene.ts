@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { ClippingGroup, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, PMREMGenerator, type Node, type WebGPURenderer } from "three/webgpu";
-import { acesFilmicToneMapping, attribute, cameraWorldMatrix, float, getShadowMaterial, interleavedGradientNoise, lights, materialColor, mix, mx_cell_noise_float, mx_noise_float, mx_noise_vec3, normalView, output, pmremTexture, positionLocal, positionViewDirection, positionWorld, pow4, roughness, screenCoordinate, smoothstep, texture, transformNormalToView, normalLocal, uniform, vec2, vec3, vec4 } from "three/tsl";
+import { acesFilmicToneMapping, attribute, Fn, If, cameraWorldMatrix, float, getShadowMaterial, interleavedGradientNoise, lights, materialColor, mix, mx_cell_noise_float, mx_noise_float, mx_noise_vec3, normalView, output, pmremTexture, positionLocal, positionViewDirection, positionWorld, pow4, roughness, screenCoordinate, smoothstep, texture, transformNormalToView, normalLocal, uniform, vec2, vec3, vec4 } from "three/tsl";
 import { MarchingCubes } from "three/examples/jsm/objects/MarchingCubes.js";
 import { FontLoader } from "three/addons/loaders/FontLoader.js";
 import { heroTextLayout } from "@/components/showcase/hero-text";
@@ -698,7 +698,32 @@ function logoRunoffMap(d: RunoffData): RunoffMap {
  * Values are takes.
  */
 const LIQUID = { roughness: 0.1, swellCm: 1.2, tilt: 0.35, scale: 0.045, drift: 0.35 } as const;
-function logoMaterial(studio: THREE.Texture, front: ReturnType<typeof makeFront>, fill: ReturnType<typeof makeFront>, flow: FlowMap, courtyard: THREE.Texture, harden: ReturnType<typeof makeFront>, clock: ReturnType<typeof makeFront>, runoff: RunoffMap, wash: ReturnType<typeof makeFront>, judging: THREE.Texture, judgingSoft: THREE.Texture, logoLights: THREE.Light[], heat: HeroHeat, wetU: WetUniforms, dry: HeroDry): MeshPhysicalNodeMaterial {
+/**
+ * ⛔ THE LOGO's SWITCHES (14 December 2026; D-101). Carl: *"Does the logos material stay the same?"* … *"So only the way its
+ * constucted changes. Procedd"*. MEASURED (`live-work/hero-gpu-layers-14-december.md`): the logo's material was the
+ * largest GPU layer (~28–30 ms of the rain close-up's frame, ~13 ms at the jump, headless, this PC), much of it effects
+ * whose dial was 0 at that moment: each effect was multiplied by its dial, so computed for every pixel whether it showed or
+ * not. NOW each effect is computed only while its dial can be non-zero ANYWHERE on the logo — a branch on a UNIFORM (one
+ * path for every pixel: coherent, near free) — and is exactly what it was while on. While off, its result was already
+ * nothing (× 0, a mix at 0, a smoothstep below its edge), so the picture is the same. The switches:
+ * - LIQUID (`harden` < 1): the swell (vertex noise), the wobble (noise), the courtyard's reflection;
+ * - RAIN (`wash` > 0): the run-off front (noise, map), the temperature, the coat's ripples and beads (2 noises), the
+ *   judging studio's reflections, the ACES curve and the no-black lift;
+ * - GOLD (`gates.dry`: any of the cloth's progress > 0, or a negative blue edge): the dry share (7 noises), the hard
+ *   judging studio;
+ * - DISSOLVE (`front` < 1e5): the dissolve's cell noise; FILL (`fill` < 1e5): the flow map and its wobble.
+ * `gates.ungated` (1) forces every switch ON: the maths as before, the same program — the A/B, and the pixel probe's
+ * reference (`live-work/scripts/hero-logo-gates-pixels-14-december.mjs`).
+ * ⚠ HOW IT IS BUILT (three r185 TSL, read in its source, 14 December): a value read in several places is stored where it
+ * is FIRST built — inside a switch, the store only runs while the switch is on. So each switched value is computed in ONE
+ * `Fn` with its own variable, read outside every switch; each switch's body uses only nodes of its own. An inline `Fn`
+ * call re-emits its code at every read: each is read ONCE, or through `.toVar()`. three's own STORED built-ins
+ * (`normalLocal`, `normalView`: `.toVar` in `accessors/Normal.js`) are read OUTSIDE each switch first, for the same reason.
+ * ⚠ The clear coat's LOBE stays (it is three's lighting model, not a node here); its reflections are switched with the
+ * rest (`envNode` is emitted once per lighting context: 3 × the lookups).
+ */
+type LogoGates = { dry: ReturnType<typeof makeFront>; ungated: ReturnType<typeof makeFront> };
+function logoMaterial(studio: THREE.Texture, front: ReturnType<typeof makeFront>, fill: ReturnType<typeof makeFront>, flow: FlowMap, courtyard: THREE.Texture, harden: ReturnType<typeof makeFront>, clock: ReturnType<typeof makeFront>, runoff: RunoffMap, wash: ReturnType<typeof makeFront>, judging: THREE.Texture, judgingSoft: THREE.Texture, logoLights: THREE.Light[], heat: HeroHeat, wetU: WetUniforms, dry: HeroDry, gates: LogoGates): MeshPhysicalNodeMaterial {
   // ⛔ PHYSICAL since the wet look (14 November 2026; `WET`): the clear coat is the physical model's; dry (coat 0) it draws as
   // the standard material did (the null control)
   const m = new MeshPhysicalNodeMaterial({ color: HERO_LOGO_RED, metalness: HERO_LOGO_METAL.metalness, roughness: HERO_LOGO_METAL.roughness });
@@ -707,83 +732,148 @@ function logoMaterial(studio: THREE.Texture, front: ReturnType<typeof makeFront>
   m.envMapRotation.set(0, THREE.MathUtils.degToRad(HERO_LOGO_METAL.yawDeg), 0);
   // the logo's OWN light list (`LOGO_KEY`, in `createHeroScene`): the scene's three, its key a copy that fades with the wash
   m.lightsNode = lights(logoLights);
+  // ⛔ THE SWITCHES (above): uniforms only; each forced on by `gates.ungated`
+  const forced = gates.ungated.greaterThan(0.5);
+  const liquidOn = harden.lessThan(1).or(forced);
+  const rainOn = wash.greaterThan(0).or(forced);
+  const dryOn = gates.dry.greaterThan(0.5).or(forced);
+  const dissolveOn = front.lessThan(1e5).or(forced);
+  const fillOn = fill.lessThan(1e5).or(forced);
   // ⛔ PHASE 2, THE WASH (`RUNOFF`): where the run-off has reached this point (the water; since 16 November 2026, session 3,
-  // the colour follows the temperature that reads it, below)
-  const runUv = vec2(positionLocal.x.sub(runoff.minX).div(runoff.sizeX), positionLocal.y.sub(runoff.minY).div(runoff.sizeY));
-  const run = texture(runoff.tex, runUv);
-  const belowTop = run.r;
-  // each column's pace (take 2: from the map, so the reach can be scaled to finish at a wash of exactly 1)
-  const pace = run.g;
-  const rag = mx_noise_float(positionLocal.mul(RUNOFF.ragScale)).mul(0.5).add(0.5).clamp(0, 1).mul(RUNOFF.ragCm);
-  const reach = wash.mul(runoff.reachCm).mul(pace);
-  // ⛔ 16 November 2026, session 3: this is now the WATER's front (`wet`) — where the run-off has reached. It drives the wet
-  // coat (water does run in streaks); the METAL's state (colour, roughness, reflection, tone curve) follows the TEMPERATURE
-  // (`hero-heat.ts`: cooling everywhere, faster where wet, conducting through the metal), which reads this same front.
-  // Until 16 November it drove all of them (`cooled` was this front): the ruler lines Carl ruled out
-  const faceWet = smoothstep(0, RUNOFF.bandCm, reach.sub(belowTop).sub(rag));
-  // ⛔ THE TEMPERATURE (`hero-heat.ts`): the share cooled, 0 (red) → 1 (platinum blue); exactly 0 before the rain (the field
-  // starts cold-free: phase 1 unchanged). The heat panel's switch off = the front as before (an A/B)
-  // ⚠ 12 December 2026: given the FACE's front (heat off = the colour as before 12 December, everywhere)
-  const cooled = heat.share(runUv, faceWet);
+  // the colour follows the temperature that reads it, below) — and THE TEMPERATURE (`hero-heat.ts`: the share cooled, 0 (red)
+  // → 1 (platinum blue); exactly 0 before the rain), both under the RAIN switch: x the face's front, y the share cooled
+  const rainTerms = Fn(() => {
+    const r = vec2(0, 0).toVar();
+    If(rainOn, () => {
+      const runUv = vec2(positionLocal.x.sub(runoff.minX).div(runoff.sizeX), positionLocal.y.sub(runoff.minY).div(runoff.sizeY));
+      const run = texture(runoff.tex, runUv);
+      const belowTop = run.r;
+      // each column's pace (take 2: from the map, so the reach can be scaled to finish at a wash of exactly 1)
+      const pace = run.g;
+      const rag = mx_noise_float(positionLocal.mul(RUNOFF.ragScale)).mul(0.5).add(0.5).clamp(0, 1).mul(RUNOFF.ragCm);
+      const reach = wash.mul(runoff.reachCm).mul(pace);
+      // ⛔ 16 November 2026, session 3: this is the WATER's front (`wet`) — it drives the wet coat; the METAL's state
+      // (colour, roughness, reflection, tone curve) follows the TEMPERATURE, which reads this same front
+      const faceWet = smoothstep(0, RUNOFF.bandCm, reach.sub(belowTop).sub(rag));
+      // ⚠ 12 December 2026: the temperature given the FACE's front (heat off = the colour as before 12 December)
+      r.assign(vec2(faceWet, heat.share(runUv, faceWet)));
+    });
+    return r;
+  })().toVar();
+  const faceWet = rainTerms.x;
+  const cooled = rainTerms.y;
   // ⛔ THE WALLS' WATER EDGE (`WALL_WET`): on the walls the coat follows the cooling; on the face its own front
   const wallness = float(1).sub(smoothstep(0.35, 0.85, normalLocal.z.abs()));
   const wet = mix(faceWet, smoothstep(0, WALL_WET.coatByCooled, cooled), wallness);
-  // the cooled metal's roughness is the desk mark's (`COOLED`, above)
   // ⛔ PHASE 3, DRIED TO GOLD BY THE CLOTH (`hero-dry.ts`; 22 November 2026): the share dried, 0 (platinum blue) → 1 (the desk
-  // mark's gold) — a soft, wandering gradient where the cloth has been, never a line (Carl)
-  const dried = dry.share(positionLocal, normalLocal);
+  // mark's gold) — a soft, wandering gradient where the cloth has been, never a line (Carl) — under the GOLD switch
+  const dried = Fn(() => {
+    const d = float(0).toVar();
+    // (three's `normalLocal` is a STORED variable, set where first built: read here, outside the switch — MEASURED: read
+    // first inside it, the gold switch off left it unset and the rain's wet coat wrong, `hero-logo-gates-pixels-14-december`)
+    const nl = normalLocal.toVar();
+    If(dryOn, () => {
+      d.assign(dry.share(positionLocal, nl));
+    });
+    return d;
+  })().toVar();
+  // the cooled metal's roughness is the desk mark's (`COOLED`, above)
   m.roughnessNode = mix(mix(mix(float(LIQUID.roughness), float(HERO_LOGO_METAL.roughness), harden), float(COOLED.roughness), cooled), float(LOGO_GOLD_DEFAULTS.roughness), dried);
   // the radiance context's reflection (three r185, `EnvironmentNode`'s `createRadianceContext`), turned by the yaw R so
   // the material's own Rᵀ leaves the courtyard unturned
   const turn = uniform(new THREE.Matrix4().makeRotationFromEuler(m.envMapRotation));
   const reflected = pow4(roughness).mix(positionViewDirection.negate().reflect(normalView), normalView).normalize().transformDirection(cameraWorldMatrix);
-  // …and it reflects the desk mark's JUDGING STUDIO where cooled (looked up unturned, as the courtyard). (⚰️ 12 December
-  // 2026: the world's blue at the horizon added here, removed the same day — `NO_BLACK`'s header)
   const lookDir = turn.mul(reflected);
   const dryLeft = float(1).sub(dried);
-  // ⛔ 12 December 2026: the COOLED blue reads the FEATHERED softboxes (`judgingSoft`, `JUDGING_FEATHER`), back to the desk
-  // mark's hard ones as the cloth dries it to GOLD (`dried`: the approved gold unchanged)
-  const cold = mix(pmremTexture(judgingSoft, lookDir), pmremTexture(judging, lookDir), dried);
-  m.envNode = mix(mix(pmremTexture(courtyard, lookDir), pmremTexture(studio), harden), cold, cooled);
-  // floaty while liquid (LIQUID, above)
-  const liquid = float(1).sub(harden);
-  const field = positionLocal.mul(LIQUID.scale).add(vec3(0, 0, clock.mul(LIQUID.drift)));
-  m.positionNode = positionLocal.add(mx_noise_vec3(field).mul(liquid.mul(LIQUID.swellCm)));
-  const wobbled = transformNormalToView(normalLocal.add(mx_noise_vec3(field.add(vec3(17, 5, 3))).mul(LIQUID.tilt))).normalize();
-  m.normalNode = mix(normalView, wobbled, liquid);
+  // …the courtyard while LIQUID, the studio once hard; the desk mark's JUDGING STUDIO where cooled (RAIN), the FEATHERED
+  // softboxes (`judgingSoft`, `JUDGING_FEATHER`, 12 December 2026) back to the hard ones as the cloth dries it to GOLD
+  // (`dried`: the approved gold unchanged). (⚰️ 12 December 2026: the world's blue at the horizon, removed the same day)
+  m.envNode = Fn(() => {
+    const look = lookDir.toVar();
+    const base = pmremTexture(studio).toVar();
+    If(liquidOn, () => {
+      base.assign(mix(pmremTexture(courtyard, look), base, harden));
+    });
+    const cold = vec3(0).toVar();
+    If(rainOn, () => {
+      cold.assign(pmremTexture(judgingSoft, look));
+      If(dryOn, () => {
+        cold.assign(mix(cold, pmremTexture(judging, look), dried));
+      });
+    });
+    return mix(base, cold, cooled);
+  })();
+  // floaty while LIQUID (`LIQUID`, above): the swell (vertex) and the wobbled normal, each its own field
+  const liquidField = () => positionLocal.mul(LIQUID.scale).add(vec3(0, 0, clock.mul(LIQUID.drift)));
+  m.positionNode = Fn(() => {
+    const swell = vec3(0).toVar();
+    If(liquidOn, () => {
+      swell.assign(mx_noise_vec3(liquidField()).mul(float(1).sub(harden).mul(LIQUID.swellCm)));
+    });
+    return positionLocal.add(swell);
+  })();
+  m.normalNode = Fn(() => {
+    const n = normalView.toVar();
+    const nl = normalLocal.toVar();
+    If(liquidOn, () => {
+      const wobbled = transformNormalToView(nl.add(mx_noise_vec3(liquidField().add(vec3(17, 5, 3))).mul(LIQUID.tilt))).normalize();
+      n.assign(mix(normalView, wobbled, float(1).sub(harden)));
+    });
+    return n;
+  })();
   // ⛔ PHASE 2, THE WASH (`RUNOFF`, above): the red cooled to platinum blue as the metal cools (the temperature, `cooled`)
   const [pr, pg, pb] = platinumBlueF0(LOGO_BLUE_DEFAULTS.tint);
   // …and dried to the desk mark's GOLD (`GOLD_F0_LINEAR`, its F0) where the cloth has been (`dried`, above)
   m.colorNode = mix(mix(materialColor, vec3(pr, pg, pb), cooled), vec3(GOLD_F0_LINEAR[0], GOLD_F0_LINEAR[1], GOLD_F0_LINEAR[2]), dried);
   // ⛔ WET (`WET`, above): the coat where the water has reached; its normal the running water, easing into beads as the
-  // wash completes (`flowing`: 1 while it runs, 0 once done)
+  // wash completes (`flowing`: 1 while it runs, 0 once done) — the ripples under the RAIN switch
   m.clearcoatNode = wet.mul(wetU.coat);
   m.clearcoatRoughnessNode = wetU.coatRoughness;
-  const flowing = float(1).sub(smoothstep(0.85, 1, wash));
-  const runField = vec3(positionLocal.x.div(wetU.streakCm), positionLocal.y.add(clock.mul(wetU.runCmS)).div(wetU.lengthCm), positionLocal.z.div(wetU.streakCm));
-  const beadField = positionLocal.div(wetU.beadCm);
-  const ripple = mx_noise_vec3(runField).mul(flowing.mul(wetU.flowTilt)).add(mx_noise_vec3(beadField.add(vec3(31, 7, 13))).mul(float(1).sub(flowing).mul(wetU.beadTilt)));
+  const ripple = Fn(() => {
+    const rp = vec3(0).toVar();
+    If(rainOn, () => {
+      const flowing = float(1).sub(smoothstep(0.85, 1, wash));
+      const runField = vec3(positionLocal.x.div(wetU.streakCm), positionLocal.y.add(clock.mul(wetU.runCmS)).div(wetU.lengthCm), positionLocal.z.div(wetU.streakCm));
+      const beadField = positionLocal.div(wetU.beadCm);
+      rp.assign(mx_noise_vec3(runField).mul(flowing.mul(wetU.flowTilt)).add(mx_noise_vec3(beadField.add(vec3(31, 7, 13))).mul(float(1).sub(flowing).mul(wetU.beadTilt))));
+    });
+    return rp;
+  })();
   m.clearcoatNormalNode = transformNormalToView(normalLocal.add(ripple.mul(wet))).normalize();
-  // …under the desk mark's tone curve (ACES), on THIS material's output only, where cooled
-  // (the cast: r185's types give the tone-mapping function an untyped Node; it returns the colour's vec3)
-  const aces = acesFilmicToneMapping(output.rgb, float(COOLED.exposure)) as unknown as ReturnType<typeof vec3>;
-  const shaded = mix(output.rgb, aces, cooled);
-  // ⛔ NO BLACK (`NO_BLACK`, above): never darker than a deep shade of its own colour, red → blue by the temperature; from
-  // the rain (0 before: phase 1 untouched) until the cloth dries it (0 on the gold)
-  const ownF0 = mix(materialColor, vec3(pr, pg, pb), cooled);
-  const own = ownF0.div(ownF0.x.max(ownF0.y).max(ownF0.z).max(1e-4));
-  const lum = shaded.dot(vec3(0.2126, 0.7152, 0.0722));
-  const lift = own.mul(NO_BLACK.shade).mul(float(1).sub(smoothstep(0, NO_BLACK.kneeLum, lum)));
-  m.outputNode = vec4(shaded.add(lift.mul(smoothstep(0, 0.02, wash)).mul(dryLeft)), output.a);
-  // keep a fragment while its height is under the front, offset per chunk by up to half the band either way; and (THE
-  // RE-FORMING's FILL, `REFORM`, `FLOW`) while its FLOW distance is under the fill LEVEL, the edge a soft liquid wobble
-  // (smooth noise; the chunks were square up close) — the level far above until then (everything kept)
-  const cell = mx_cell_noise_float(positionWorld.div(DISSOLVE.chunk));
-  const jitter = cell.sub(0.5).mul(DISSOLVE.band);
-  const flowUv = vec2(positionLocal.x.sub(flow.minX).div(flow.sizeX), positionLocal.y.sub(flow.minY).div(flow.sizeY));
-  const along = texture(flow.tex, flowUv).r;
-  const wobble = mx_noise_float(positionLocal.mul(FLOW.noiseScale)).mul(FLOW.noiseAmp);
-  m.maskNode = positionWorld.y.lessThan(front.add(jitter)).and(along.lessThan(fill.add(wobble)));
+  // …under the desk mark's tone curve (ACES), on THIS material's output only, where cooled; and ⛔ NO BLACK (`NO_BLACK`,
+  // above): never darker than a deep shade of its own colour, red → blue by the temperature; from the rain (0 before: phase 1
+  // untouched) until the cloth dries it (0 on the gold) — both under the RAIN switch (cooled and the wash are 0 before it)
+  m.outputNode = Fn(() => {
+    const o = output.rgb.toVar();
+    If(rainOn, () => {
+      // (the cast: r185's types give the tone-mapping function an untyped Node; it returns the colour's vec3)
+      const aces = acesFilmicToneMapping(output.rgb, float(COOLED.exposure)) as unknown as ReturnType<typeof vec3>;
+      const shaded = mix(output.rgb, aces, cooled);
+      const ownF0 = mix(materialColor, vec3(pr, pg, pb), cooled);
+      const own = ownF0.div(ownF0.x.max(ownF0.y).max(ownF0.z).max(1e-4));
+      const lum = shaded.dot(vec3(0.2126, 0.7152, 0.0722));
+      const lift = own.mul(NO_BLACK.shade).mul(float(1).sub(smoothstep(0, NO_BLACK.kneeLum, lum)));
+      o.assign(shaded.add(lift.mul(smoothstep(0, 0.02, wash)).mul(dryLeft)));
+    });
+    return vec4(o, output.a);
+  })();
+  // keep a fragment while its height is under the front, offset per chunk by up to half the band either way (DISSOLVE); and
+  // (THE RE-FORMING's FILL, `REFORM`, `FLOW`) while its FLOW distance is under the fill LEVEL, the edge a soft liquid wobble
+  // (smooth noise; the chunks were square up close) — each level far above (1e6: everything kept) until it runs
+  m.maskNode = Fn(() => {
+    const keep = float(1).toVar();
+    If(dissolveOn, () => {
+      const jitter = mx_cell_noise_float(positionWorld.div(DISSOLVE.chunk)).sub(0.5).mul(DISSOLVE.band);
+      keep.assign(positionWorld.y.lessThan(front.add(jitter)).select(float(1), float(0)));
+    });
+    If(fillOn, () => {
+      const flowUv = vec2(positionLocal.x.sub(flow.minX).div(flow.sizeX), positionLocal.y.sub(flow.minY).div(flow.sizeY));
+      const along = texture(flow.tex, flowUv).r;
+      const wobble = mx_noise_float(positionLocal.mul(FLOW.noiseScale)).mul(FLOW.noiseAmp);
+      keep.assign(keep.mul(along.lessThan(fill.add(wobble)).select(float(1), float(0))));
+    });
+    return keep.greaterThan(0.5);
+  })();
   const key = `hero-scene-logo-env:${studio.uuid}:${courtyard.uuid}`;
   m.customProgramCacheKey = () => key;
   return m;
@@ -1366,6 +1456,9 @@ export type HeroScene = {
   arrival: { t: number; holdS: number; flightS: number; touchdownS: number; durationS: number; apexCm: number; minCornerAboveFloorCm: number; pool: number; poolHits: number[] } | null;
   /** plays the arrival again from the lean (the bench's button); the opening skipped */
   replayArrival(): void;
+  /** ⛔ THE LOGO's SWITCHES (`logoMaterial`'s header, 14 December 2026): `dry` the gold switch (set each frame); `ungated` = 1
+   *  forces every switch on (the maths as before, the same program: the A/B) */
+  readonly logoGates: { readonly dry: { value: number }; readonly ungated: { value: number } };
   /** ⛔ THE OPENING (`OPENING`; 16 November 2026): plays it again from the dark (the bench's button) */
   openingAgain(): void;
   /** the lights' rise in use (start, length: opening seconds) — the opening still's fade follows it (option C, the bench) */
@@ -1588,6 +1681,10 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   const SHADOW_AFTER_S = 0.5;
   /** the rain's pre-warm (`warmRainPhase`): this long before phase 1's end (s) */
   const RAIN_PREWARM_S = 4;
+  /** the liquid's pre-warm (`warmTouchdown`): this far into the story (s) — after the opening (the lights up), before the
+   *  shadow's (`SHADOW_AFTER_S`, a frame of its own), in shot 1's END held, ~2.5 s before touchdown */
+  const TOUCHDOWN_PREWARM_S = 0.2;
+  let touchdownRewarmed = false;
   // the opaque logo's late swap (`update`): the story's time it happened at, if the fade stood in (−1: it did not)
   let standInUntil = -1;
   // the load's main-thread steps (ms; the logo's arrival, the warm-up's synchronous part) — a READ-OUT (`loadTimes`)
@@ -1655,6 +1752,11 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   let runoff: RunoffMap | null = null;
   const washShare = makeFront();
   washShare.value = 0;
+  // ⛔ THE LOGO's SWITCHES (`logoMaterial`'s header; 14 December 2026): the GOLD switch (set each frame in `update` from the
+  // cloth's progress) and the A/B that forces every switch on (`ungated`: the maths as before, the same program)
+  const logoGates = { dry: makeFront(), ungated: makeFront() };
+  logoGates.dry.value = 0;
+  logoGates.ungated.value = 0;
   // the desk mark's judging studio, for the cooled metal (made once, on the CPU)
   const judging = judgingStudioTexture();
   // …and its FEATHERED copy, for the cooled blue (`JUDGING_FEATHER`)
@@ -2182,7 +2284,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       // the steam's emitters read the same field (each puff × the heat left under it); given before the steam's logo (below)
       steam.setHeat(logoHeat.texture);
       mark("mapTextures");
-      const material = logoMaterial(studio, dissolveFront, fillFront, flow, envs.courtyard!.reflect, hardness, liquidClock, runoff, washShare, judging, judgingSoft, logoLights, logoHeat, wetU, dry);
+      const material = logoMaterial(studio, dissolveFront, fillFront, flow, envs.courtyard!.reflect, hardness, liquidClock, runoff, washShare, judging, judgingSoft, logoLights, logoHeat, wetU, dry, logoGates);
       // ⛔ THE OPENING's FADE (`OPENING`): ALPHA-TO-COVERAGE from the start (one shader, built once; the logo stays opaque):
       // the fade's opacity, dithered per pixel between the 4 samples' levels, exactly 1 when faded in
       material.alphaToCoverage = true;
@@ -2995,6 +3097,19 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     if (wallx) object.addPlaneX(2, 12);
 
     object.update();
+    // ⛔ UPLOAD ONLY WHAT IS DRAWN (14 December 2026; Carl: *"Theres a drop when the logo junps"* … *"yrs, proceed"*; D-101).
+    // The addon flags position and normal for upload after every pass and names no range, so three r185's WebGPU backend
+    // (`WebGPUAttributeUtils.updateAttribute`: no `updateRanges` → the whole array) sent BOTH 3.6 MB buffers (100,000 polys)
+    // every frame: MEASURED 7.2 MB a frame and 11.4 ms of CPU in `writeBuffer` at the landing for ~4,700 vertices (0.11 MB)
+    // (`live-work/scripts/hero-upload-bytes-14-december.mjs`). Now the range is the vertices this pass made; the rest of the
+    // buffer is past the draw range, never drawn. three clears the ranges after each upload. (At least one vertex, so an
+    // empty field never asks for a zero-length write.)
+    const used = Math.max(1, object.count) * 3;
+    for (const name of ["position", "normal"] as const) {
+      const a = object.geometry.getAttribute(name) as THREE.BufferAttribute;
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, used);
+    }
   }
 
   /**
@@ -3208,6 +3323,37 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     });
     loadTimes.rainPrewarmMs = Math.round(performance.now() - t0);
     performance.mark("hero:RainPrewarmDone");
+  }
+
+  /**
+   * ⛔ THE LIQUID's PRE-WARM, IN ITS DRAW STATE (14 December 2026; Carl: *"Theres a drop when the logo junps"* … *"yrs,
+   * proceed"*; D-101). MEASURED (`live-work/scripts/hero-warm-miss-12-december.mjs`): at touchdown (story 2.74) the liquid's
+   * render pipeline was built SYNCHRONOUSLY at its first draw — `warmScene`'s T compiled `view` ALONE, during the opening:
+   * 0 lights (the opening's lights off) and no clipping (compiled outside its `ClippingGroup`, `belowFloor`); it is drawn
+   * with 3 lights and the floor's clip (`clip_distances`). The same fault the rain's had (`warmRainPhase`, above). THE CURE:
+   * compile it AGAIN, ONCE, after the opening, through its clipping GROUP (so the build carries the clip), `view` shown and
+   * not culled for `compileAsync`'s synchronous gather only. ⚠ Re-run the script after any change to the liquid's material,
+   * its group or the scene's lights: a pipeline compiled here is released if the render object's state changes before the draw.
+   */
+  async function warmTouchdown(renderer: WebGPURenderer) {
+    const t0 = performance.now();
+    performance.mark("hero:TouchdownPrewarm");
+    const keep = [view.visible, view.frustumCulled] as const;
+    let call: Promise<void>;
+    view.visible = true;
+    view.frustumCulled = false;
+    try {
+      call = renderer.compileAsync(belowFloor, camera, scene);
+    } finally {
+      view.visible = keep[0];
+      view.frustumCulled = keep[1];
+    }
+    await call.catch((e: unknown) => {
+      console.warn("[hero] the liquid's pre-warm", e);
+      warmFailed.push("warmTouchdown");
+    });
+    loadTimes.touchdownPrewarmMs = Math.round(performance.now() - t0);
+    performance.mark("hero:TouchdownPrewarmDone");
   }
 
   async function warmShadow(renderer: WebGPURenderer) {
@@ -3799,6 +3945,12 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       const g = !circlePlan || Number.isNaN(circleAt) ? 0 : Math.min(1, Math.max(0, (emitT - circleAt - circlePlan.goldAt) / Math.max(0.01, circle.goldS)));
       dry.setProgress([g, g, g, g], [g, g, g, g]);
     }
+    // ⛔ THE LOGO's GOLD SWITCH (`logoMaterial`): on while any of the cloth's progress is above 0 — or the dry's blue edge is
+    // below 0, where a share of 0 is no longer 0 (`hero-dry.ts`: `smoothstep(blueBelow, goldAbove, …)`)
+    {
+      const di = dry.info;
+      logoGates.dry.value = di.front.some((v) => v > 0) || di.back.some((v) => v > 0) || dry.settings.blueBelow < 0 ? 1 : 0;
+    }
     if (reform && landedContact && unitsPerCm) {
       const sinceLand = emitT - (fullAt() + REFORM.hardenS + fallS());
       floorHeat.setSource(2, sinceLand < 0 ? null : { x: landedContact.x, z: landedContact.z, strength: 1, extent: Math.min(1, sinceLand / FLOOR_SPREAD_S) * dryShown, coolable: true });
@@ -3872,6 +4024,22 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     if (settings.isolation !== effect.isolation) {
       effect.isolation = settings.isolation;
     }
+    // ⛔ THE FIELD STOPS ONCE THE LOGO IS WHOLE (14 December 2026; Carl: *"it approved, implement it"*; plan
+    // `live-work/plan-blobs-field-stop-14-december.md`, D-101). `live` never turns false after the emission, so the field
+    // (reset, floor term, polygonise) and `stepHeat` (a texture upload) ran every frame to the story's end drawing 0
+    // triangles: ~4.3–5.5 ms CPU a frame, measured 13 December. From `fullAt` every blob has entered and the pool is
+    // drained. The gate needs BOTH the clock AND the last pass empty, so a dial that leaves something in the field (a
+    // wall) keeps it running. It holds no state: a replay (`emitT` < 0 → `reform = null` → `fullAt()` = ∞) reopens it.
+    // The picture is unchanged: the liquid was already hidden (0 triangles) and the heat plane too (`filled` = 1).
+    // ⛔ FROM THE LAST BLOB's ENTRY, NOT `fullAt` (14 December 2026; Carl: *"Lets do all your improvements"* … *"yes, proceed"*):
+    // MEASURED (`live-work/scripts/hero-field-stop-replay-14-december.mjs`) the field ran EMPTY 2.24 s before `fullAt` (the
+    // pour's `pourS` 2.8 s outlasts the entry's `enterS` 0.6 s): a blob leaves the field when it has entered (`guidedAt`: k = 0
+    // at reach + `enterS`); the pool is drained before (the last carrier's touch + `drainS`, the touch before its reach)
+    if (reform && emitT >= Math.max(...reform.blobs.map((b) => b.reach)) + REFORM.enterS && effect.geometry.drawRange.count === 0) {
+      view.visible = false;
+      blobRead = [];
+      return;
+    }
 
     updateCubes(effect, delta, settings.numBlobs, settings.floor, settings.wallx, settings.wallz, emitT);
     // ⛔ NO EMPTY DRAW (20 November 2026; Carl: "yes, fix it"): a field with no surface leaves the draw range at 0, and three
@@ -3913,6 +4081,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     get arrival() {
       return arrivalInfo ? { t: Math.round(storyT * 100) / 100, ...arrivalInfo, pool: Math.round(poolGrow * 1000) / 1000, poolHits: poolHits.map((h) => Math.round(h * 100) / 100) } : null;
     },
+    logoGates,
     replayArrival() {
       // from the LEAN: the opening skipped (its end state: the lights up, the subtext whole)
       opening.done = true;
@@ -3985,6 +4154,11 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       if (warmed && !rainPhaseWarmed && sincePhase1End >= -RAIN_PREWARM_S) {
         rainPhaseWarmed = true;
         void warmRainPhase(renderer);
+      }
+      // ⛔ THE LIQUID's PRE-WARM (`warmTouchdown`), ONCE, `TOUCHDOWN_PREWARM_S` into the story (14 December 2026)
+      if (warmed && opening.done && !touchdownRewarmed && storyT >= TOUCHDOWN_PREWARM_S) {
+        touchdownRewarmed = true;
+        void warmTouchdown(renderer);
       }
       if (warmed && opening.done && !shadowStarted && storyT >= SHADOW_AFTER_S) {
         shadowStarted = true;

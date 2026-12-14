@@ -863,10 +863,42 @@ export default function HeroBench() {
     }
 
     const start = async () => {
+      // ⛔ THREE's INSPECTOR, ON `?inspector=1` ONLY (14 December 2026; Carl's list, item 3: *"Add three.js's Inspector to the
+      // bench, for per-call GPU timings"* … *"yes, proceed"*; D-101). Each `render` and `compute` call's CPU and GPU time (GPU
+      // timestamp queries) in its own panel: how each post-processing pass will be priced (D-108). It times PASSES, not the
+      // objects inside one (the logo, the steam and the rest share the main pass: `live-work/scripts/hero-layer-gpu-14-december.mjs`
+      // splits those). OFF by default: it turns on timestamp queries (a cost every frame) and takes three's console messages
+      // into its own tab (`setConsoleFunction`; the probes listen to the browser's console), so without the flag the bench
+      // and every measurement are as they were. Loaded only when asked (a dynamic import).
+      // ⚠ LOADED BEFORE THE RENDERER, ATTACHED AT ONCE (MEASURED 14 December 2026, `live-work/scripts/hero-inspector-debug-
+      // 14-december.mjs`): three calls the Inspector's `init` (which puts its panel beside the canvas) only from the renderer's
+      // own start-up; attached after it (the import took longer than the start-up), the timings ran and the panel never showed.
+      // ⚠ THE IMPORT ORDER IS LOAD-BEARING (MEASURED the same day): three r185's Inspector has an import CYCLE (`Inspector.js`
+      // → `tabs/Settings.js` → `Inspector.js`) and `Settings.js` reads its saved state AT MODULE LOAD (`_loadState()` →
+      // `getItem()` → `REVISION`). In the browser's own modules the binding is live; under Turbopack each module's `three`
+      // reference is set in import order, and `Inspector.js` imports `Settings.js` BEFORE `three/webgpu`: `getItem` read
+      // `REVISION` of undefined and the bench never started. Importing `Settings.js` FIRST lets `Inspector.js` finish (its
+      // `three` set) before `_loadState` runs. A failure is caught: the bench runs on without it (`data-hero-inspector="failed"`)
+      let InspectorClass: (new () => InstanceType<typeof import("three/examples/jsm/inspector/Inspector.js").Inspector>) | null = null;
+      if (new URLSearchParams(window.location.search).get("inspector") === "1") {
+        try {
+          await import("three/examples/jsm/inspector/tabs/Settings.js");
+          InspectorClass = (await import("three/examples/jsm/inspector/Inspector.js")).Inspector;
+        } catch (e) {
+          container.dataset.heroInspector = "failed";
+          console.error("[hero bench] the Inspector did not load; the bench runs without it", e);
+        }
+        if (!live) return;
+      }
       // ⛔ ANTIALIASED (11 November 2026, session 1; Carl: *"i can see some aliasing on the edge of the text"*): the example
       // creates its renderer without it; MSAA (4 samples) on. ⚠ A cost per frame on every device (D-108: priced, below the
       // site's own record)
       const r = new WebGPURenderer({ antialias: true });
+      // the Inspector (above), attached before anything can start the renderer
+      if (InspectorClass) {
+        r.inspector = new InspectorClass();
+        container.dataset.heroInspector = "on";
+      }
       // a lost device STOPS the loop at once: a hang must not repeat within the run
       r.onDeviceLost = (info: { message?: string }) => {
         r.setAnimationLoop(null);
@@ -954,6 +986,8 @@ export default function HeroBench() {
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
       renderer?.setAnimationLoop(null);
+      // the Inspector's panel (`?inspector=1`), appended beside the canvas by three
+      (renderer?.inspector as { domElement?: HTMLElement } | undefined)?.domElement?.remove();
       controls?.dispose();
       gui?.destroy();
       stats?.dom.remove();
