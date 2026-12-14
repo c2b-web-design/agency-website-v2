@@ -13,7 +13,7 @@ import { HERO_UNITS_PER_CM } from "./hero-frame";
 // ⛔ 10 December 2026: THE DIRECTED EDIT, played (the player, below) — its ONE SOURCE
 import { BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, HIGH_SHOT, highCutAfterLandS, highPoseAt, DRY_PATH, dryPathPoseAt, dryPose, DRY_TEASE, dryTeasePoseAt, EDIT, PLINTH_MOVE, plinthMovePoseAt, plinthPose, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
 import { RAIN_MAX_DROPS } from "./hero-rain";
-import { createHeroPost, type HeroPost } from "./hero-post";
+import { createHeroPost, HERO_GLOW, HERO_GLOW_RAMP_FROM, type HeroPost } from "./hero-post";
 import { LOGO_OUTLINE } from "@/components/about/logo-mark-outline";
 
 /**
@@ -217,18 +217,66 @@ export default function HeroBench() {
     // `?post=always` (every frame: the identity checks at any moment). Built once the renderer exists.
     // ⛔ `?post=glow` (14 December 2026; Carl: *"position the camera next to the text in the approx shot position. Then move
     // the dial"*): the foundation draws whenever either of the Glow folder's two line dials is above 0 — plain at 0
-    const postMode = new URLSearchParams(window.location.search).get("post") ?? "off";
+    // ⛔ 14 December 2026 (Carl: *"bake in those values. Start from home = 0 and implement the fix"*): the GLOW is the
+    // default — `on` (or `glow`): the text's bloom ramped by nearness (below). `?post=off`: no foundation at all.
+    // `?post=shot1` | `?post=always`: the PROBE's modes (strength 0: the identity checks)
+    const postMode = new URLSearchParams(window.location.search).get("post") ?? "on";
+    const glowMode = postMode === "on" || postMode === "glow";
+    // ⛔ THE GLOW's RAMP BY NEARNESS (Carl, 14 December 2026: *"From Home there is just the text. we arc around to it and the
+    // closer we get the more bloom, to the set value. While we are next to it, the subtext reveals with its slight bloom."*):
+    // the camera's distance to the text's centre, 0 at HOME's distance, 1 at shot 1's END distance (`SHOT1`), clamped —
+    // the strength drawn = Carl's ceiling × it, never above. At 0 the frame is drawn PLAIN (HOME and its 2D hand-over untouched)
+    const glowCeiling = { ...HERO_GLOW, rampFrom: HERO_GLOW_RAMP_FROM };
+    // ⛔ ALL THREE RAMP (Carl, 14 December 2026: *"If the dials are all at 0 when at Home, meaning no effect as you get near
+    // those values should gradually go up. That is more bloom the closer you get."*): threshold, strength and radius each =
+    // its ceiling × nearness; the panel shows these LIVE values
+    const glowNow = { nearness: 0, threshold: 0, strength: 0, radius: 0 };
+    let glowRange: { centre: THREE.Vector3; home: number; end: number } | null = null;
+    const nearness = () => {
+      if (!glowRange) {
+        if (!hero.text) return 0;
+        const centre = new THREE.Box3().setFromObject(hero.text).getCenter(new THREE.Vector3());
+        const e = shot1PoseAt(1);
+        const k = HERO_UNITS_PER_CM;
+        const end = new THREE.Vector3(e.x * k, e.y * k + FLOOR_Y, e.z * k).distanceTo(centre);
+        const home = new THREE.Vector3(...HOME.position).distanceTo(centre);
+        glowRange = { centre, home, end };
+      }
+      const d = camera.position.distanceTo(glowRange.centre);
+      const f = Math.max(0, Math.min(1, (glowRange.home - d) / (glowRange.home - glowRange.end)));
+      // ⛔ SNAPPED TO 0 BELOW 0.001 (14 December 2026, measured: at HOME the camera's float distance gave 0.0002, so the
+      // foundation drew HOME instead of the plain path)
+      return f < 0.001 ? 0 : f;
+    };
     let post: HeroPost | null = null;
     const postWindow = () => {
       if (postMode === "always") return true;
-      if (postMode === "glow") return !!post && post.strength.value > 0 && (post.headLevel.value > 0 || post.subLevel.value > 0);
+      // the glow: the foundation draws whenever the ramp gives it any strength (plain at 0 — HOME). Supersedes the 14 December
+      // "a dial above 0 opens it in any mode" (the dials and the ramp now live in this one mode)
+      if (glowMode) return !!post && post.strength.value > 0;
       if (postMode !== "shot1") return false;
       const d = hero.direction;
       if (!d.storyStarted) return d.moveAt >= 0 && d.openingT >= d.moveAt;
       return d.storyT < d.liftoffS - EDIT.cam2InBeforeLiftoffS;
     };
     // THE FRAME's DRAW — the loop's, and the one a harness judging an effect must call (`__heroBench.draw`)
-    const draw = () => (post ? post.draw(postWindow()) : renderer!.render(scene, camera));
+    const draw = () => {
+      if (post && glowMode) {
+        // the ramp from Carl's spot (`HERO_GLOW_RAMP_FROM`): 0 below it, the ceiling at nearness 1
+        const n = (glowNow.nearness = nearness());
+        const from = Math.min(0.999, glowCeiling.rampFrom);
+        // ⛔ SHOT 1's ONLY (Carl, 14 December 2026: *"yes, i agree. At this point in the story the blobs are our main
+        // character."*): 0 from the cut to Cam 2 (`EDIT.cam2InBeforeLiftoffS` before lift-off) to the story's end — the
+        // dance draws plain. Off ON THE CUT (the whole picture changes there: no pop, rule 16)
+        const d = hero.direction;
+        const inShot1 = !d.storyStarted || d.storyT < d.liftoffS - EDIT.cam2InBeforeLiftoffS;
+        const f = inShot1 ? Math.max(0, Math.min(1, (n - from) / (1 - from))) : 0;
+        glowNow.threshold = post.threshold.value = glowCeiling.threshold * f;
+        glowNow.radius = post.radius.value = glowCeiling.radius * f;
+        glowNow.strength = post.strength.value = glowCeiling.strength * f;
+      }
+      return post ? post.draw(postWindow()) : renderer!.render(scene, camera);
+    };
 
     // ⛔ THE GRID FLOOR — a GUIDE, bench only, drawn APART from the field (so nothing puddles into it) at the scene's
     // `FLOOR_Y` (the subtext's y tips). Carl: *"without a floor, everything is floating in space for me, it would be good to
@@ -841,7 +889,11 @@ export default function HeroBench() {
     };
     function animate() {
       timer.update();
-      const dt = Math.min(timer.getDelta(), 0.1);
+      frame(Math.min(timer.getDelta(), 0.1));
+    }
+    // ⛔ ONE FRAME OF THE BENCH (14 December 2026): the loop's body, by itself, so a film can STEP it (`__heroBench.step`,
+    // dev only — `live-work/scripts/hero-glow-film-14-december.mjs`): the scene, the director, the glow's ramp, the draw
+    function frame(dt: number) {
       if (flowing && !flowSynced) {
         // the first frame: the opening's clock from the HTML headline's fade (0 = the page's first paint) — the time SINCE ITS
         // START on the document's timeline, not its `currentTime`, which stops at the fade's end (MEASURED: a scene arriving at
@@ -971,7 +1023,7 @@ export default function HeroBench() {
       if (process.env.NODE_ENV !== "production") {
         // `draw`: the frame as the loop draws it (plain, or through the post foundation in its window) — a harness judging an
         // effect calls THIS, not `renderer.render` (14 December 2026)
-        (window as unknown as { __heroBench?: unknown }).__heroBench = { backend, hero, settings, renderer: r, scene, camera, controls, pose, draw, postMode };
+        (window as unknown as { __heroBench?: unknown }).__heroBench = { backend, hero, settings, renderer: r, scene, camera, controls, pose, draw, postMode, step: frame, glow: glowNow };
       }
       await hero.ready;
       if (!live) return;
@@ -1002,15 +1054,23 @@ export default function HeroBench() {
         const p = createHeroPost(renderer, scene, camera, () => hero.text);
         post = p;
         if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as { __heroBench: object }).__heroBench, { post });
-        // ⛔ THE GLOW's DIALS (Carl, 14 December 2026; D-101): TWO, one a line (*"the subtext is snaller. we may need 2
-        // dials"*) — 0 = none (both 0: the plain path under `?post=glow`) — and the SPREAD: how far it radiates from the
-        // letters (low: held to the finest blur levels, tight; high: the widest levels, a haze). What the bloom ADDS to the ice
-        if (gui) {
-          const g = gui.addFolder("Glow (post-processing)");
-          const dials = { head: p.headLevel.value, sub: p.subLevel.value, spread: p.radius.value };
-          g.add(dials, "head", 0, 1.5, 0.005).name("headline glow").onChange((v: number) => void (p.headLevel.value = v));
-          g.add(dials, "sub", 0, 1.5, 0.005).name("subtext glow").onChange((v: number) => void (p.subLevel.value = v));
-          g.add(dials, "spread", 0, 1, 0.01).name("glow spread").onChange((v: number) => void (p.radius.value = v));
+        // ⛔ THE GLOW's DIALS: the example's (`webgl_postprocessing_unreal_bloom`: threshold 0–1, strength 0–3, radius 0–1),
+        // now holding CARL's values (`HERO_GLOW`, his settings of 14 December) — the CEILING; the strength drawn is the ceiling
+        // × nearness (the read-out). No exposure: the hero has no tone mapping. The probe's modes: strength 0 (the identity)
+        if (!glowMode) {
+          p.headLevel.value = 0;
+          p.subLevel.value = 0;
+        } else if (gui) {
+          const g = gui.addFolder("Glow (the text's bloom, live: 0 at HOME, rising with nearness)");
+          g.add(glowNow, "threshold", 0.0, 1.0).decimals(3).listen().disable();
+          g.add(glowNow, "strength", 0.0, 3.0).decimals(3).listen().disable();
+          g.add(glowNow, "radius", 0.0, 1.0).decimals(3).listen().disable();
+          g.add(glowNow, "nearness", 0, 1).decimals(3).name("nearness (0 HOME, 1 shot 1 end)").listen().disable();
+          const c = g.addFolder("ceiling (Carl's set values: never exceeded)");
+          c.add(glowCeiling, "threshold", 0.0, 1.0);
+          c.add(glowCeiling, "strength", 0.0, 3.0);
+          c.add(glowCeiling, "radius", 0.0, 1.0).step(0.01);
+          c.add(glowCeiling, "rampFrom", 0, 0.99, 0.001).name("ramp starts at (nearness)");
         }
         post.warm().then(() => void performance.mark("hero:PostWarmDone"));
       }

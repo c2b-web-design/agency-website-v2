@@ -2210,6 +2210,9 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
         const squash = (d: Node<"float">) => vec3(positionLocal.x, positionLocal.y, fz.add(positionLocal.z.sub(fz).mul(d.max(0.001))));
         (headMat as unknown as { positionNode: unknown }).positionNode = squash(headDepth);
         (headMat as unknown as { outputNode: unknown }).outputNode = vec4(output.rgb.mul(headFadeIn), output.a); // the fade-in from black (`headFadeIn`)
+        // ⛔ THE GLOW FOLLOWS THE LINE's OWN LIGHT (14 December 2026; `hero-post.ts`, its mask): the fade from black × the depth's
+        // growth — the same two values that scale this line's light and its edge glow here. Handed over, nothing changed
+        headMat.userData.glowFade = headFadeIn.mul(headDepth);
         headMat.emissiveNode = headMat.emissiveNode.mul(headDepth);
         // ⛔ THE REVEAL UP CLOSE (Carl, 10 December 2026: *"Now put the subtext reveal in. Cam 1 is in position - reveal - then
         // logo"*; D-101): the 29 November reveal RESTORED — each glyph's start from its share of its line's ink (`glyphLeftX`),
@@ -2230,6 +2233,9 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
         subMat.emissiveNode = subMat.emissiveNode.mul(a);
         (subMat as unknown as { outputNode: unknown }).outputNode = vec4(output.rgb.mul(a), output.a);
         subMat.maskNode = a.greaterThan(0);
+        // ⛔ THE GLOW FOLLOWS THE REVEAL (14 December 2026; Carl: the subtext *"reveals with its slight bloom"*): each letter's
+        // own fade `a` handed to the glow's mask (`hero-post.ts`) — before this a not-yet-revealed subtext glowed as a ghost
+        subMat.userData.glowFade = a;
       }
       subMesh.material = subMat;
       disposables.push(subMat);

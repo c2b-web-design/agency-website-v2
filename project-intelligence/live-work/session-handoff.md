@@ -1,4 +1,4 @@
-# Session Handoff — 14 December 2026 (Monday), SESSION 2. THE POST FOUNDATION APPROVED AND PROBED: IDENTICAL, NO NEW BUILDS, +~4 ms
+# Session Handoff — 14 December 2026 (Monday), SESSION 2. THE TEXT's GLOW BUILT: SHOT 1 ONLY, RAMPED FROM 0.741, CARL: "its good. its very subtle"
 
 ⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces session 1's handoff. Delete it at the end of the
 session that reads it, once its replacement is written. ⚠ Written early (Carl at 91% of his session limit): if the
@@ -6,7 +6,7 @@ session went on after this, the record (D-101, the probe record) is newer than t
 
 **The record:** D-101, the entries from "THE POST-PROCESSING FOUNDATION: THE STRUCTURAL NOTE APPROVED" onward (the
 approval, the legibility reason, the dial); `live-work/structural-note-hero-post-foundation-14-december.md` (APPROVED);
-`live-work/hero-post-probe-14-december.md` (every measurement). **Git:** nothing committed this session (Carl did not ask).
+`live-work/hero-post-probe-14-december.md` (every measurement). **Git:** pushed `7c5edd0` (the foundation, the dials, the records and scripts; clean-checkout build passed).
 
 ## WHERE THINGS STAND
 
@@ -31,10 +31,13 @@ approval, the legibility reason, the dial); `live-work/structural-note-hero-post
 1. ✔ The probe finished and recorded; the savings done (one taken, one not possible without a stall).
 2. Shot 1's framework lines: Carl answered with the GLOW's rules instead (D-101, "THE TEXT's GLOW — CARL's RULES");
    PURPOSE / MUST SHOW / MUST NOT wait until Carl has moved the dials (his word: practice over theory) — don't ask before.
-3. **THE GLOW, IN PROGRESS:** two dials BUILT (`/proto/hero?post=glow`, "Glow (post-processing)": headline glow, subtext
-   glow, glow spread). **Carl sets the values by hand, the camera by the text** — they become CEILINGS. Then the ramp: 0 at
-   HOME, rising with nearness, kept on through the swing to the blobs and judged there. The text legible all through the
-   arc; the mask must follow the subtext's reveal (else it glows before it appears).
+3. ✔ **THE GLOW, BUILT (D-101, 14 December, from "THE GLOW BAKED" to "THE GLOW IS SHOT 1's ONLY"):** on `/proto/hero` by
+   default (`?post=off` none). Ceiling 0.134 / 0.5 / 0.2 (`HERO_GLOW`); all three ramp from 0 below nearness 0.741
+   (`HERO_GLOW_RAMP_FROM`, Carl's spot in the film) to the ceiling at shot 1's end; the subtext glows as it reveals; the
+   mask tests the scene's depth (no glow through a blob); OFF from the cut to Cam 2 (*"the blobs are our main character"*).
+   Carl on the take: *"its good. its very subtle."* (a verdict on the take, not the chunk's approval). Still the same 7
+   builds as plain. Films and stills: `live-work/hero-glow-film-14-december/` (not committed). NEXT, Carl's: shot 1's
+   framework lines (written after the dials — now possible); the glow's chunk approval; then the afterimage (scene order).
 
 ## CORRECTIONS / RULES GIVEN THIS SESSION
 

@@ -1,8 +1,7 @@
 import * as THREE from "three";
 import { MeshBasicNodeMaterial, NodeMaterial, QuadMesh, RenderTarget, type WebGPURenderer } from "three/webgpu";
-import { color, dot, float, Fn, int, Loop, luminance, mix, normalView, positionViewDirection, pow, saturate, smoothstep, texture, uniform, uniformArray, uv, vec4 } from "three/tsl";
+import { cameraFar, cameraNear, color, dot, float, Fn, int, Loop, luminance, max, mix, normalView, perspectiveDepthToViewZ, positionView, positionViewDirection, pow, saturate, screenUV, smoothstep, texture, uniform, uniformArray, uv, vec4 } from "three/tsl";
 import { HERO_TEXT_ACRYLIC } from "@/components/showcase/hero-text-material";
-import { HERO_BLOOM_DIALS } from "@/components/showcase/hero-bloom";
 
 /**
  * ⛔ THE HERO's POST-PROCESSING FOUNDATION (14 December 2026, session 2; D-101). The structural note
@@ -24,7 +23,7 @@ import { HERO_BLOOM_DIALS } from "@/components/showcase/hero-bloom";
  *      material in the scene while background warm-ups build from the renderer's live MRT).
  *   3. THE GLOW's BLUR: three's UnrealBloom ALGORITHM, written here as our own passes (high pass, five mips of separable
  *      Gaussian at half resolution, kernels 6–22, the mip sum lerped by `radius` × `strength`) — the approved dials
- *      (`HERO_BLOOM_DIALS`). ⛔ WHY NOT three's `bloom()` (the note's decision 3, route 1, FOUND AT THE SOURCE before the
+ *      (the 9 November sketch bench's; Carl's own values now, `HERO_GLOW`). ⛔ WHY NOT three's `bloom()` (the note's decision 3, route 1, FOUND AT THE SOURCE before the
  *      build): `BloomNode` draws its passes inside `updateBefore` of the material that uses it — NESTED (call depth 1;
  *      `Renderer.js:644`, `:1540`, `:1589`) — through a quad PRIVATE to its module (`BloomNode.js`, `_quadMesh`): no
  *      `compileAsync` (always call depth 0, `:911`) can reach the render objects it draws with. Route 2, the approved
@@ -65,7 +64,7 @@ export type HeroPost = {
   draw(on: boolean): void;
   /** the background warm-up (see the header) */
   warm(): Promise<void>;
-  /** the master strength (1; 0 = nothing added) */
+  /** the strength drawn this frame (0 = nothing added; the bench: Carl's ceiling × nearness) */
   readonly strength: { value: number };
   /** the HEADLINE's glow (Carl's dial; 0 = none) */
   readonly headLevel: { value: number };
@@ -73,11 +72,27 @@ export type HeroPost = {
   readonly radius: { value: number };
   /** the SUBTEXT's glow (Carl's dial; 0 = none) */
   readonly subLevel: { value: number };
+  /** the high pass: mask brightness below this does not glow (three's bloom `threshold`; 0 = all of the mask) */
+  readonly threshold: { value: number };
   readonly info: HeroPostInfo;
   /** the targets, for checks (frozen-frame read-backs) */
   readonly targets: { scene: RenderTarget; mask: RenderTarget };
   dispose(): void;
 };
+
+/**
+ * ⛔ THE GLOW, SET BY CARL (14 December 2026, session 2; D-101) — by eye on the bench, beside the text near shot 1's end
+ * (−5.58 · 0.51 · 2.15 m, turn −68.2°), both lines: *"look at the edges of the W. Too much and they are darker as one. Dial
+ * it back and they are lighter as one. Get it in the right spot and you can see the shading thats created."* These are the
+ * CEILING (*"When the value is set, it must not exceed that"*): the bench ramps the strength from 0 at HOME by nearness
+ */
+export const HERO_GLOW = { threshold: 0.134, strength: 0.5, radius: 0.2 };
+/**
+ * ⛔ WHERE THE RAMP STARTS (Carl, 14 December 2026, session 2; D-101): the nearness below which the glow is 0. Carl paused
+ * the film at t 4.23 s (move +2.77 s), nearness 0.741: *"here the edges on the left are just becoming visible and the values
+ * are at about 75% from home. If its ramped up from here we should see the effect happen."* From it, 0 → the ceiling at 1
+ */
+export const HERO_GLOW_RAMP_FROM = 0.741;
 
 const N_MIPS = 5;
 const KERNELS = [6, 10, 14, 18, 22];
@@ -99,6 +114,9 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
     minFilter: THREE.NearestFilter,
     magFilter: THREE.NearestFilter,
     samples: renderer.samples,
+    // ⛔ ITS DEPTH AS A TEXTURE (14 December 2026; Carl: *"put the fix in"*): the mask tests the text against what is in front
+    // of it (below). The 12 December lens carried one on this same target with no change in the loop's builds — re-measured
+    depthTexture: new THREE.DepthTexture(w0, h0),
   });
   sceneTarget.texture.name = "hero post: scene";
 
@@ -114,8 +132,8 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
   // ⛔ TWO DIALS, ONE A LINE (Carl, 14 December 2026: *"As i have mentioned the subtext is snaller. we may need 2 dials"*):
   // the headline's mask × `headLevel`, the subtext's × `subLevel` — each the glow's strength for that line (0 = none). The
   // blur is linear in its input (threshold 0), so each line's glow scales with its own dial
-  const headLevel = uniform(0);
-  const subLevel = uniform(0);
+  const headLevel = uniform(1);
+  const subLevel = uniform(1);
   const maskColour = vec4(edge.mul(headLevel), 1);
   const subMaskColour = vec4(edge.mul(subLevel), 1);
   // one mask material PER SOURCE MATERIAL: it carries the source's `positionNode` (the headline's depth growth, `squash`), so
@@ -125,7 +143,20 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
     let m = maskMaterials.get(src);
     if (!m) {
       m = new MeshBasicNodeMaterial();
-      m.colorNode = /subtext/i.test(src.name) ? subMaskColour : maskColour;
+      // ⛔ THE SOURCE's OWN FADE AND DISCARD (14 December 2026): its light's fade (`userData.glowFade`, set by `hero-scene.ts`)
+      // scales the mask, and its `maskNode` drops the same letters — the glow appears as the letters do, never before
+      const base = /subtext/i.test(src.name) ? subMaskColour : maskColour;
+      const fade = (src.userData as { glowFade?: Parameters<typeof base.mul>[0] }).glowFade;
+      m.colorNode = fade ? vec4(base.rgb.mul(fade), 1) : base;
+      // ⛔ NOT THROUGH WHAT IS IN FRONT (14 December 2026; found on Carl's still in the dance: the letters' glow showed as
+      // ghosts THROUGH a blob passing in front of the text — the mask held the text alone, with no depth of the scene). Each
+      // mask pixel is kept only where the scene's own depth there is not nearer than the letter: compared as distances along
+      // the view (`perspectiveDepthToViewZ`), with 0.2% + 0.5 units of slack for the letter meeting its own depth
+      const sceneDepth = texture(sceneTarget.depthTexture!, screenUV).x;
+      const sceneDist = perspectiveDepthToViewZ(sceneDepth, cameraNear, cameraFar).negate();
+      const unhidden = positionView.z.negate().lessThanEqual(sceneDist.mul(1.002).add(0.5));
+      const discard = (src as unknown as { maskNode?: { isNode?: boolean; and(b: unknown): unknown } | null }).maskNode;
+      (m as unknown as { maskNode: unknown }).maskNode = discard?.isNode ? discard.and(unhidden) : unhidden;
       const pos = (src as unknown as { positionNode?: { isNode?: boolean } | null }).positionNode;
       if (pos?.isNode) (m as unknown as { positionNode: unknown }).positionNode = pos;
       m.side = src.side;
@@ -137,10 +168,10 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
   };
 
   // 3. THE GLOW's BLUR — three's UnrealBloom algorithm (`BloomNode.js`), our own passes
-  // the master strength: 1 (the two line dials set the glow; 0 here = nothing added whatever they say)
-  const strength = uniform(1);
-  const radius = uniform(HERO_BLOOM_DIALS.radius);
-  const threshold = uniform(HERO_BLOOM_DIALS.threshold);
+  // the strength DRAWN this frame (the bench sets it: Carl's ceiling × nearness; 0 = nothing added)
+  const strength = uniform(0);
+  const radius = uniform(HERO_GLOW.radius);
+  const threshold = uniform(HERO_GLOW.threshold);
   // ⛔ WITH A DEPTH BUFFER, though nothing tests depth (MEASURED 14 December, `hero-post-warm-miss-14-december.mjs`): three
   // r185's `compileAsync` sets the render context's depth from the RENDERER (`renderContext.depth = this.depth`, `:911` ff.),
   // the draw from the TARGET — a depthless target warmed as "depth24plus" and drew as "": every pass rebuilt at first use
@@ -229,9 +260,15 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
   const composite = quad(
     "hero post: composite",
     Fn(() => {
+      // ⛔ THE GLOW NOT SCALED BY THE SCENE's ALPHA (14 December 2026; Carl: *"at default theres a square box visible"*): a
+      // transparent object blended over the opaque background leaves the alpha BELOW 1 in its footprint (three's normal
+      // blending), and three's output pass divides it back out — invisible in the plain picture. `glow × alpha` dimmed the
+      // glow inside every such quad: its edges showed as a box. Now the 9 November rule: the glow added WHOLE (premultiplied)
+      // and the alpha RAISED by its brightest channel where it lands (a + max(g)·(1 − a)) — at glow 0 exactly the scene
       const c = texture(sceneTarget.texture, uv());
       const g = texture(glowTarget.texture, uv());
-      return vec4(c.rgb.add(g.rgb.mul(c.a)), c.a);
+      const m = max(g.r, max(g.g, g.b)).clamp(0, 1);
+      return vec4(c.rgb.add(g.rgb), c.a.add(m.mul(c.a.oneMinus())).clamp(0, 1));
     })(),
   );
 
@@ -392,6 +429,7 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
     radius,
     headLevel,
     subLevel,
+    threshold,
     get info() {
       return { ...info, size: [sceneTarget.width, sceneTarget.height] as [number, number] };
     },

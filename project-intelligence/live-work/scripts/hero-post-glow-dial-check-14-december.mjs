@@ -10,9 +10,10 @@ await p.goto("http://localhost:3000/proto/hero?post=glow", { waitUntil: "load" }
 await p.waitForFunction(() => window.__heroBench?.post?.info.warmed && window.__heroBench.hero.direction.storyStarted, null, { timeout: 240000, polling: 20 });
 await p.evaluate(() => window.__heroBench.renderer.setAnimationLoop(null));
 await p.addStyleTag({ content: "#hero-flow-2d { display: none !important; }" });
-for (const v of [0, 0.45]) {
+console.log("defaults:", JSON.stringify(await p.evaluate(() => { const P = window.__heroBench.post; return { strength: P.strength.value, radius: P.radius.value, threshold: P.threshold.value, head: P.headLevel.value, sub: P.subLevel.value }; })));
+for (const v of [0, 1]) {
   await p.evaluate(async (v) => { const B = window.__heroBench; B.post.headLevel.value = v; B.post.subLevel.value = v; B.draw(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }, v);
   await p.screenshot({ path: `${OUT}/glow-${v}.png` });
 }
-console.log(JSON.stringify(await p.evaluate(() => window.__heroBench.post.info)), "errors:", errors.length ? errors : "none", "folder:", await p.evaluate(() => [...document.querySelectorAll(".lil-gui .title")].some((t) => t.textContent.includes("Glow"))));
+console.log(JSON.stringify(await p.evaluate(() => window.__heroBench.post.info)), "errors:", errors.length ? errors : "none", "folder:", await p.evaluate(() => [...document.querySelectorAll(".lil-gui .title")].some((t) => /glow/i.test(t.textContent))));
 await b.close();
