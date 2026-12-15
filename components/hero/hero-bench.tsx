@@ -443,6 +443,21 @@ export default function HeroBench() {
       });
       f.add(floor, "spacing", 25, 500, 25).name("spacing (units)").onFinishChange(buildGrid);
 
+      // ⛔ THE ARCHES (`hero-scene.ts` `ARCHES`; 15 December 2026, step 1: one bay in the middle): distance and height in
+      // metres (the strip rebuilt on release), shown or not (the A/B). Takes, for Carl's eye
+      const arch = { distanceM: hero.arches.settings.radiusCm / 100, heightM: hero.arches.settings.heightCm / 100 };
+      f = gui.addFolder("Arches (the colonnade, as painted)");
+      f.add(hero.arches.mesh, "visible").name("shown");
+      f.add(arch, "distanceM", 8, 22, 0.25).name("distance from centre (m)").onFinishChange((v: number) => {
+        hero.arches.settings.radiusCm = v * 100;
+        hero.arches.place();
+      });
+      f.add(arch, "heightM", 2, 12, 0.1).name("height to cornice (m)").onFinishChange((v: number) => {
+        hero.arches.settings.heightCm = v * 100;
+        hero.arches.place();
+      });
+      f.add(hero.arches.settings, "bays", 1, 17, 2).name("bays (odd: one centred)").onFinishChange(() => hero.arches.place());
+
       // ⛔ THE FLOOR's HEAT (`hero-floor.ts`; 18 November 2026; structural note v1.5): chunk 1, the leaning logo's rough
       // circle and webs from its contact edge; a radial mask opens it inside out over 2.5 s from the logo's fade-in and
       // closes it outside in over 2.5 s from the leap (Carl). Values are takes
@@ -607,6 +622,12 @@ export default function HeroBench() {
         f.add(mb, "farCm", 0, 500, 5).name("far fade starts (cm behind)");
         f.add(mb, "farFadeCm", 10, 600, 5).name("far fade length (cm)");
         f.add(mb, "tileCm", 50, 1500, 10).name("marble image size (cm)");
+        // ⛔ INTO THE BAYS (15 December 2026): the floor out to the arches' circle (on) or the oval as before (off: the A/B)
+        f.add(mb, "toArches").name("floor out to the arches");
+        f.add(mb, "bayGain", 0, 1.5, 0.01).name("bays' light (the floor's yellow)");
+        f.add(mb, "bayLampAboveCm", 0, 400, 5).name("corridor lamps: above the crown (cm)");
+        f.add(mb, "bayLampBackCm", 10, 270, 5).name("corridor lamps: back inside (cm)");
+        f.add(mb, "bayLampSizeCm", 1, 200, 1).name("corridor lamps: size (edge softness, cm)");
         // the stone (every map but the example's) and OUR marble's dials (23 November 2026; Carl: "Build it.")
         f.add(mb, "roughness", 0, 1, 0.01).name("stone roughness");
         f.add(mb, "clearcoat", 0, 1, 0.01).name("clear coat");

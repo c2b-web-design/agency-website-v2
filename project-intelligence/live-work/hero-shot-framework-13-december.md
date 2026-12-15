@@ -124,6 +124,10 @@ its purpose is repeated here.
   of the close-ups. **On the list, not built (D-101, 13 December):**
   - **The transition** (three's `TransitionNode`: a dissolve or a matte wipe) on ONE of the three light cuts; cut 3 (shot 3 →
     shot 4) measured lightest (+6 ms a frame while it plays). Type, matte and duration open. *"we will not implement yet."*
+    ⚠ *Overtaken (D-101): 14 December, NOT cut 3; the fly-through through the gold logo chosen for the PLINTH cut. 15 December:
+    take 1 built and REVERTED (*"A transparent logo against a black background creates a mess"*); the transition PARKED until
+    the arches are in (*"If most of the screen is black ... it wont register as a transition"*). The 13 December "+6 ms" is
+    unsafe to quote (its script timed draw calls, D-101 15 December).*
   - **The text's glow** (the 9 November selective bloom, approved and built on the sketch bench, not yet in the hero): OFF at
     HOME; rising with the camera's nearness to the text through shot 1's arc, to the approved strength (*"As if the cameras
     proximity caused the effect"*); at shot 3's tint on the text, dialled down or off by eye. Method: the strength set by eye

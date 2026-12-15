@@ -1,0 +1,444 @@
+diff --git a/components/hero/hero-bench.tsx b/components/hero/hero-bench.tsx
+index 131e98b..bbb14e2 100644
+--- a/components/hero/hero-bench.tsx
++++ b/components/hero/hero-bench.tsx
+@@ -11,9 +11,9 @@ import { BTN, Edges, FEEL, readPad, rigAt, stepRig, type Intent, type Rig } from
+ import { createHeroScene, FLOOR_Y, FLOW_OPENING, FLOW_TIMES, HERO_ENVIRONMENTS, HOME, SUBTEXT_2D, type HeroEnvironment } from "./hero-scene";
+ import { HERO_UNITS_PER_CM } from "./hero-frame";
+ // ⛔ 10 December 2026: THE DIRECTED EDIT, played (the player, below) — its ONE SOURCE
+-import { AFTERIMAGE, blobsArcAt, blobsHold1At, BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, HIGH_SHOT, highCutAfterLandS, highPoseAt, DRY_PATH, dryPathPoseAt, dryPose, DRY_TEASE, dryTeasePoseAt, EDIT, PLINTH_MOVE, plinthMovePoseAt, plinthPose, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
++import { AFTERIMAGE, FLY, blobsArcAt, blobsHold1At, BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, HIGH_SHOT, highCutAfterLandS, highPoseAt, DRY_PATH, dryPathPoseAt, dryPose, DRY_TEASE, dryTeasePoseAt, EDIT, PLINTH_MOVE, plinthMovePoseAt, plinthPose, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
+ import { RAIN_MAX_DROPS } from "./hero-rain";
+-import { createHeroPost, HERO_GLOW, HERO_GLOW_RAMP_FROM, HERO_TRAILS, trailTailS, type HeroPost } from "./hero-post";
++import { createHeroPost, HERO_GLOW, HERO_GLOW_RAMP_FROM, HERO_TRAILS, trailTailS, type HeroFly, type HeroPost } from "./hero-post";
+ import { LOGO_OUTLINE } from "@/components/about/logo-mark-outline";
+ 
+ /**
+@@ -290,6 +290,35 @@ export default function HeroBench() {
+       if (trailsNow.lay) trailsNow.lastLayT = t;
+       return (trailsNow.active = trailsNow.lay || t - trailsNow.lastLayT < trailTailS());
+     };
++    // ⛔ THE FLY-THROUGH's WINDOW (`hero-direction.ts` `FLY`; 15 December 2026; D-101): `FLY.seconds` ENDING ON THE PLINTH CUT
++    // (the landing + `DRY_TEASE.cutAfterLandS`, the scene's own clock, as `direct` cuts), u 0 → 1; the letters' scale
++    // smax^(u^power) about the point flown through; shot 6 HELD at its start pose (its truck starts at the cut). `?fly=off`:
++    // none (the A/B). Only in the default mode (with the glow), not the probe's identity modes
++    const flyMode = glowMode && new URLSearchParams(window.location.search).get("fly") !== "off";
++    const flyNow = { u: -1, scale: 1, cover: 0, share: 0 };
++    const flyFrame: HeroFly = { pose: { position: new THREE.Vector3(), target: new THREE.Vector3(), fov: 45 }, scale: 1, pointLocal: new THREE.Vector3(...FLY.pointLocal), cover: 0, inside: 1 };
++    const flyState = (): HeroFly | null => {
++      flyNow.u = -1;
++      const d = hero.direction;
++      if (!flyMode || !directing.on || !d.storyStarted) return null;
++      const cutAt = d.arrivalEndS + hero.circleInfo.landAt + DRY_TEASE.cutAfterLandS;
++      const u = (d.storyT - (cutAt - FLY.seconds)) / FLY.seconds;
++      if (!Number.isFinite(u) || u < 0 || u >= 1) return null;
++      const p = plinthMovePoseAt(0);
++      const k = HERO_UNITS_PER_CM;
++      flyFrame.pose.position.set(p.x * k, p.y * k + FLOOR_Y, p.z * k);
++      flyFrame.pose.target.set(p.target[0] * k, p.target[1] * k + FLOOR_Y, p.target[2] * k);
++      flyFrame.pose.fov = p.fov;
++      flyFrame.scale = Math.pow(FLY.smax, Math.pow(u, FLY.power));
++      const c = Math.min(1, Math.max(0, (u - FLY.coverFrom) / Math.max(1e-6, 1 - FLY.coverFrom)));
++      flyFrame.cover = c * c * (3 - 2 * c);
++      const a = Math.min(1, u / Math.max(1e-6, FLY.fadeIn));
++      flyFrame.inside = a * a * (3 - 2 * a);
++      flyNow.u = u;
++      flyNow.scale = flyFrame.scale;
++      flyNow.cover = flyFrame.cover;
++      return flyFrame;
++    };
+     // THE FRAME's DRAW — the loop's, and the one a harness judging an effect must call (`__heroBench.draw`)
+     const draw = () => {
+       if (post && glowMode) {
+@@ -311,7 +340,10 @@ export default function HeroBench() {
+       post.trails.lay.value = trailsNow.lay ? 1 : 0;
+       post.trailFrame(trailsNow.dt);
+       const glow = postWindow();
+-      return post.draw(glow || trails, { glow, trails });
++      const fly = flyState();
++      const out = post.draw(glow || trails || !!fly, { glow, trails, fly });
++      if (fly) flyNow.share = post.flyInfo.share;
++      return out;
+     };
+ 
+     // ⛔ THE GRID FLOOR — a GUIDE, bench only, drawn APART from the field (so nothing puddles into it) at the scene's
+@@ -1060,7 +1092,7 @@ export default function HeroBench() {
+       if (process.env.NODE_ENV !== "production") {
+         // `draw`: the frame as the loop draws it (plain, or through the post foundation in its window) — a harness judging an
+         // effect calls THIS, not `renderer.render` (14 December 2026)
+-        (window as unknown as { __heroBench?: unknown }).__heroBench = { backend, hero, settings, renderer: r, scene, camera, controls, pose, draw, postMode, step: frame, glow: glowNow, trails: trailsNow };
++        (window as unknown as { __heroBench?: unknown }).__heroBench = { backend, hero, settings, renderer: r, scene, camera, controls, pose, draw, postMode, step: frame, glow: glowNow, trails: trailsNow, fly: flyNow };
+       }
+       await hero.ready;
+       if (!live) return;
+@@ -1088,7 +1120,7 @@ export default function HeroBench() {
+       // ⛔ THE FOUNDATION's WARM-UP IN THE BACKGROUND, the loop running (`hero-post.ts`'s header: safe while drawing; the
+       // window stays plain until it is done, the skips counted). Only when asked for (`?post=`)
+       if (postMode !== "off") {
+-        const p = createHeroPost(renderer, scene, camera, () => hero.text, () => hero.blobsView, FLOOR_Y);
++        const p = createHeroPost(renderer, scene, camera, () => hero.text, () => hero.blobsView, FLOOR_Y, () => hero.logo);
+         post = p;
+         if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as { __heroBench: object }).__heroBench, { post });
+         // ⛔ THE GLOW's DIALS: the example's (`webgl_postprocessing_unreal_bloom`: threshold 0–1, strength 0–3, radius 0–1),
+@@ -1117,6 +1149,18 @@ export default function HeroBench() {
+           a.add(trailsNow, "burst").name("burst now (0 none)").listen().disable();
+           a.add(trailsNow, "active").name("trails drawing").listen().disable();
+         }
++        // ⛔ THE FLY-THROUGH's DIALS (the Builder's take 1, `FLY`; Carl: *"lets see how it looks"*)
++        if (flyMode && gui) {
++          const f = gui.addFolder("Fly-through (the plinth cut, through the gold logo)");
++          f.add(FLY, "seconds", 0.2, 4, 0.05).name("length (s, ends on the cut)");
++          f.add(FLY, "smax", 5, 200, 1).name("scale reached");
++          f.add(FLY, "power", 0.5, 4, 0.05).name("curve (1 even, >1 rushing)");
++          f.add(FLY, "coverFrom", 0.5, 1, 0.01).name("guard crossfade from (u)");
++          f.add(FLY, "fadeIn", 0, 0.6, 0.01).name("shot 6 dissolves in, to (u)");
++          f.add(flyNow, "u", -1, 1).decimals(3).name("progress now (−1 off)").listen().disable();
++          f.add(flyNow, "scale", 0, 200).decimals(2).name("letters' scale now").listen().disable();
++          f.add(flyNow, "share", 0, 1).decimals(3).name("shot 6 drawn (share of frame)").listen().disable();
++        }
+         post.warm().then(() => void performance.mark("hero:PostWarmDone"));
+       }
+     };
+diff --git a/components/hero/hero-direction.ts b/components/hero/hero-direction.ts
+index 54b150a..244b8b2 100644
+--- a/components/hero/hero-direction.ts
++++ b/components/hero/hero-direction.ts
+@@ -412,6 +412,28 @@ export function dryPathPoseAt(T: number, keyT: readonly number[]): Shot1Pose {
+  */
+ export const DRY_TEASE = { afterLandS: 0.3, seconds: 3.0, tiltS: 1.8, pushFrac: 0.15, cutAfterLandS: 2.6, logo: [162.9, 66, -4] } as const;
+ 
++/**
++ * ⛔ THE FLY-THROUGH AT THE PLINTH CUT (Carl, 14 December 2026 s3: *"its chosen"*; 15 December: *"implement your
++ * suggestion, lets see how it looks and what the figures are."*; D-101; `live-work/structural-note-hero-fly-through-15-
++ * december.md`). Forward THROUGH the gold logo's own silhouette into shot 6 — Carl's *"old Davinci Resolve trick. "flying
++ * through text""*, its purpose *"Lets lead the user"*. Shot 6 shows INSIDE the letters, which grow (an accelerating scale
++ * about `pointLocal`) until they cover the frame: the cut. The window is `seconds` long and ENDS ON THE CUT
++ * (`DRY_TEASE.cutAfterLandS`); shot 6 is held at its start pose through it (its truck starts at the cut, unchanged).
++ * - `smax` the scale reached; `power` its curve (scale = smax^(u^power), u 0 → 1 over the window: slow, then rushing).
++ * - `coverFrom`: ⚠ THE COVERAGE GUARD — over u `coverFrom` → 1 any frame area the letters have not covered crossfades to
++ *   shot 6, so the window cannot end on a pop (rules 11, 16). Doing real work only if the stroke is too thin for `smax`.
++ * - `fadeIn`: ⛔ NO POP AT THE START (rule 16; found on take 1's film, 15 December: at u = 0 the matte IS the gold logo's
++ *   own shape, so the whole logo switched to shot 6 in one frame) — inside the letters shot 6 DISSOLVES in over u 0 →
++ *   `fadeIn`, then the letters carry it.
++ * - `pointLocal`: the point flown through, in the logo's OWN coordinates (its letter plane XY, the front face's z) — the
++ *   stroke point deepest-and-nearest the centre: on the 2's diagonal, 8.5 local units half-width (MEASURED from the logo's
++ *   front faces, `live-work/scripts/hero-fly-point-15-december.mjs` + `.py`). A point in a counter would end in the tease.
++ * - THE LATCH (Carl: *"pick one moment in time to latch on"*): the Builder picked 200° (the c2b first legible in the
++ *   cloth). Take 1 draws nothing before the window: between 200° and it the transition has nothing visible to do.
++ * Take 1's values: the Builder's (Carl: speed by eye, *"lets see how it looks"*).
++ */
++export const FLY = { seconds: 1.0, smax: 60, power: 2, coverFrom: 0.85, fadeIn: 0.25, pointLocal: [3.25, 49.194, 7.607] as [number, number, number] };
++
+ /** the tease's pose `u` seconds after it starts (u ≤ 0: the path's end, still) */
+ export function dryTeasePoseAt(u: number): Shot1Pose {
+   const end = dryPathPoseAt(Infinity, [0, 1, 2]);
+diff --git a/components/hero/hero-post.ts b/components/hero/hero-post.ts
+index 6b9ee53..ecfae8a 100644
+--- a/components/hero/hero-post.ts
++++ b/components/hero/hero-post.ts
+@@ -56,6 +56,20 @@ import { HERO_TEXT_ACRYLIC } from "@/components/showcase/hero-text-material";
+  *      for the next frame (one copy: no texture swapped in a built material).
+  * Two full-size half-float histories (~14 MB each at 1896 × 946). Plain whenever neither the glow nor the trails run.
+  *
++ * ⛔ THE FLY-THROUGH (15 December 2026; D-101; `live-work/structural-note-hero-fly-through-15-december.md`, RULED by Carl by
++ * instruction: *"implement your suggestion, lets see how it looks and what the figures are."*). The plinth cut's transition:
++ * shot 6 seen INSIDE the gold logo's letters as they grow until they cover the frame (`hero-direction.ts` `FLY`; the bench
++ * decides the window each frame). The WebGL example's structure (`RenderTransitionPass`: both scenes at the TOP level, then
++ * a quad), not the WebGPU `TransitionNode` (its `pass()` draws nest). In the foundation's frame, when asked for:
++ *   8. THE MATTE: a stand-in of `hero.logo` (its geometry, its world matrix) in a scene of its own, white, into `flyMaskTarget`
++ *      (half size), drawn by a camera whose projection is SCALED about the point flown through (clip x' = s·x + (1 − s)·p·w):
++ *      sharp at any scale. Not depth-tested (the logo is ~99% unoccluded there: measured 15 December).
++ *   9. SHOT 6: the SAME camera moved to the incoming pose, the scene drawn into `incomingTarget` (a copy of `sceneTarget`'s
++ *      settings: the same render context, the warmed pipelines), then PUT BACK. ⛔ SCISSORED to the letters' box (projected
++ *      through the matte's scale, clamped): its cost grows with the letters. The same camera object: three skips a shadow
++ *      map already drawn this frame for that camera (`ShadowNode.updateBefore`); the floor's reflector redraws per render.
++ *  10. THE COMPOSITE mixes shot 6 in under the matte (and over the guard's crossfade, `cover`), before the glow and trails.
++ *
+  * ⚠ OPEN FOR THE GLOW's CHUNK (not the probe's): the mask ignores the text's REVEAL (a stand-in draws its letters whole —
+  * a subtext not yet revealed would glow: MEASURED, `live-work/hero-post-probe-14-december.md`); OCCLUSION by the logo (the mask has its own depth: nothing
+  * else is in it) — measured in step 1.
+@@ -78,10 +92,23 @@ export type HeroPostInfo = {
+   dead: string | null;
+ };
+ 
++/** ⛔ THE FLY-THROUGH this frame (header, 8–10): shot 6's pose (scene units), the matte's scale about the point flown through
++ *  (the logo's own coordinates), the guard's crossfade (0 none, 1 shot 6 whole) */
++export type HeroFly = {
++  pose: { position: THREE.Vector3; target: THREE.Vector3; fov: number };
++  scale: number;
++  pointLocal: THREE.Vector3;
++  cover: number;
++  /** shot 6's strength INSIDE the letters (0 → 1 over the start: no pop, rule 16) */
++  inside: number;
++};
++
+ export type HeroPost = {
+   /** THE FRAME: through the foundation when `on` (and warmed, and alive), else the plain path. `parts`: which effects run in it
+    *  (default: the glow alone, as the probe and the glow were built) */
+-  draw(on: boolean, parts?: { glow: boolean; trails: boolean }): void;
++  draw(on: boolean, parts?: { glow: boolean; trails: boolean; fly?: HeroFly | null }): void;
++  /** the fly-through's last frame: the scissor box drawn (target px: x, y from the top, w, h) and its share of the frame */
++  readonly flyInfo: { frames: number; box: [number, number, number, number]; share: number; point: [number, number] };
+   /** ⛔ THE AFTERIMAGE (header, 5–7): `lay` 1 lays new trails (a burst), 0 lets them decay; set each frame by the bench */
+   readonly trails: { readonly lay: { value: number } };
+   /** the frame's time (s): the trails' damp and fade are converted from it */
+@@ -100,7 +127,7 @@ export type HeroPost = {
+   readonly threshold: { value: number };
+   readonly info: HeroPostInfo;
+   /** the targets, for checks (frozen-frame read-backs) */
+-  readonly targets: { scene: RenderTarget; mask: RenderTarget; trailMask: RenderTarget; trail: RenderTarget };
++  readonly targets: { scene: RenderTarget; mask: RenderTarget; trailMask: RenderTarget; trail: RenderTarget; incoming: RenderTarget; flyMask: RenderTarget };
+   dispose(): void;
+ };
+ 
+@@ -140,7 +167,7 @@ const N_MIPS = 5;
+ const KERNELS = [6, 10, 14, 18, 22];
+ const FACTORS = [1.0, 0.8, 0.6, 0.4, 0.2];
+ 
+-export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, maskObjects: () => THREE.Object3D | null, trailObject: () => THREE.Mesh | null, floorY: number): HeroPost {
++export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, maskObjects: () => THREE.Object3D | null, trailObject: () => THREE.Mesh | null, floorY: number, flyObject: () => THREE.Mesh | null): HeroPost {
+   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+   const w0 = Math.max(1, size.x);
+   const h0 = Math.max(1, size.y);
+@@ -161,6 +188,23 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
+     depthTexture: new THREE.DepthTexture(w0, h0),
+   });
+   sceneTarget.texture.name = "hero post: scene";
++  // 9. SHOT 6's TARGET — the SAME settings as the scene's (so the same render context: the warmed pipelines draw into it)
++  const incomingTarget = new RenderTarget(w0, h0, {
++    depthBuffer: renderer.depth,
++    stencilBuffer: renderer.stencil,
++    type: renderer.getOutputBufferType(),
++    format: THREE.RGBAFormat,
++    colorSpace: THREE.ColorManagement.workingColorSpace as THREE.ColorSpace,
++    generateMipmaps: false,
++    minFilter: THREE.NearestFilter,
++    magFilter: THREE.NearestFilter,
++    samples: renderer.samples,
++    depthTexture: new THREE.DepthTexture(w0, h0),
++  });
++  incomingTarget.texture.name = "hero post: the incoming shot";
++  // 8. THE MATTE's TARGET — half size, linear (the edge's few pixels of softness), its own depth
++  const flyMaskTarget = new RenderTarget(1, 1, { depthBuffer: true, type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
++  flyMaskTarget.texture.name = "hero post: the fly-through's matte";
+ 
+   // 2. THE MASK — single sample, half float (the 9 November mask was the scene pass's half-float MRT), its own depth.
+   // ⛔ AT HALF RESOLUTION (Carl, 14 December 2026: *"do the savings now"*): the blur starts at half (`bright`), so a full-res
+@@ -308,6 +352,9 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
+   const maxHdr = uniform(HERO_TRAILS.maxHdr);
+   const glowOn = uniform(1);
+   const trailOn = uniform(0);
++  const flyOn = uniform(0);
++  const flyCover = uniform(0);
++  const flyInside = uniform(1);
+   // the blobs' mask material: white where the blob is the nearest thing (the scene's depth) and above the floor
+   const trailMaskMaterial = new MeshBasicNodeMaterial();
+   {
+@@ -373,7 +420,9 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
+       // and the alpha RAISED by its brightest channel where it lands (a + max(g)·(1 − a)) — at glow 0 exactly the scene
+       // ⛔ AND THE TRAIL (14 December 2026, session 3): added where it is BRIGHTER than the scene (three's `max`), as the glow is
+       // added (premultiplied, the alpha raised where it lands); each part × its switch, so a part not drawn this frame adds 0
+-      const c = texture(sceneTarget.texture, uv());
++      // ⛔ THE FLY-THROUGH (header, 10): shot 6 under the matte (or the guard's crossfade), × its switch — at 0 the scene alone
++      const k = max(texture(flyMaskTarget.texture, uv()).r.mul(flyInside), flyCover).clamp(0, 1).mul(flyOn);
++      const c = mix(texture(sceneTarget.texture, uv()), texture(incomingTarget.texture, uv()), k);
+       const g = texture(glowTarget.texture, uv()).rgb.mul(glowOn);
+       const t = max(texture(trailB.texture, uv()).rgb.sub(c.rgb), vec3(0)).mul(trailOn);
+       const add = g.add(t);
+@@ -391,6 +440,7 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
+     const h = Math.max(1, size.y);
+     if (sceneTarget.width === w && sceneTarget.height === h && bright.width > 1) return;
+     sceneTarget.setSize(w, h);
++    incomingTarget.setSize(w, h);
+     trailA.setSize(w, h);
+     trailB.setSize(w, h);
+     let rx = Math.max(1, Math.floor(w * 0.5));
+@@ -398,6 +448,7 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
+     bright.setSize(rx, ry);
+     maskTarget.setSize(rx, ry);
+     trailMaskTarget.setSize(rx, ry);
++    flyMaskTarget.setSize(rx, ry);
+     glowTarget.setSize(rx, ry);
+     for (let i = 0; i < N_MIPS; i++) {
+       horizontal[i].setSize(rx, ry);
+@@ -466,18 +517,130 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
+     }
+   };
+ 
++  // 8. THE FLY-THROUGH's MATTE (header): the logo's stand-in, white, in a scene of its own (the mask's method: its own lights
++  // node and render list), drawn by `flyCamera` — the live camera's view with its projection SCALED about the point flown
++  // through. Not culled (scaled, it reaches far outside the camera's own frustum)
++  const flyMaterial = new MeshBasicNodeMaterial();
++  flyMaterial.colorNode = vec4(1, 1, 1, 1);
++  flyMaterial.side = THREE.DoubleSide;
++  flyMaterial.fog = false;
++  flyMaterial.name = "hero post: the fly-through's matte";
++  const flyScene = new THREE.Scene();
++  flyScene.name = "hero post: the fly-through's matte";
++  const flyCamera = new THREE.PerspectiveCamera();
++  flyCamera.name = "hero post: the fly-through's camera";
++  let flyStandIn: THREE.Mesh | null = null;
++  const flyScale = new THREE.Matrix4();
++  const flyP = new THREE.Vector4();
++  const flyCorner = new THREE.Vector4();
++  const flyBox = new THREE.Box3();
++  const flyInfo = { frames: 0, box: [0, 0, 0, 0] as [number, number, number, number], share: 0, point: [0, 0] as [number, number] };
++  /** the stand-in synced to the logo and `flyCamera` scaled by `s` about the point's place on screen (`p`, NDC); false: no logo */
++  const syncFly = (forceVisible: boolean, s: number, pointLocal: THREE.Vector3 | null) => {
++    const src = flyObject();
++    if (!src) return false;
++    if (!flyStandIn) {
++      flyStandIn = new THREE.Mesh(src.geometry, flyMaterial);
++      flyStandIn.name = "hero post: stand-in for the logo";
++      flyStandIn.matrixAutoUpdate = false;
++      flyStandIn.matrixWorldAutoUpdate = false;
++      flyStandIn.frustumCulled = false;
++      flyScene.add(flyStandIn);
++    }
++    if (flyStandIn.geometry !== src.geometry) flyStandIn.geometry = src.geometry;
++    flyStandIn.matrixWorld.copy(src.matrixWorld);
++    flyStandIn.visible = forceVisible || worldVisible(src);
++    flyCamera.copy(camera as THREE.PerspectiveCamera, false);
++    flyCamera.updateMatrixWorld(true);
++    // the point on screen (NDC) through the live camera: clip = P · V · M · local
++    let px = 0, py = 0;
++    if (pointLocal) {
++      flyP.set(pointLocal.x, pointLocal.y, pointLocal.z, 1).applyMatrix4(src.matrixWorld).applyMatrix4(flyCamera.matrixWorldInverse).applyMatrix4(flyCamera.projectionMatrix);
++      if (flyP.w > 1e-6) { px = flyP.x / flyP.w; py = flyP.y / flyP.w; }
++    }
++    // clip x' = s·x + (1 − s)·p·w (and y): a scale of s about p on screen, z and w untouched
++    flyScale.set(s, 0, 0, (1 - s) * px, 0, s, 0, (1 - s) * py, 0, 0, 1, 0, 0, 0, 0, 1);
++    flyCamera.projectionMatrix.premultiply(flyScale);
++    flyCamera.projectionMatrixInverse.copy(flyCamera.projectionMatrix).invert();
++    flyInfo.point = [px, py];
++    return true;
++  };
++  /** the letters' box on screen through the SCALED projection, in `incomingTarget` px (x, y from the TOP: WebGPU), + a margin;
++   *  the whole frame if any corner is behind the camera */
++  const flyScissor = (w: number, h: number): [number, number, number, number] => {
++    const src = flyObject();
++    if (!src || !flyStandIn) return [0, 0, w, h];
++    if (!src.geometry.boundingBox) src.geometry.computeBoundingBox();
++    flyBox.copy(src.geometry.boundingBox!);
++    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
++    for (let i = 0; i < 8; i++) {
++      flyCorner.set(i & 1 ? flyBox.max.x : flyBox.min.x, i & 2 ? flyBox.max.y : flyBox.min.y, i & 4 ? flyBox.max.z : flyBox.min.z, 1)
++        .applyMatrix4(src.matrixWorld).applyMatrix4(flyCamera.matrixWorldInverse).applyMatrix4(flyCamera.projectionMatrix);
++      if (flyCorner.w <= 1e-6) return [0, 0, w, h];
++      const nx = flyCorner.x / flyCorner.w, ny = flyCorner.y / flyCorner.w;
++      x0 = Math.min(x0, nx); x1 = Math.max(x1, nx); y0 = Math.min(y0, ny); y1 = Math.max(y1, ny);
++    }
++    const M = 8;
++    const left = Math.max(0, Math.floor((x0 * 0.5 + 0.5) * w) - M);
++    const right = Math.min(w, Math.ceil((x1 * 0.5 + 0.5) * w) + M);
++    const top = Math.max(0, Math.floor((0.5 - y1 * 0.5) * h) - M);
++    const bottom = Math.min(h, Math.ceil((0.5 - y0 * 0.5) * h) + M);
++    return [left, top, Math.max(0, right - left), Math.max(0, bottom - top)];
++  };
++  // shot 6's pose: the camera moved there for one draw and PUT BACK (the same camera object: header, 9)
++  const keep = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: 45 };
++
+   const info: HeroPostInfo = { warmed: false, warmMs: -1, failed: [], coldSkips: 0, frames: 0, trailFrames: 0, size: [w0, h0], dead: null };
+ 
+   const plain = () => renderer.render(scene, camera);
+ 
+-  const throughPost = (parts: { glow: boolean; trails: boolean }) => {
++  const throughPost = (parts: { glow: boolean; trails: boolean; fly?: HeroFly | null }) => {
+     fit();
+     const bound = renderer.getRenderTarget();
+     const trails = parts.trails && syncTrail(false);
++    const fly = parts.fly && syncFly(false, parts.fly.scale, parts.fly.pointLocal) ? parts.fly : null;
+     try {
+       // 1. the scene, at the top level
+       renderer.setRenderTarget(sceneTarget);
+       renderer.render(scene, camera);
++      if (fly) {
++        // 8. the matte (the live view, scaled about the point)
++        renderer.setRenderTarget(flyMaskTarget);
++        withClearZero(() => renderer.render(flyScene, flyCamera));
++        // 9. shot 6, scissored to the letters' box (the whole frame once the guard crossfades), the camera moved and PUT BACK
++        const W = incomingTarget.width, H = incomingTarget.height;
++        const box = fly.cover > 0 ? ([0, 0, W, H] as [number, number, number, number]) : flyScissor(W, H);
++        flyInfo.box = box;
++        flyInfo.share = (box[2] * box[3]) / (W * H);
++        const cam = camera as THREE.PerspectiveCamera;
++        keep.position.copy(cam.position);
++        keep.quaternion.copy(cam.quaternion);
++        keep.fov = cam.fov;
++        incomingTarget.scissor.set(box[0], box[1], box[2], box[3]);
++        renderer.setScissorTest(true);
++        try {
++          cam.position.copy(fly.pose.position);
++          cam.lookAt(fly.pose.target);
++          if (cam.fov !== fly.pose.fov) {
++            cam.fov = fly.pose.fov;
++            cam.updateProjectionMatrix();
++          }
++          cam.updateMatrixWorld(true);
++          renderer.setRenderTarget(incomingTarget);
++          renderer.render(scene, camera);
++        } finally {
++          renderer.setScissorTest(false);
++          incomingTarget.scissor.set(0, 0, W, H);
++          cam.position.copy(keep.position);
++          cam.quaternion.copy(keep.quaternion);
++          if (cam.fov !== keep.fov) {
++            cam.fov = keep.fov;
++            cam.updateProjectionMatrix();
++          }
++          cam.updateMatrixWorld(true);
++        }
++        flyInfo.frames++;
++      }
+       if (parts.glow) {
+         // 2. the mask
+         renderer.setRenderTarget(maskTarget);
+@@ -503,6 +666,9 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
+       // 4. the composite, through three's own output pass
+       glowOn.value = parts.glow ? 1 : 0;
+       trailOn.value = trails ? 1 : 0;
++      flyOn.value = fly ? 1 : 0;
++      flyCover.value = fly ? fly.cover : 0;
++      flyInside.value = fly ? fly.inside : 1;
+       renderer.setRenderTarget(bound);
+       drawQuad(composite);
+       // 7. the history for the next frame
+@@ -520,7 +686,7 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
+ 
+   return {
+     draw(on, parts = { glow: true, trails: false }) {
+-      if (!on || info.dead || (!parts.glow && !parts.trails)) {
++      if (!on || info.dead || (!parts.glow && !parts.trails && !parts.fly)) {
+         trailLive = false;
+         return plain();
+       }
+@@ -567,6 +733,12 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
+       } else info.failed.push("the blobs' mask: no blobs' mesh");
+       at(trailB, () => renderer.compileAsync(trailPass.holder, trailPass.q.camera), trailPass.q.name);
+       at(trailA, () => renderer.compileAsync(trailCopy.holder, trailCopy.q.camera), trailCopy.q.name);
++      // the fly-through's matte (its stand-in shown for the gather only). Shot 6 needs no warm-up of its own: the scene into a
++      // target with `sceneTarget`'s settings meets the same render context (header, 9)
++      if (syncFly(true, 1, null)) {
++        at(flyMaskTarget, () => withClearZero(() => renderer.compileAsync(flyScene, flyCamera)), "the fly-through's matte");
++        syncFly(false, 1, null);
++      } else info.failed.push("the fly-through's matte: no logo yet");
+       at(null, () => renderer.compileAsync(composite.holder, composite.q.camera), composite.q.name);
+       await Promise.all(builds);
+       info.warmMs = Math.round(performance.now() - t0);
+@@ -587,10 +759,14 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
+     get info() {
+       return { ...info, size: [sceneTarget.width, sceneTarget.height] as [number, number] };
+     },
+-    targets: { scene: sceneTarget, mask: maskTarget, trailMask: trailMaskTarget, trail: trailB },
++    get flyInfo() {
++      return { ...flyInfo };
++    },
++    targets: { scene: sceneTarget, mask: maskTarget, trailMask: trailMaskTarget, trail: trailB, incoming: incomingTarget, flyMask: flyMaskTarget },
+     dispose() {
+       // ⛔ every target and material is ours to free (9 November: `RenderPipeline.dispose()` freed only its quad)
+-      for (const t of [sceneTarget, maskTarget, bright, glowTarget, ...horizontal, ...vertical, trailMaskTarget, trailA, trailB]) t.dispose();
++      for (const t of [sceneTarget, incomingTarget, flyMaskTarget, maskTarget, bright, glowTarget, ...horizontal, ...vertical, trailMaskTarget, trailA, trailB]) t.dispose();
++      flyMaterial.dispose();
+       for (const m of maskMaterials.values()) m.dispose();
+       trailMaskMaterial.dispose();
+       for (const p of [...passes, { q: composite }, { q: trailPass }, { q: trailCopy }]) (p.q.q.material as THREE.Material).dispose();
