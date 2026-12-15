@@ -53,6 +53,7 @@ session's end (*"Add it to the handoff and we will di it in tomorrows session"*)
 
 ⛔ **THE AIM, Carl's last word:** *"these are guides. This is the look im looking for. the marble and the floor are from 2
 different worlds. Placing them in the scene is a start. now we have to make them belong to it."*
+(Carl's correction: *"meant to say marble and arch from 2 worlds"* — the MARBLE floor and the ARCHES.)
 
 ⛔ **CARL's PLAN, verbatim (the last word of the session; D-101):** *"so its this hemispheres light fall off that will be the
 base. The roving light acting like a street light for our assets. A fall off towards the arches. it must still read a marble.
