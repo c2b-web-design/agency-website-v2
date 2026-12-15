@@ -51,6 +51,28 @@ session's end (*"Add it to the handoff and we will di it in tomorrows session"*)
 
 ## NEXT — 16 DECEMBER (Carl: *"we will di it in tomorrows session"*)
 
+⛔ **THE AIM, Carl's last word:** *"these are guides. This is the look im looking for. the marble and the floor are from 2
+different worlds. Placing them in the scene is a start. now we have to make them belong to it."*
+
+⛔ **CARL's PLAN, verbatim (the last word of the session; D-101):** *"so its this hemispheres light fall off that will be the
+base. The roving light acting like a street light for our assets. A fall off towards the arches. it must still read a marble.
+A black space will read as a gap. So gradually growing darker as it nears the arches. We then use the arch lights with the
+mask. Put them on a dial. A dial for feathering too. we can decide how sharp the shadows edges will be. What we will end up
+with is arch shapes of light on the floor"* → in order: **(a) the base:** the hemisphere with a FALL-OFF toward the arches,
+never black; **(b) the roving spotlight** as the assets' streetlight; **(c) the arch lights through the STONE MASK** (item 1
+below), a STRENGTH dial and a FEATHER dial (shadow-edge sharpness): arch shapes of light on the floor.
+
+⛔ **CARL's REFERENCE, given last (*"this is better tan what id imagined"*):** `Videos\C2B Films\03 The hero\00 References\Luxury
+Marble Arcade Website Showcase.png` — our scene in the colonnade, a downlight at each vault's crown, a POLISHED dark green
+marble floor readable everywhere, long streaks of light under each bay and the logo mirrored: REFLECTIONS in a glossy floor.
+⛔ And his earlier iteration, `Golden Archway Reflections and Marble Glow-1.png` (same folder): the CAST-SHADOW concept — light
+pouring from each bay, the piers' LONG radiating shadow wedges — which needs the lamps LOW and DEEP (the height dial must go
+below the crown). ⛔ CARL's PROMPT BETWEEN THEM (his brief, verbatim in D-101):
+**EACH ARCH ITS OWN LIGHT WITH ITS OWN DIALS** + a FEATHER dial, the MASK; iteration 2 is nearer what he wants but too intense —
+**keep the marble's GREEN AND GOLD** (*"It's somehow drowned out here and the color is lost"*): the arches' light less intense. Open it with Carl first: how the reflections
+sit with his plan (a)–(c) (the Builder's raised route: the strip reflected in the
+floor's coat, computed in its shader). An inspiration (*"something like this"*), not a target.
+
 1. **THE STONE MASK** (Carl: *"the arch shape is what the light cannot pass through. The solid parts, the stone ... i mean the
    columns and the stone. Look at your company logo text. the text is physical, light cannot shine through it."*): the
    PICTURE's own solid stone — piers with capitals and bases, the arch ring, the cornice and wall — rotoscoped into an
@@ -63,7 +85,11 @@ session's end (*"Add it to the handoff and we will di it in tomorrows session"*)
    picture with the matte a TRUE HOLE (step 1's drawn floor removed), the reveal beyond the arches arriving with the arch in
    front. A shared camera setting: ask Carl to rule first. A camera below the cut-out's top (44 cm) would see the floor's edge.
 3. **Carl's realism** (*"What im after is realism"*): the roving spotlight like a STREETLIGHT — darker toward the marble's outer
-   edges, still readable as marble (its spread and fall-off: the main floor's dials, Carl's); the corridor lamps lighting near
+   edges, still readable as marble (its spread and fall-off: the main floor's dials, Carl's); ⛔ Carl's reference, shown after the push:
+   the ORIGINAL oval floor (the Marble folder's "floor out to the arches" OFF: *"that was the original size floor"*) — bright
+   round the text and logo, falling away at its rim: keep that middle, the floor beyond darker but still marble; ⚠ the oval's dark edges were its FADE (a mask into the
+   background), not light: with the floor out to the arches the hemisphere (0.25, no fall-off) lights it all evenly — the
+   streetlight must come from light falling off (the spot's spread / a broad fill, the hemisphere down); the corridor lamps lighting near
    the arches. Raised by the Builder, not chosen: the reference's long stripes may be REFLECTIONS of the lit openings in a wet
    floor (an analytic reflection of the strip in the coat).
 4. Then: the price of the arches + floor + lamps (Carl's tab closed while it runs); the streaks from very low cameras; the
