@@ -52,6 +52,37 @@ function readPose(): Pose | null {
     return null; // unreadable storage: Home
   }
 }
+/**
+ * ⛔ THE PANEL's FOLDERS RELOAD AS CARL LEFT THEM (Carl, 16 December 2026: *"i have closed several sections in the Control
+ * Panel. When it Reloads it opens them again. It takes a while for me to scroll to find the dial i want. Have it so that what
+ * is open now reloads."*). Each folder's open/closed state in this browser, keyed by its PATH of titles ("Cloth / material");
+ * a folder never toggled keeps its default (open). Saved on every title click or key (lil-gui 0.17 has no open/close event:
+ * one listener on the panel, after the title's own, reads every folder). ⚠ A renamed folder is a new key: it opens once.
+ */
+const FOLDERS_KEY = "c2b-hero-bench-folders-v1";
+const folderPath = (g: GUI): string => (g.parent ? `${folderPath(g.parent)} / ${g._title}` : "");
+function restoreFolders(gui: GUI) {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(FOLDERS_KEY) ?? "{}") as Record<string, boolean>;
+    for (const g of gui.foldersRecursive()) {
+      const closed = saved[folderPath(g)];
+      if (closed === true) g.close();
+      else if (closed === false) g.open();
+    }
+  } catch {
+    // unreadable storage: the defaults
+  }
+}
+function saveFolders(gui: GUI) {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(FOLDERS_KEY) ?? "{}") as Record<string, boolean>;
+    for (const g of gui.foldersRecursive()) saved[folderPath(g)] = g._closed;
+    window.localStorage.setItem(FOLDERS_KEY, JSON.stringify(saved));
+  } catch {
+    // a per-viewer convenience: a failed write is said nowhere
+  }
+}
+
 function writePose(p: Pose) {
   try {
     window.localStorage.setItem(CAMERA_KEY, JSON.stringify(p));
@@ -414,6 +445,15 @@ export default function HeroBench() {
       // its foot were cut off (seen 11 November 2026 at 1909 × 934; the example's panel never grew a Camera folder)
       gui.domElement.style.maxHeight = "100%";
       gui.domElement.style.overflowY = "auto";
+      // ⛔ the folders as Carl left them (`FOLDERS_KEY`, above): saved after any title's own click or key has toggled it
+      {
+        const g = gui;
+        const onTitle = (e: Event) => {
+          if ((e.target as HTMLElement | null)?.closest?.(".title")) saveFolders(g);
+        };
+        g.domElement.addEventListener("click", onTitle);
+        g.domElement.addEventListener("keydown", onTitle);
+      }
 
       // material (type) — the example's buttons
       let f = gui.addFolder("Materials");
@@ -1075,6 +1115,7 @@ export default function HeroBench() {
       container.appendChild(stats.dom);
 
       setupGui();
+      if (gui) restoreFolders(gui);
       refreshReadout();
       window.addEventListener("resize", onWindowResize);
 
@@ -1119,7 +1160,9 @@ export default function HeroBench() {
           p.headLevel.value = 0;
           p.subLevel.value = 0;
         } else if (gui) {
-          const g = gui.addFolder("Glow (the text's bloom, live: 0 at HOME, rising with nearness)");
+          // (Carl, 16 December 2026: the long title ran into the dials below — *"it should only say Glow"*; its meaning: here)
+          // the text's bloom, live: 0 at HOME, rising with nearness
+          const g = gui.addFolder("Glow");
           g.add(glowNow, "threshold", 0.0, 1.0).decimals(3).listen().disable();
           g.add(glowNow, "strength", 0.0, 3.0).decimals(3).listen().disable();
           g.add(glowNow, "radius", 0.0, 1.0).decimals(3).listen().disable();
@@ -1138,6 +1181,8 @@ export default function HeroBench() {
           a.add(trailsNow, "burst").name("burst now (0 none)").listen().disable();
           a.add(trailsNow, "active").name("trails drawing").listen().disable();
         }
+        // the Glow and Afterimage folders are made here, after `setupGui`: restored as Carl left them too
+        if (gui) restoreFolders(gui);
         post.warm().then(() => void performance.mark("hero:PostWarmDone"));
       }
     };

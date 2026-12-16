@@ -1,0 +1,13 @@
+import { chromium } from "playwright";
+const b = await chromium.launch({ channel: "chrome", args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
+const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
+const titles = () => p.evaluate(() => [...document.querySelectorAll(".lil-gui:not(.root) > .title")].map((t) => [t.textContent.trim(), t.parentElement.classList.contains("closed")]));
+const waitGlow = () => p.waitForFunction(() => [...document.querySelectorAll(".lil-gui .title")].some((t) => t.textContent.trim() === "Glow"), null, { timeout: 300000, polling: 200 });
+await p.goto("http://localhost:3000/proto/hero", { waitUntil: "load" }); await waitGlow();
+console.log("first:", (await titles()).filter(([n]) => /Glow|ceiling|Afterimage/.test(n)));
+await p.evaluate(() => { for (const t of document.querySelectorAll(".lil-gui .title")) if (["Glow", "Afterimage (the blobs' trails, two bursts)"].includes(t.textContent.trim())) t.click(); });
+await p.reload({ waitUntil: "load" }); await waitGlow();
+console.log("after reload:", (await titles()).filter(([n]) => /Glow|ceiling|Afterimage/.test(n)));
+const box = await p.evaluate(() => { const t = [...document.querySelectorAll(".lil-gui .title")].find((t) => t.textContent.trim() === "Glow"); return t.getBoundingClientRect().height; });
+console.log("Glow title height px:", box);
+await b.close();

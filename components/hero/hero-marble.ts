@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { MeshPhysicalNodeMaterial, type Node } from "three/webgpu";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { abs, atan, clamp, cos, floor as floorOf, pow, sin, clearcoatNormalView, color, diffuseColor, float, fwidth, lights, max, mix, normalWorld, positionViewDirection, mx_fractal_noise_float, mx_fractal_noise_vec3, mx_noise_float, neutralToneMapping, output, positionWorld, smoothstep, texture as sampleTexture, uniform, vec2, vec3, vec4 } from "three/tsl";
+import { abs, atan, clamp, cos, floor as floorOf, log2, pow, sin, clearcoatNormalView, color, diffuseColor, float, fwidth, lights, max, mix, normalWorld, positionViewDirection, mx_fractal_noise_float, mx_fractal_noise_vec3, mx_noise_float, neutralToneMapping, output, positionWorld, smoothstep, texture as sampleTexture, uniform, vec2, vec3, vec4 } from "three/tsl";
 
 /**
  * ⛔ PHASE 4, THE MARBLE, STEP 1 — `webgpu_lights_spotlight` EXACTLY AS IT IS (23 November 2026; D-101, route B).
@@ -162,12 +162,13 @@ export type HeroMarble = {
   place(spot: THREE.Vector3, unitsPerCm: number): void;
   /** the entrance's share (0 = none, 1 = whole): the circle's radius and the lights' strength */
   setReveal(share: number): void;
-  /** ⛔ THE ARCHES' CIRCLE (world x, z, radius; r 0 = none): the floor bounded by it in place of the oval (`toArches`) */
-  setBound(x: number, z: number, r: number): void;
-  /** ⛔ THE BAYS' FLOOR: the marble as it would land at world `xz` (colour), and the reveal there (cover 0–1) — for the arches */
-  bayFloor(xz: Node, coverXz: Node): { albedo: Node; lamp: Node; cover: Node };
-  /** the floor's stone surface (its uniforms: the arches' bays' floor shades with the same) */
-  readonly surface: { roughness: Node; clearcoat: Node; clearcoatRoughness: Node };
+  /** ⛔ THE ARCHES' CIRCLE (world x, z, radius; r 0 = none): the floor bounded by it in place of the oval (`toArches`); `reach`
+   *  (world) how far the reveal's circle spreads from the centre — the BACK WALL's radius (16 December 2026: the floor runs a
+   *  little past it, the reveal stops where it did; default `r`) */
+  setBound(x: number, z: number, r: number, reach?: number): void;
+  /** ⛔ THE STONE MASK (16 December 2026): the arch face's picture (its alpha: stone 1, opening 0) and its height in pixels —
+   *  the corridor lamps' light passes only where the face is open */
+  setStoneMask(face: THREE.Texture, heightPx: number): void;
   /** ⛔ THE BAYS (world radius of the arches, the bays' depth, their count, the arc per bay in radians): one lamp in each */
   setBays(radius: number, depth: number, count: number, arc: number, height: number, width: number): void;
   /** ⛔ THE PLINTH's BASE (`hero-scene.ts`): the middle of the logo's footprint where it stands (world, on the floor), and the
@@ -222,6 +223,8 @@ export function createHeroMarble(): HeroMarble {
     farFadeCm: 250,
     tileCm: 900,
     toArches: true,
+    // ⛔ KEPT on the main floor too (Carl, 16 December 2026: *"The main floor around the logo is good. it brings out the shadow
+    // of the logo"*; D-101) — the 15 December flag ("the main floor must not change") closed for this light
     bayGain: 0.3,
     bayLampAboveCm: 60,
     bayLampBackCm: 135,
@@ -343,19 +346,17 @@ export function createHeroMarble(): HeroMarble {
   const edge = float(1)
     .sub(smoothstep(revealRadius.sub(revealFeather), revealRadius, fromSpot))
     .mul(mix(ovalFades, float(1), boundOn));
-  // ⛔ THE BAYS' FLOOR (Carl, 15 December 2026: *"cut out the shape of the bay, almost like rotoscoping. so when the marble is
-  // extended ir goes inside."* … *"we are not going to be this close, but from afar they will look like they are in the same
-  // world."*): the marble AS IT WOULD LAND at a world point `xz` beyond the arches' strip — the same image, scale and place
-  // (`floorUv`'s rule), toned by `bayGain` (the far floor is lit by the hemisphere alone: matched to it where they meet,
-  // measured), through the same Neutral; `cover` the floor's reveal there (0 before it arrives, and while the floor is off or
-  // not bounded by the arches). Drawn by the ARCHES' material inside its matte (`hero-scene.ts`)
+  // ⚰️ THE BAYS' FLOOR (15 December 2026, takes 1–3: the marble as it would land behind the strip, painted ON the strip inside
+  // its matte by the arches' material, along the camera's ray) — REMOVED 16 December 2026 (D-101; structural note v2.2): the
+  // bay's depth was painted, so that floor lay 20–40 m behind a back wall painted 2.7 m deep — Carl: *"Its as if the back of
+  // the bay is floating. Thats because it is."* The bays now have REAL depth (`hero-scene.ts` `ARCHES`: the arch face, the
+  // back wall 2.7 m behind) and this ONE floor runs under both: *"The floor should be one piece of marble."*
   const bayGainU = uniform(0.3);
   // ⛔ THE BAYS' LIGHT IS THE MAIN FLOOR's YELLOW (Carl, 15 December 2026, of the teal veins inside the bays against the main
   // floor's yellow cast: *"if a light is to be put in the bays it should be the same yellow tint as bodified the main floor.
   // with a dial on it."*): the bays' marble lit by the floor's OWN light colour (`settings.color`, the circling spotlight's
   // pale yellow — one source: change it and both follow), `bayGain` its strength (the dial)
   const bayTint = uniform(new THREE.Color(1, 1, 1));
-  const floorShown = uniform(0);
   // ⚰️ (superseded by TAKE 3, below: the plaza level and the band's light are gone) TAKE 2 (Carl, the same day: *"The marble
   // inside the bays does not look natural."*): the light is the PLAZA's at the bay's
   // mouth — the far floor is lit by the hemisphere alone (white): `bayPlazaU`, MEASURED against the real floor at the seam
@@ -383,16 +384,22 @@ export function createHeroMarble(): HeroMarble {
   // feet, soft far out — the
   // arch-shaped pools and the piers' shadows. Inside the corridor: the lamps' fall-off alone. The three nearest lamps summed.
   // ⚰️ Take 1 of the lamps: a glow at mid-depth, no shape, no shadows
+  // ⛔ THE STONE MASK (16 December 2026; D-101, structural note v2.2 §8g — Carl: *"all accepted"*; handoff item 1, Carl 15
+  // December: *"the arch shape is what the light cannot pass through. The solid parts, the stone"*): the light test reads the
+  // ARCH FACE's own cut-out (`hero-scene.ts`, `arch-front.webp`'s alpha: stone 1, opening 0 — the SAME texture the strip draws,
+  // shared by two materials), at the point where the lamp → floor line crosses the colonnade; the edge softened by sampling a
+  // coarser mip, the lamp's size carried back to the crossing. ⚰️ Was: an analytic semicircle on straight jambs (crown 84%,
+  // half-opening 35.6%) — MEASURED 16 December against the painting: its crown the opening's front edge, its sides inside the
+  // face's edge, part-way across the jamb: neither edge. Until `setStoneMask`: the 1-px white (all stone: no light passes)
+  const stoneMask = sampleTexture(new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1));
+  const stripH = uniform(1);
+  const maskTexelsPerUnit = uniform(1);
   const archRU = uniform(1);
-  const bayDepthU = uniform(1);
   const bayCountU = uniform(1);
   const bayArcU = uniform(1);
   const bayLampH = uniform(1);
   const bayLampBack = uniform(1);
   const bayLampSize = uniform(1);
-  const crownU = uniform(1);
-  const springU = uniform(1);
-  const halfOpenU = uniform(1);
   const lampOn = uniform(0);
   const lampAt = (xz: Node) => {
     const p = xz as unknown as ReturnType<typeof vec2>;
@@ -420,36 +427,22 @@ export function createHeroMarble(): HeroMarble {
       const t = b.negate().sub(disc.sqrt()).div(horiz2.mul(2).max(1e-6)).clamp(1e-3, 1);
       const cross = lamp.add(d.mul(t));
       const yc = h.mul(float(1).sub(t));
-      // in that bay's opening? (across: the arc from its centre; up: the jambs to the springing, then the semicircle)
+      // stone or opening there? THE STONE MASK (above): the crossing's place on the strip — u by its angle (the strip's own UV:
+      // the picture repeated `bays` times, mirrored, as `hero-scene.ts` draws it), v by its height
       const kc = bayOf(cross);
-      const across = atan(cross.x.negate(), cross.y.negate()).sub(centreOf(kc)).mul(archRU);
-      const up = yc.sub(springU);
-      const outside = up.greaterThan(0).select(vec2(across, up).length(), across.abs()).sub(halfOpenU);
+      const u = atan(cross.x.negate(), cross.y.negate()).add(span.mul(0.5)).div(span);
+      const maskUv = vec2(bayCountU.mul(float(1).sub(u)), yc.div(stripH).clamp(0, 1));
       // the lamp seen from the point, carried back to the colonnade: a disc of `size` × (1 − t) there (t: how far along the lamp →
-      // point line the crossing lies) — sharp at the arches' feet, soft far out. ⚠ CORRECTED the same day: first written
-      // `× (1 − t) / t` (the penumbra ON THE FLOOR, not at the opening): ~4× too soft, ~1.5 m wide, the piers' shadows washed out
+      // point line the crossing lies) — sharp at the arches' feet, soft far out. ⚠ CORRECTED 15 December: first written
+      // `× (1 − t) / t` (the penumbra ON THE FLOOR, not at the opening): ~4× too soft. The disc's width in texels → the mip level
       const soft = bayLampSize.mul(float(1).sub(t)).max(1e-3);
-      const through = float(1).sub(smoothstep(soft.negate(), soft, outside)).mul(inRange(kc).select(float(1), float(0)));
+      const lod = log2(soft.mul(2).mul(maskTexelsPerUnit).max(1));
+      const stone = stoneMask.sample(maskUv).level(lod).a;
+      const through = float(1).sub(stone).mul(inRange(kc).select(float(1), float(0)));
       const lit = fall.mul(inside.select(float(1), through));
       return inRange(k).select(lit, float(0));
     };
     return one(-1).add(one(0)).add(one(1));
-  };
-  // ⛔ TAKE 3 (Carl, 15 December 2026: the look must come WITHOUT the arch light — *"If we could get this look without it, the
-  // archlight could be used to make the column shadows and be made to use the geometry of the arches."*): the bays' floor is
-  // SHADED BY THE FLOOR's OWN MATERIAL in the arches' material (`hero-scene.ts`: the floor's lights, surface and up normal);
-  // here only its COLOUR at the point, the corridor lamps' added light there (0 at the dial's 0) and the reveal's cover.
-  // ⚰️ Takes 1–2: a flat light level matched once at one spot (`bayPlaza`): it could not follow the floor's real shading
-  const bayFloor = (xz: Node, coverXz: Node) => {
-    const at = xz as unknown as ReturnType<typeof vec2>;
-    const mouth = coverXz as unknown as ReturnType<typeof vec2>;
-    const albedo = mix(color(0xbcbcbc), sampleTexture(gpt, at.sub(vec2(marbleCentre)).div(tileWorld).add(0.5)).rgb, useMarble);
-    // the lamps lit at the point, held at the bay's back wall (samples beyond it lie under the wall)
-    const back = archRU.add(bayDepthU);
-    const held = at.normalize().mul(at.length().min(back));
-    const lamp = albedo.mul(bayTint).mul(bayGainU).mul(lampAt(held as unknown as Node)).mul(lampOn);
-    const cover = float(1).sub(smoothstep(revealRadius.sub(revealFeather), revealRadius, mouth.distance(vec2(revealCentre)))).mul(floorShown).mul(boundOn);
-    return { albedo: albedo as unknown as Node, lamp: lamp as unknown as Node, cover: cover as unknown as Node };
   };
   // (the cast: r185's types give the tone-mapping function an untyped Node; it returns the colour's vec3 — as the logo's ACES)
   // ⛔ THE BAYS' LAMPS ON THE MAIN FLOOR (above): the stone's own colour × their light added before Neutral (0 when off)
@@ -569,8 +562,9 @@ export function createHeroMarble(): HeroMarble {
 
   let spot: THREE.Vector3 | null = null;
   let unitsPerCm = 0;
-  /** the arches' circle on the floor (world x, z, radius), when set: the floor's bound (`setBound`) */
-  let bound: { x: number; z: number; r: number } | null = null;
+  /** the arches' circle on the floor (world x, z, radius; the reveal's reach), when set: the floor's bound (`setBound`) */
+  let bound: { x: number; z: number; r: number; reach: number } | null = null;
+  let maskHeightPx = 1;
   /** the bays (world radius, depth, count, arc per bay in radians), when set: their lamps (`setBays`) */
   let bays: { r: number; depth: number; count: number; arc: number; height: number; width: number } | null = null;
   let t = 0;
@@ -611,15 +605,14 @@ export function createHeroMarble(): HeroMarble {
     spotLight.shadow.intensity = settings.shadowIntensity;
     ambient.intensity = on ? settings.ambient * share : 0;
     floor.visible = on;
-    floorShown.value = on ? 1 : 0;
     bayGainU.value = settings.bayGain;
     bayTint.value.set(settings.color);
     // the corridor's lamps: above the crown, back inside (the bays' height and width from `setBays`)
     if (bays) {
-      crownU.value = bays.height * 0.84;
-      halfOpenU.value = bays.width * 0.356;
-      springU.value = crownU.value - halfOpenU.value;
-      bayLampH.value = crownU.value + Math.max(1, settings.bayLampAboveCm * unitsPerCm);
+      // the crown: 84% of the height — the painted opening's FRONT edge (measured 16 December: y 144 of 908); the lamp above it
+      bayLampH.value = bays.height * 0.84 + Math.max(1, settings.bayLampAboveCm * unitsPerCm);
+      stripH.value = bays.height;
+      maskTexelsPerUnit.value = maskHeightPx / Math.max(1e-6, bays.height);
       bayLampBack.value = Math.max(1, settings.bayLampBackCm * unitsPerCm);
       bayLampSize.value = Math.max(1, settings.bayLampSizeCm * unitsPerCm);
     }
@@ -701,7 +694,9 @@ export function createHeroMarble(): HeroMarble {
       boundRadius.value = bound!.r;
       floor.scale.set(2 * bound!.r, 2 * bound!.r, 1);
       floor.position.set(bound!.x, spot!.y, bound!.z);
-      revealRadius.value = share * (Math.hypot(spot!.x - bound!.x, spot!.z - bound!.z) + bound!.r + feather);
+      // ⛔ THE REACH (16 December 2026, the Architect's finding 4): to the BACK WALL (`reach`), not the floor's own edge — the
+      // floor now runs a little past it; derived from the arches' dials, so the reveal and the floor move together
+      revealRadius.value = share * (Math.hypot(spot!.x - bound!.x, spot!.z - bound!.z) + bound!.reach + feather);
     } else {
       floor.scale.set(Math.max(10 * u, 2 * ovalHalfX), 10 * u, 1);
       toWorld(floor.position, 0, -1, 0);
@@ -757,20 +752,22 @@ export function createHeroMarble(): HeroMarble {
       unitsPerCm = upc;
       apply();
     },
-    bayFloor,
-    surface: { roughness: roughU as unknown as Node, clearcoat: coatU as unknown as Node, clearcoatRoughness: coatRoughU as unknown as Node },
+    setStoneMask(face, heightPx) {
+      stoneMask.value = face;
+      maskHeightPx = Math.max(1, heightPx);
+      apply();
+    },
     setBays(r, depth, count, arc, height, width) {
       bays = r > 0 && count > 0 ? { r, depth, count, arc, height, width } : null;
       if (bays) {
         archRU.value = r;
-        bayDepthU.value = depth;
         bayCountU.value = count;
         bayArcU.value = arc;
       }
       apply();
     },
-    setBound(x, z, r) {
-      bound = r > 0 ? { x, z, r } : null;
+    setBound(x, z, r, reach) {
+      bound = r > 0 ? { x, z, r, reach: reach ?? r } : null;
       apply();
     },
     setReveal(v) {

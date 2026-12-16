@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { ClippingGroup, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, PMREMGenerator, type Node, type WebGPURenderer } from "three/webgpu";
-import { acesFilmicToneMapping, attribute, Fn, If, cameraPosition, cameraViewMatrix, cameraWorldMatrix, neutralToneMapping, float, getShadowMaterial, interleavedGradientNoise, lights, materialColor, mix, mx_cell_noise_float, mx_noise_float, mx_noise_vec3, normalView, output, pmremTexture, positionLocal, positionViewDirection, positionWorld, pow4, roughness, screenCoordinate, smoothstep, texture, transformNormalToView, normalLocal, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
+import { acesFilmicToneMapping, attribute, Fn, If, cameraWorldMatrix, float, getShadowMaterial, interleavedGradientNoise, lights, materialColor, mix, mx_cell_noise_float, mx_noise_float, mx_noise_vec3, normalView, output, pmremTexture, positionLocal, positionViewDirection, positionWorld, pow4, roughness, screenCoordinate, smoothstep, texture, transformNormalToView, normalLocal, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
 import { MarchingCubes } from "three/examples/jsm/objects/MarchingCubes.js";
 import { FontLoader } from "three/addons/loaders/FontLoader.js";
 import { heroTextLayout } from "@/components/showcase/hero-text";
@@ -1566,7 +1566,8 @@ export type HeroScene = {
  * to the image itself. Its a night scene."*; MUST NOT compete with the gold, nor bring the picture's own floor (*"i agree"*).
  * STEP 1 (Carl: *"yes, put it in the middle"*): ONE BAY, centred on HOME's line of sight (x 0, toward −z), a slice of a
  * circle of `radiusCm` about the scene's centre (real geometry: parallax by distance), standing on the floor line,
- * `heightCm` to the cornice, the picture's proportions (`bayAspect`: the crop 817 × 908 from GPT's tile, x 103–920,
+ * `heightCm` to the cornice, the picture's proportions (`bayAspect`: the crop 817 × 908 from GPT's tile — ⚠ CORRECTED, Carl,
+ * 16 December 2026: *"Gemini made it. the file is on my pc"*: the bay picture is GEMINI's, not GPT's — x 103–920,
  * y 267–1175, `public/hero-bench/arch-bay.webp`). Drawn AS PAINTED (unlit: the picture's own night light). Take 1's
  * distance and height: the Builder's (15 m; 6 m), the panel's Arches folder. ⚠ The camera's far plane is 10000 units
  * (22.7 m): HOME is ~21 m from a 15 m strip.
@@ -1596,8 +1597,32 @@ export type HeroScene = {
  * the band (they stand in the marble). ⚰️ A first fix SANK the strip by that share instead (the band hidden below the floor):
  * the same picture with the marble down, replaced by the cleaner crop. ⚰️ Not chosen: the band made see-through with the
  * floor run on behind the strip (the camera's far plane cuts it ~1.7 m behind the strip from HOME).
+ * ⛔ THE BAYS GIVEN REAL DEPTH (16 December 2026; D-101; `live-work/structural-note-floor-as-one-16-december.md` v2.2, two
+ * Architect passes, Carl: *"all accepted"*). The painted bays' floor (takes 1–3) lay 20–40 m behind a back wall PAINTED 2.7 m
+ * deep — Carl: *"Its as if the back of the bay is floating. Thats because it is."*; *"Thats why i said the arches must sit on
+ * the floor."* Now THREE pieces, all unlit, as painted:
+ * - THE ARCH FACE (`front`): `arch-bay.webp` with each opening CUT on its INNER edge (the painted soffit and the bases' returns
+ *   stay; the outline measured: the arch a circle, centre (409, 488) px, radius 315.1; `live-work/scripts/arch-front-16-
+ *   december.py`), drawn by ALPHA-TO-COVERAGE (MSAA 4: anti-aliased, still opaque — no sorting against the rain and steam),
+ *   FIRST (`renderOrder` −1: the piers reject what stands behind them early). Its alpha is ALSO the corridor lamps' STONE MASK
+ *   (`hero-marble.ts` `setStoneMask`): one texture, two materials.
+ * - THE BACK WALL (`back`): a second strip `bayDepthCm` behind, the same centre and angles (each bay ×1.18 wider), its FOOT ON
+ *   THE FLOOR; `arch-back.webp` — the painted interior at ×1.13 (its painted size from HOME), the stone behind the piers and
+ *   above the vault made from the painting's own pixels (`live-work/scripts/arch-back-16-december.py`, take 6).
+ * - THE CEILING (`ceiling`): a ring between them at the cornice — a steep view up through an opening would pass over the back
+ *   wall (6.35 m at shot 1's END, 9 m from 3 m). Its colour the back image's top edge (#4d3407): a TAKE — Carl's eye (*"A black
+ *   space will read as a gap"*).
+ * THE FLOOR: ONE plane under all of it, `beyondCm` past the back wall (Carl: *"have it go just a liitle beyond the arches. So it
+ * will seem that the arches are sitting on the marble"*); the reveal's reach to the back wall (`setBound`'s `reach`).
+ * ⚠ From HOME the marble in each bay is ~10 cm of the face (correct geometry), not take 3's 44 cm (Carl's §8a, accepted).
+ * ⛔ THE NEW BAY (Carl, 16 December 2026: *"put it in"*): GEMINI's redrawn bay (a plain vault, ~11 courses, responds at the
+ * jambs; its foot on the ground line) — the crown framed from HOME at TRUE proportions. The tile mirrored about the arch's axis
+ * (772 × 888, `live-work/scripts/arch-bay2-tile-16-december.py`), the face cut on the inner edge (`arch-front2-…py`), the back
+ * wall rebuilt (`arch-back2-…py`); 15 bays (5.22 m each: 15 cover ±149°, the strip's ends out of shot 1's END). ⚰️ The first bay
+ * (`arch-bay.webp`, 817 × 908, ribbed vault, 13 bays) kept as the source of record.
+ * ⚰️ The bays' floor painted by ray on the strip, its far-sample cap (`raySpan`), `underCm`: removed.
  */
-export const ARCHES = { src: "/hero-bench/arch-bay.webp", radiusCm: 1500, heightCm: 600, bays: 13, bayAspect: 817 / 908, underCm: 50, bayDepthCm: 270, bandV: 66 / 908, raySpan: 3 };
+export const ARCHES = { front: "/hero-bench/arch-front.webp", back: "/hero-bench/arch-back.webp", facePx: 888, ceiling: 0x4d3407, radiusCm: 1500, heightCm: 600, bays: 15, bayAspect: 772 / 888, bayDepthCm: 270, beyondCm: 50 };
 
 export function createHeroScene(aspect: number, options: HeroSceneOptions = {}): HeroScene {
   /** ⛔ THE FLOWING OPENING (`FLOW_OPENING`), or the old opening A (`?open=a`) */
@@ -1609,8 +1634,11 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   // the courtyard's image (`generateMaterials`); the logo's material waits for it (THE HARDENING)
   let courtyardReady: Promise<void> = Promise.resolve();
 
-  // CAMERA — the example's (45°, near 1, far 10000), at HOME
-  const camera = new THREE.PerspectiveCamera(HOME.fov, aspect, 1, 10000);
+  // CAMERA — the example's (45°, near 1, far 10000), at HOME. ⛔ FAR 10000 → 13300 units (22.7 → 30.2 m; 16 December 2026,
+  // D-101, structural note v2.2): the arches' BACK WALL (17.7 m out) stands 23.5 m from HOME. Depth precision is set by the
+  // near plane (1 unit): far moves it < 1% (the Architect, computed — ⚠ not measured). Shared by every shot; the post's mask
+  // camera and the wet floor's mirror copy it
+  const camera = new THREE.PerspectiveCamera(HOME.fov, aspect, 1, 13300);
   camera.position.set(...HOME.position);
 
   // SCENE
@@ -2175,80 +2203,83 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   const wetFloor = createHeroWetFloor(FLOOR_Y, camera, scene.background as THREE.Color);
   scene.add(wetFloor.mesh);
   disposables.push(wetFloor);
-  // ⛔ THE ARCHES (`ARCHES`, above `createHeroScene`): one curved strip at the scene's centre, the bay as painted
-  const archTex = new THREE.TextureLoader().load(ARCHES.src);
-  archTex.colorSpace = THREE.SRGBColorSpace;
-  archTex.wrapS = THREE.RepeatWrapping;
-  archTex.anisotropy = 8;
-  // the picture repeated `bays` times along the strip, seen from INSIDE (u runs right to left: mirrored back); the matte's
-  // band (alpha 0) filled with the marble going into the bay (above), black until the floor's reveal reaches it
+  // ⛔ THE ARCHES (`ARCHES`, above `createHeroScene`): the arch face, the back wall 2.7 m behind, the ceiling between — real depth
+  const loadArch = (src: string) => {
+    const t = new THREE.TextureLoader().load(src);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    return t;
+  };
+  const frontTex = loadArch(ARCHES.front);
+  const backTex = loadArch(ARCHES.back);
+  // each picture repeated `bays` times along its strip, seen from INSIDE (u runs right to left: mirrored back)
   const archBays = uniform(ARCHES.bays);
-  const archRadiusW = uniform(1);
-  const bayDepthW = uniform(1);
-  const archUv = vec2(archBays.mul(float(1).sub(uv().x)), uv().y);
-  const archPaint = texture(archTex, archUv);
-  // ⛔ TAKE 2 (Carl: *"The marble inside the bays does not look natural."*): the floor seen THROUGH the matte from OUR camera —
-  // the ray from the camera through this point of the strip carried on to the floor (y = FLOOR_Y), so the pattern runs on from
-  // the plaza in the plaza's own perspective (take 1 squashed 2.7 m of depth into the band's height: a strip painted on the
-  // wall). A camera at or below the point (the ray never falls): the furthest sample (`ARCHES.raySpan` × the way to the strip)
-  const above = cameraPosition.y.sub(FLOOR_Y);
-  const pointUp = positionWorld.y.sub(FLOOR_Y);
-  const span = above.div(above.sub(pointUp).max(above.div(ARCHES.raySpan)).max(1e-3));
-  const bayPoint = cameraPosition.xz.add(positionWorld.xz.sub(cameraPosition.xz).mul(span));
-  // the reveal read at the bay's mouth (⚰️ take 2: the light rose with the band's height; now the bays' lamps)
-  // (the light: the bays' lamps, `hero-marble.ts`; the band's height no longer drives it)
-  const bay = marble.bayFloor(bayPoint as unknown as Node, positionWorld.xz as unknown as Node);
-  // ⛔ TAKE 3 — THE BAYS' FLOOR SHADED BY THE FLOOR's OWN MATERIAL (Carl, 15 December 2026: the look *"without"* the arch
-  // light): the arches' material is the FLOOR's physical material — its two lights (`marble.lights`), its stone surface
-  // (`marble.surface`), the floor's UP normal — so inside the matte the marble is lit as the real floor would be at the point
-  // behind (the view ray through the cut-out IS the ray to it: the coat's highlights match); through the floor's Neutral, plus
-  // the corridor lamps' light (0 at their dial's 0), × the reveal's cover. Outside the matte the PICTURE, as painted (the
-  // shading there is discarded: its price, measured). ⚰️ Takes 1–2: an unlit colour at a flat light level
-  const cover = bay.cover as unknown as ReturnType<typeof float>;
-  const inBay = float(1).sub(archPaint.a).mul(cover);
-  const up = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz.normalize();
-  const archMaterial = new MeshPhysicalNodeMaterial({ side: THREE.BackSide });
-  archMaterial.colorNode = (bay.albedo as unknown as ReturnType<typeof vec3>).mul(cover);
-  archMaterial.roughnessNode = marble.surface.roughness as unknown as ReturnType<typeof float>;
-  archMaterial.metalnessNode = float(0);
-  archMaterial.clearcoatNode = (marble.surface.clearcoat as unknown as ReturnType<typeof float>).mul(inBay);
-  archMaterial.clearcoatRoughnessNode = marble.surface.clearcoatRoughness as unknown as ReturnType<typeof float>;
-  archMaterial.normalNode = up;
-  archMaterial.clearcoatNormalNode = up;
-  archMaterial.lightsNode = lights(marble.lights);
-  const bayLit = neutralToneMapping(output.rgb.add((bay.lamp as unknown as ReturnType<typeof vec3>).mul(cover)), float(1)) as unknown as ReturnType<typeof vec3>;
-  archMaterial.outputNode = vec4(mix(bayLit, archPaint.rgb, archPaint.a), 1);
+  const stripUv = vec2(archBays.mul(float(1).sub(uv().x)), uv().y);
+  const frontPaint = texture(frontTex, stripUv);
+  const archMaterial = new MeshBasicNodeMaterial({ side: THREE.BackSide });
+  archMaterial.colorNode = frontPaint.rgb;
+  archMaterial.alphaToCoverage = true;
+  (archMaterial as unknown as { opacityNode: unknown }).opacityNode = frontPaint.a;
   archMaterial.fog = false;
-  archMaterial.name = "hero arches (as painted)";
+  archMaterial.name = "hero arches: the face (as painted, openings cut)";
+  const backMaterial = new MeshBasicNodeMaterial({ side: THREE.BackSide });
+  backMaterial.colorNode = texture(backTex, stripUv).rgb;
+  backMaterial.fog = false;
+  backMaterial.name = "hero arches: the back wall (as painted)";
+  const ceilingMaterial = new MeshBasicNodeMaterial({ color: ARCHES.ceiling, side: THREE.DoubleSide });
+  ceilingMaterial.fog = false;
+  ceilingMaterial.name = "hero arches: the ceiling";
   const archSettings = { radiusCm: ARCHES.radiusCm, heightCm: ARCHES.heightCm, bays: ARCHES.bays };
   const archMesh = new THREE.Mesh(new THREE.BufferGeometry(), archMaterial);
   archMesh.name = "hero arches";
-  archMesh.castShadow = false;
-  archMesh.receiveShadow = false;
+  archMesh.renderOrder = -1;
+  const backMesh = new THREE.Mesh(new THREE.BufferGeometry(), backMaterial);
+  backMesh.name = "hero arches: the back wall";
+  const ceilingMesh = new THREE.Mesh(new THREE.BufferGeometry(), ceilingMaterial);
+  ceilingMesh.name = "hero arches: the ceiling";
+  for (const m of [archMesh, backMesh, ceilingMesh]) {
+    m.castShadow = false;
+    m.receiveShadow = false;
+  }
+  // the back wall and the ceiling are the face's CHILDREN: the Arches folder's "shown" hides all three
+  archMesh.add(backMesh, ceilingMesh);
   const placeArches = () => {
     const K = HERO_UNITS_PER_CM;
     const R = archSettings.radiusCm * K;
     const H = archSettings.heightCm * K;
+    const D = ARCHES.bayDepthCm * K;
     // the bay's width from the picture's proportions; `bays` of them, centred on HOME's line of sight (−z: θ = π)
     const bayW = H * ARCHES.bayAspect;
     const L = (bayW * archSettings.bays) / R;
+    const segs = Math.max(8, Math.ceil((L * 180) / Math.PI) * 2);
     archMesh.geometry.dispose();
-    archMesh.geometry = new THREE.CylinderGeometry(R, R, H, Math.max(8, Math.ceil((L * 180) / Math.PI) * 2), 1, true, Math.PI - L / 2, L);
+    archMesh.geometry = new THREE.CylinderGeometry(R, R, H, segs, 1, true, Math.PI - L / 2, L);
     archMesh.position.set(0, FLOOR_Y + H / 2, 0);
-    // the picture's repeat and the bays' floor's place (the material, above)
+    // the back wall: the same centre and angles, `bayDepthCm` further out, its foot on the floor (the face's child: y 0 = its middle)
+    backMesh.geometry.dispose();
+    backMesh.geometry = new THREE.CylinderGeometry(R + D, R + D, H, segs, 1, true, Math.PI - L / 2, L);
+    // the ceiling: the ring between them at the cornice, over the same arc (RingGeometry's θ = the arc's angle + π/2, laid flat)
+    ceilingMesh.geometry.dispose();
+    ceilingMesh.geometry = new THREE.RingGeometry(R, R + D, segs, 1, Math.PI / 2 - L / 2, L).rotateX(-Math.PI / 2);
+    ceilingMesh.position.set(0, H / 2, 0);
     archBays.value = archSettings.bays;
-    archRadiusW.value = R;
-    bayDepthW.value = ARCHES.bayDepthCm * K;
-    // ⛔ THE MARBLE INTO THE BAYS (Carl, 15 December 2026; `hero-marble.ts` `setBound`): the floor reaches the colonnade's
-    // circle and `ARCHES.underCm` beyond it, under the strip's base, so floor and bays meet with no gap
-    // (out to the bays' back walls, so the reveal's circle reaches the floor drawn inside them)
-    marble.setBound(0, 0, (archSettings.radiusCm + Math.max(ARCHES.underCm, ARCHES.bayDepthCm)) * K);
-    // ⛔ THE BAYS' LAMPS (`hero-marble.ts` `setBays`): one in each bay's vault, the strip's own radius, depth, count and arc
-    marble.setBays(R, ARCHES.bayDepthCm * K, archSettings.bays, L / archSettings.bays, H, bayW);
+    // ⛔ THE FLOOR (`hero-marble.ts` `setBound`): ONE plane to `beyondCm` past the back wall; the reveal's reach to the back wall
+    marble.setBound(0, 0, R + D + ARCHES.beyondCm * K, R + D);
+    // ⛔ THE BAYS' LAMPS (`hero-marble.ts` `setBays`): one above each arch's crown, back inside the corridor; their light test
+    // the face's own cut-out (`setStoneMask`)
+    marble.setBays(R, D, archSettings.bays, L / archSettings.bays, H, bayW);
   };
+  marble.setStoneMask(frontTex, ARCHES.facePx);
   placeArches();
   scene.add(archMesh);
-  disposables.push(archMaterial, archTex, { dispose: () => archMesh.geometry.dispose() });
+  disposables.push(archMaterial, backMaterial, ceilingMaterial, frontTex, backTex, {
+    dispose: () => {
+      archMesh.geometry.dispose();
+      backMesh.geometry.dispose();
+      ceilingMesh.geometry.dispose();
+    },
+  });
   // ⛔ THE WET DIALS (`WET`, `wetUniforms`): the bench's Wet folder edits `wetSettings`; copied to the uniforms in `update`
   const wetSettings: HeroWetSettings = { ...WET };
   const wetU = wetUniforms();
