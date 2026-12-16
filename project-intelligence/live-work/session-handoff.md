@@ -46,6 +46,17 @@ Delete it at the end of the session that reads it, once its replacement is writt
 3. **The text reflection's levels** — Carl tuning on the bench (strength 2, fade 300 seen); then film the descent
    (`scripts/hero-descent-glow-film-16-december.mjs` — the descent window; its stamp prints the glow, now 0).
 4. Commit the text reflection once 1 is clean.
+5. ⛔ **GOD RAYS — CARL's DECISION, after the text reflection** (Carl, the session's end: *"After the text reflection i have to
+   decide if there will be any Godrays. im aware of overkill, like having too many plugins in a DAW to play with. If not- its
+   the stars for you and me and our other colleages."*). His to decide; nothing to prepare unless he asks (D-108: price any
+   layer adopted). If no god rays → item 6.
+6. ⛔ **THE LAST THING: A NIGHT SKY ABOVE THE ARCHES** (Carl, 16 December 2026, session 2, after the final push: *"This will be the
+   last thing we are doing. its an earlier image but it will break up the black above the arches and inform the viewer that it
+   is a night sky."*). THE REFERENCE: `live-work/hero-night-sky-reference-16-december.png` (an earlier bench still: a few faint
+   STARS — two or three white points — in the black above the cornice). ⚠ No star layer exists in the code now
+   (`hero-scene.ts` searched: none); where those points came from in that take is not known — find it first. Then, as every
+   layer: what it is in the world (a sky far beyond the colonnade's top, seen over the cornice), its light (it must not light
+   the scene unless Carl wants it to), its cost (D-108).
 
 ## OPEN, CARL's
 
