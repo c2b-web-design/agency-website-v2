@@ -39,6 +39,10 @@ update the handoff, commit and push and keep the server up."*).
    approackes the arches. Then we put the bay lights on a dial."* → (i) the floor's light FALLING OFF from the logo and the text
    toward the arches, the marble always visible; (ii) THEN the bay lights on a dial. (The marble floor is ONE mesh and material
    since today: its light is one shader — the spot, the hemisphere, the bay lights.)
+   ⛔ **THE TARGET (Carl, the session's last word): *"the goal is to get as close as possible i look to this"*** —
+   `live-work/hero-target-look-16-december.png` (our scene in the colonnade: a downlight at each crown, the bays lit warm,
+   the dark green and gold marble polished, long amber reflections of the bays on the floor, the logo mirrored in it). A
+   TARGET, not an inspiration — "as close as possible".
    **The bay and floor lighting** (Carl: *"this is gpt, when we sort out the bay and floor lighting after this"*): GPT's
    "Mimic Arch Lighting" image is the target — amber pools under each arch, the green and gold marble kept. Carl's plan of
    15 December stands (the hemisphere's fall-off toward the arches, never black; the roving spot as a streetlight; each
