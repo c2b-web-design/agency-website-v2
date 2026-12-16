@@ -2203,6 +2203,9 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   const wetFloor = createHeroWetFloor(FLOOR_Y, camera, scene.background as THREE.Color);
   scene.add(wetFloor.mesh);
   disposables.push(wetFloor);
+  // ⛔ THE LOGO IN THE MARBLE (16 December 2026 s2, structural note option A): the marble reads the wet floor's reflector —
+  // kept rendering after the wet window (`wetFloor.update`'s `keep`, the marble's entrance, below)
+  marble.setLogoReflection(wetFloor.picture, wetFloor.background);
   // ⛔ THE ARCHES (`ARCHES`, above `createHeroScene`): the arch face, the back wall 2.7 m behind, the ceiling between — real depth
   const loadArch = (src: string) => {
     const t = new THREE.TextureLoader().load(src);
@@ -2271,6 +2274,9 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     marble.setBays(R, D, archSettings.bays, L / archSettings.bays, H, bayW);
   };
   marble.setStoneMask(frontTex, ARCHES.facePx);
+  // ⛔ THE COLONNADE IN THE MARBLE (`hero-marble.ts`, 16 December 2026 s2): the back wall's picture and the ceiling's colour —
+  // the same texture the back wall draws, shared by two materials (as the face's is, for the stone mask)
+  marble.setBackWall(backTex, ARCHES.ceiling);
   placeArches();
   scene.add(archMesh);
   disposables.push(archMaterial, backMaterial, ceilingMaterial, frontTex, backTex, {
@@ -4150,7 +4156,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       const since = rain.sinceFirstLanding;
       const wetIn = Number.isFinite(since) ? Math.max(0, Math.min(1, since / WET_FLOOR_IN_S)) : 0;
       const stone = Number.isNaN(marbleAt) ? 0 : Math.max(0, Math.min(1, (emitT - marbleAt) / Math.max(0.01, marble.settings.spreadS)));
-      wetFloor.update(delta, wetIn * (1 - stone), rainMap && unitsPerCm ? { x: rainMap.centre[0], z: rainMap.centre[1], radiusCm: rain.settings.radiusCm, unitsPerCm } : null);
+      wetFloor.update(delta, wetIn * (1 - stone), rainMap && unitsPerCm ? { x: rainMap.centre[0], z: rainMap.centre[1], radiusCm: rain.settings.radiusCm, unitsPerCm } : null, stone);
     }
     // the field's time — the example's `time += delta * speed * 0.5`; the clock itself is the bench's
     view.visible = live;

@@ -55,8 +55,14 @@ export const HERO_WET_FLOOR_DEFAULTS: HeroWetFloorSettings = { on: true, strengt
 export type HeroWetFloor = {
   readonly mesh: THREE.Mesh;
   settings: HeroWetFloorSettings;
-  /** the story's delta; the wet window (0–1); the rain's disc (world x, z; its radius in cm and the scale) — kept when null */
-  update(delta: number, wet: number, disc: { x: number; z: number; radiusCm: number; unitsPerCm: number } | null): void;
+  /** the story's delta; the wet window (0–1); the rain's disc (world x, z; its radius in cm and the scale) — kept when null;
+   *  `keep` (0–1): the MARBLE's share (its entrance) — the reflector keeps rendering the logo for the marble's own reflection
+   *  (`hero-marble.ts` `setLogoReflection`) after the wet window */
+  update(delta: number, wet: number, disc: { x: number; z: number; radiusCm: number; unitsPerCm: number } | null, keep?: number): void;
+  /** ⛔ the reflector's picture (the logo, mirrored in the floor, at `RES` of the screen) and its clear colour (the scene's
+   *  background): read by the marble after the wet window */
+  readonly picture: THREE.Texture;
+  readonly background: THREE.Color;
   /** the background warm-up: the wet layer, and the logo into the reflection's target (its own pipeline) */
   warm(renderer: WebGPURenderer, scene: THREE.Scene, logo: THREE.Mesh | null, opaque: THREE.Material | null): Promise<void>[];
   readonly info: { wet: number; drawn: boolean; size: [number, number] };
@@ -130,7 +136,7 @@ export function createHeroWetFloor(floorY: number, camera: THREE.Camera, backgro
   return {
     mesh,
     settings,
-    update(delta, wet, d) {
+    update(delta, wet, d, keep = 0) {
       wetNow = Math.max(0, Math.min(1, wet));
       u.time.value += delta * settings.rippleSpeed;
       u.f0.value = settings.f0;
@@ -147,8 +153,17 @@ export function createHeroWetFloor(floorY: number, camera: THREE.Camera, backgro
         mesh.position.z = d.z;
         mesh.scale.setScalar(d.radiusCm * d.unitsPerCm);
       }
-      // drawn (and so the mirrored camera rendering) only while wet
-      mesh.visible = settings.on && wetNow > 0 && u.radius.value > 1;
+      // drawn (and so the mirrored camera rendering) while wet — ⛔ AND, since 16 December 2026 session 2, while the MARBLE is in
+      // (`keep`; structural note `live-work/structural-note-logo-reflection-16-december.md` option A, Carl: *"A implement
+      // it"*): the marble reads this reflector's picture for its own logo reflection. Dry but kept, the wet layer adds NOTHING
+      // (its strength × wet = 0) and is shrunk to a dot (no fragments), never culled — drawn only so three's reflector renders
+      // its camera each frame (it renders when a drawn material uses it). ⚠ So the logo is drawn a SECOND time every frame
+      // from the marble's entrance to the end and at HOME (quarter screen): to be priced (D-108)
+      const keepNow = Math.max(0, Math.min(1, keep));
+      const dryKept = wetNow === 0 && keepNow > 0;
+      mesh.visible = settings.on && u.radius.value > 1 && (wetNow > 0 || keepNow > 0);
+      mesh.frustumCulled = !dryKept;
+      if (dryKept) mesh.scale.setScalar(1);
       if (wetNow === 0) u.time.value = 0;
     },
     warm(renderer, scene, logo, opaque) {
@@ -203,6 +218,8 @@ export function createHeroWetFloor(floorY: number, camera: THREE.Camera, backgro
       }
       return ps;
     },
+    picture: target.texture,
+    background: background.clone(),
     get info() {
       return { wet: wetNow, drawn: mesh.visible, size: [target.width, target.height] as [number, number] };
     },

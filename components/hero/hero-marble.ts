@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { MeshPhysicalNodeMaterial, type Node } from "three/webgpu";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { abs, atan, clamp, cos, floor as floorOf, log2, pow, sin, clearcoatNormalView, color, diffuseColor, float, fwidth, lights, max, mix, normalWorld, positionViewDirection, mx_fractal_noise_float, mx_fractal_noise_vec3, mx_noise_float, neutralToneMapping, output, positionWorld, smoothstep, texture as sampleTexture, uniform, vec2, vec3, vec4 } from "three/tsl";
+import { abs, atan, cameraPosition, clamp, cos, floor as floorOf, log2, pow, sin, clearcoatNormalView, color, diffuseColor, float, fwidth, lights, max, mix, normalWorld, positionViewDirection, mx_fractal_noise_float, mx_fractal_noise_vec3, mx_noise_float, neutralToneMapping, output, positionWorld, screenCoordinate, screenUV, smoothstep, texture as sampleTexture, uniform, vec2, vec3, vec4 } from "three/tsl";
 
 /**
  * ⛔ PHASE 4, THE MARBLE, STEP 1 — `webgpu_lights_spotlight` EXACTLY AS IT IS (23 November 2026; D-101, route B).
@@ -132,13 +132,41 @@ export type HeroMarbleSettings = {
   tileCm: number;
   /** ⛔ the floor out to the ARCHES' circle (`setBound`; 15 December 2026) in place of the oval; off = the oval as before */
   toArches: boolean;
+  /** ⛔ THE FLOOR's FALL-OFF (16 December 2026, session 2): THE HEMISPHERE (`ambient`) on the floor falling off RADIALLY from
+   *  the LOGO's spot — on/off (the A/B: off = the floor as before), × `fallPeak` within `fallInnerCm` of the spot, down to
+   *  × `fallMin` at `fallRadiusCm` and beyond (1 = today's level: never "nothing there"), `fallCurve` the shape between (1
+   *  even; < 1 darker sooner). The spotlight is untouched */
+  fallOn: boolean;
+  fallInnerCm: number;
+  fallRadiusCm: number;
+  fallPeak: number;
+  fallMin: number;
+  fallCurve: number;
   /** ⛔ THE BAYS' LIGHT (`bayFloor`): its strength — the marble image × the floor's light colour (`color`) × this, before Neutral */
   bayGain: number;
   /** ⛔ THE CORRIDOR's LAMPS (one above each arch): cm above the arch's crown (higher: the pools reach further out), cm back
    *  inside the corridor from the colonnade, and their size (cm: the softness of the pools' and the shadows' edges) */
-  bayLampAboveCm: number;
+  bayLampHeightCm: number;
   bayLampBackCm: number;
   bayLampSizeCm: number;
+  /** ⛔ THE LAMPS AIMED (16 December 2026, session 2): each a DOWNLIGHT aimed at the floor `bayAimCm` in front of its arch
+   *  (on the bay's middle line), its beam's half-angle (°) and its feather (0 hard edge → 1 soft from the middle out) */
+  bayAimCm: number;
+  bayAngleDeg: number;
+  bayFeather: number;
+  /** ⛔ THE LAMPS' REFLECTION (16 December 2026, session 2): the clear coat's glossy reflection of each lamp — × this (1 = the
+   *  same lamp's light as its diffuse, physically matched; above 1 pushed) */
+  bayReflection: number;
+  /** ⛔ THE COLONNADE IN THE MARBLE (16 December 2026, session 2; structural note A, Carl: "A  just build it"): the floor's
+   *  clear coat reflecting the arches and the lit bays — its strength (1 = the coat's own Fresnel), its blur (the reflection's
+   *  softness per metre travelled) and its streak (the smear down the floor per metre travelled) */
+  archReflection: number;
+  archReflectionBlur: number;
+  archReflectionStreak: number;
+  /** ⛔ THE LOGO IN THE MARBLE (16 December 2026, session 2; structural note option A): the wet floor's reflector's picture of the
+   *  logo, read by the floor — its strength (1 = the coat's own) and its streak toward the viewer (a screen fraction per tap) */
+  logoReflection: number;
+  logoReflectionStreak: number;
   /** the stone's surface (every map but "disturb.jpg"): the matte base, the clear coat and its roughness */
   roughness: number;
   clearcoat: number;
@@ -169,6 +197,11 @@ export type HeroMarble = {
   /** ⛔ THE STONE MASK (16 December 2026): the arch face's picture (its alpha: stone 1, opening 0) and its height in pixels —
    *  the corridor lamps' light passes only where the face is open */
   setStoneMask(face: THREE.Texture, heightPx: number): void;
+  /** ⛔ THE BACK WALL's PICTURE (`hero-scene.ts`, `arch-back.webp`) and the corridor ceiling's colour: what the floor's
+   *  reflection sees through the openings */
+  setBackWall(back: THREE.Texture, ceiling: number): void;
+  /** ⛔ THE LOGO IN THE MARBLE (`hero-scene.ts`, `hero-wet-floor.ts`): the reflector's picture and its clear colour */
+  setLogoReflection(picture: THREE.Texture, background: THREE.Color): void;
   /** ⛔ THE BAYS (world radius of the arches, the bays' depth, their count, the arc per bay in radians): one lamp in each */
   setBays(radius: number, depth: number, count: number, arc: number, height: number, width: number): void;
   /** ⛔ THE PLINTH's BASE (`hero-scene.ts`): the middle of the logo's footprint where it stands (world, on the floor), and the
@@ -225,10 +258,38 @@ export function createHeroMarble(): HeroMarble {
     toArches: true,
     // ⛔ KEPT on the main floor too (Carl, 16 December 2026: *"The main floor around the logo is good. it brings out the shadow
     // of the logo"*; D-101) — the 15 December flag ("the main floor must not change") closed for this light
-    bayGain: 0.3,
-    bayLampAboveCm: 60,
-    bayLampBackCm: 135,
+    // ⛔ CALIBRATED to the painting (16 December 2026, session 2): the painted back wall's foot reads 0.043 (linear, the back
+    // image's base course); the floor at that foot takes 1.43× the wall's light (cos 0.82 vs 0.57 from the lamp) → the floor
+    // there = 0.043 × 1.43 × (the marble's colour ÷ the painted stone's, ASSUMED 0.5: unmeasured); the lamps' light at the
+    // foot 0.55 of their peak × the tint 0.911 → 0.25. ⚰️ 0.3 (a take, 15 December)
+    bayGain: 0.25,
+    // ⛔ THE FLOOR's FALL-OFF: takes (16 December 2026, session 2) — Carl's dials
+    fallOn: true,
+    fallInnerCm: 150,
+    fallRadiusCm: 1200,
+    fallPeak: 2,
+    fallMin: 0.6,
+    fallCurve: 1,
+    // ⛔ WHERE THE PAINTING's LIGHT IS (16 December 2026, session 2; Carl: *"the marble and the image are from 2 parts of the
+    // digital world. we have to make the scene look as if there part of the same world. cause and effect. light. caused by the
+    // world."*): one point lamp fitted to the painted back wall's own light (`live-work/scripts/arch-back3-16-december.py`: a
+    // 0, A 190, h 323 px, row 423; rms 3.8 on 37–228) — at the back wall's scale (6 m over 786 px) 354 cm above the floor and
+    // 247 cm in front of the back wall = 23 cm behind the arch face: under the new crown (407 cm), just inside the opening.
+    // ⚰️ Was 60 cm "above the crown" at 84% of the face (the OLD bay's crown: ~5.64 m, near the ceiling) and 135 cm back
+    bayLampHeightCm: 354,
+    bayLampBackCm: 23,
     bayLampSizeCm: 40,
+    // the beam straight down at the arch's line, wide: the painted light reaches the back wall's FOOT (an aim 150 cm out at 60°
+    // left the bay's back unlit — not the painting's lamp); the pool, the piers' shadows (the stone mask) and the back together
+    bayAimCm: 0,
+    bayAngleDeg: 65,
+    bayFeather: 0.4,
+    bayReflection: 1,
+    archReflection: 1,
+    archReflectionBlur: 0.02,
+    archReflectionStreak: 0.12,
+    logoReflection: 1,
+    logoReflectionStreak: 0.006,
     roughness: 0.5,
     clearcoat: 1,
     clearcoatRoughness: 0.06,
@@ -376,7 +437,8 @@ export function createHeroMarble(): HeroMarble {
   // almost arch shape intensity of light with softer edges because of the shadows of arch and columns. Try not to see them as
   // individual arches as we have built them but as one long internal space that is lit with a series of individaaul arches
   // that would cast shadows."*): BEHIND the colonnade one corridor (its floor: what the bays' matte shows), one lamp above each
-  // arch's crown (`bayLampAboveCm` over it, `bayLampBackCm` back inside the corridor). On the PLAZA a lamp's light arrives only
+  // arch's crown (⚰️ `bayLampAboveCm` over it — since 16 December s2 `bayLampHeightCm` from the floor, where the painting's
+  // light is, and AIMED: `one`, below; `bayLampBackCm` back inside the corridor). On the PLAZA a lamp's light arrives only
   // THROUGH AN OPENING: the line from the lamp to the floor point crosses the colonnade's circle — if it crosses inside an
   // arch's opening (the picture's own: half-width `halfOpen` of the bay, the semicircle from the springing to the crown at
   // `crown` of the height), the light passes; on a pier or the wall above, the point is in its shadow. The edge's softness is
@@ -401,6 +463,21 @@ export function createHeroMarble(): HeroMarble {
   const bayLampBack = uniform(1);
   const bayLampSize = uniform(1);
   const lampOn = uniform(0);
+  // ⛔ THE AIM (`bayAimCm`, `bayAngleDeg`, `bayFeather`): the aim point's distance from the centre (the arches' radius less the
+  // aim), and the beam's edge as cosines (outer: the half-angle; inner: × (1 − feather))
+  const bayAimR = uniform(1);
+  const beamCosOuter = uniform(0.5);
+  const beamCosInner = uniform(0.9);
+  // ⛔ THE LAMPS' REFLECTION (16 December 2026, session 2; Carl: *"yes, sounds a good idea to me, anything to enhabce the
+  // lightto get the result we want"*): MEASURED first — the marble is near black (median albedo 0.0086 linear), so the lamps'
+  // DIFFUSE light showed only as brighter veins (in front of an arch 9.3 / 255 on, 1.7 off; in front of a pier 7.9: no pool,
+  // no shadow). On polished dark stone a light shows by its REFLECTION (the target's amber streaks). So each lamp also
+  // reflects in the clear coat: GGX (three's clear-coat model: f0 0.04, `clearcoatRoughness`), the lamp's SIZE widening the
+  // lobe (Karis's sphere-light: α' = α + size ÷ 2·distance, its energy × (α/α')²) — at a low view a lamp smears into a streak
+  // — through the SAME stone mask and beam as its diffuse light. ONE LAMP: its intensity is the diffuse's own (the diffuse
+  // term is the colour × gain × cos/d² normalised to 1 below the lamp, i.e. E = π × gain below it), × `bayReflection`
+  const viewW = cameraPosition.sub(positionWorld).normalize();
+  const bayReflectionU = uniform(1);
   const lampAt = (xz: Node) => {
     const p = xz as unknown as ReturnType<typeof vec2>;
     const span = bayArcU.mul(bayCountU);
@@ -416,10 +493,34 @@ export function createHeroMarble(): HeroMarble {
     const one = (o: number) => {
       const k = kf.add(o);
       const ph = centreOf(k);
-      const lamp = vec2(sin(ph).negate(), cos(ph).negate()).mul(rl);
+      const toward = vec2(sin(ph).negate(), cos(ph).negate());
+      const lamp = toward.mul(rl);
       const d = p.sub(lamp);
       const horiz2 = d.dot(d);
-      const fall = h.mul(h).mul(h).div(pow(h.mul(h).add(horiz2), 1.5));
+      // ⛔ AIMED (16 December 2026, session 2): the beam from the lamp to the aim point on the floor; the point's light × where it
+      // sits in the beam (1 inside the inner cone, 0 outside the outer, smooth between) — a downlight, not a bare bulb
+      const axis = vec3(toward.mul(bayAimR).sub(lamp), h.negate()).normalize();
+      const inBeam = smoothstep(beamCosOuter, beamCosInner, vec3(d, h.negate()).normalize().dot(axis));
+      const fall = h.mul(h).mul(h).div(pow(h.mul(h).add(horiz2), 1.5)).mul(inBeam);
+      // the reflection (above): the floor's normal up; l to the lamp, v to the eye, the half vector
+      const dist2 = horiz2.add(h.mul(h));
+      const dist = dist2.sqrt();
+      const l = vec3(d.x.negate(), h, d.y.negate()).div(dist);
+      const hv = l.add(viewW).normalize();
+      const noh = hv.y.max(0);
+      const nol = l.y.max(1e-4);
+      const nov = viewW.y.max(1e-4);
+      const voh = viewW.dot(hv).max(0);
+      const a0 = coatRoughU.mul(coatRoughU).max(1e-3);
+      const a = a0.add(bayLampSize.div(dist.mul(2))).min(1);
+      const a2 = a.mul(a);
+      const dd = noh.mul(noh).mul(a2.sub(1)).add(1);
+      const ggx = a2.div(dd.mul(dd).mul(Math.PI));
+      const vis = float(0.5).div(
+        nol.mul(nov.mul(nov).mul(a2.oneMinus()).add(a2).sqrt()).add(nov.mul(nol.mul(nol).mul(a2.oneMinus()).add(a2).sqrt())).max(1e-5),
+      );
+      const fres = float(0.96).mul(voh.oneMinus().pow(5)).add(0.04);
+      const spec = ggx.mul(vis).mul(fres).mul(nol).mul(h.mul(h).div(dist2)).mul(a0.div(a).pow(2)).mul(Math.PI).mul(inBeam);
       // where the lamp → point line crosses the colonnade's circle (entering it: the smaller root), and how high
       const b = lamp.dot(d).mul(2);
       const c = lamp.dot(lamp).sub(archRU.mul(archRU));
@@ -439,20 +540,215 @@ export function createHeroMarble(): HeroMarble {
       const lod = log2(soft.mul(2).mul(maskTexelsPerUnit).max(1));
       const stone = stoneMask.sample(maskUv).level(lod).a;
       const through = float(1).sub(stone).mul(inRange(kc).select(float(1), float(0)));
-      const lit = fall.mul(inside.select(float(1), through));
-      return inRange(k).select(lit, float(0));
+      const reach = inside.select(float(1), through);
+      return inRange(k).select(vec2(fall, spec).mul(reach), vec2(0, 0));
     };
     return one(-1).add(one(0)).add(one(1));
   };
+  // ⛔ THE FLOOR's FALL-OFF (Carl, 16 December 2026: *"when the arches are done the first lighting task is to have it fall off
+  // from where are assets are, logo and text. The marble must be visible but growing darker as it approackes the arches. Then
+  // we put the bay lights on a dial."*; D-101): THE SHARE of the way out — RADIAL FROM THE LOGO's SPOT (Carl, take 3: *"what i
+  // need is a dial that the futher away from the logo the darker it gets, radially."*): 0 within `fallInner` of the spot, 1 at
+  // `fallRadius` and beyond, `fallCurve` its shape. It drives the HEMISPHERE (take 2, below); the spotlight and the bays' lamps
+  // (`spill`, their dial next) are untouched. `fallOnU` 0 = the floor as before. ⚰️ Take 2: from the LINE text → logo, reaching
+  // its end at the arches' circle in every direction (d / (d + the distance still to go)): Carl, *"its hardly noticable"*
+  const fallB = uniform(new THREE.Vector2());
+  const fallInner = uniform(1);
+  const fallRadius = uniform(1);
+  const fallMinU = uniform(0.3);
+  const fallCurveU = uniform(1);
+  const fallOnU = uniform(0);
+  const fallShare = (() => {
+    const fromLogo = positionWorld.xz.distance(vec2(fallB)).sub(fallInner).max(0);
+    return fromLogo.div(fallRadius.sub(fallInner).max(1e-3)).clamp(0, 1).pow(fallCurveU);
+  })();
+  // ⛔ TAKE 2 (Carl, 16 December 2026, session 2, stopping take 1: *"the marble floor light is fairly uniforn. it should be a
+  // hemisphere light. the idea is to have the light fall off as it nears the arches"*; then *"it must still read as marble. To
+  // dark a space will read as nothing there."*): THE HEMISPHERE ITSELF falls off — × `fallPeak` at the assets to × `fallMin` at
+  // the arches (the share, above), × 1 everywhere when off. ⚰️ Take 1 darkened the floor's whole output (the spotlight too):
+  // MEASURED from above, 0.82–0.98 — the floor is near black away from the spotlight; then an added "assets' light" pool (the
+  // wrong route: Carl stopped it). The hemisphere is drawn by `hemiFloor` (below, the floor's emissive), not the light list
+  const fallPeakU = uniform(2);
+  const hemiShare = mix(float(1), mix(fallPeakU, fallMinU, fallShare), fallOnU);
   // (the cast: r185's types give the tone-mapping function an untyped Node; it returns the colour's vec3 — as the logo's ACES)
   // ⛔ THE BAYS' LAMPS ON THE MAIN FLOOR (above): the stone's own colour × their light added before Neutral (0 when off)
-  const spill = diffuseColor.rgb.mul(bayTint).mul(bayGainU).mul(lampAt(positionWorld.xz as unknown as Node)).mul(lampOn);
-  const neutral = neutralToneMapping(output.rgb.add(spill), float(1)) as unknown as ReturnType<typeof vec3>;
+  // ⛔ THE COLONNADE IN THE MARBLE (16 December 2026, session 2; `live-work/structural-note-colonnade-reflection-16-december.md`
+  // option A — Carl: *"A  just build it"*). MEASURED first: the lamps' own reflection is a glint (a bulb in a near-mirror coat);
+  // the target's streaks are the BAYS THEMSELVES reflected. So the floor traces its own reflection: the eye's ray mirrored in
+  // the floor meets the ARCH FACE's cylinder (`archRU`) — stone there: the face's picture; an opening: on to the BACK WALL's
+  // cylinder (`backRU`) and its picture; above the cornice (`stripH`) nothing (the night). The pictures read with the strip's
+  // own mapping (the angle → u, repeated `bays` times, mirrored; the height → v), so the reflection moves with the arches'
+  // dials. Softness: a coarser mip with the distance travelled (`archReflectionBlur`); the STREAK: taps spread up and down the
+  // wall with the distance (`archReflectionStreak`) — a polished floor smears a light toward the eye. × the clear coat's Fresnel
+  // (N·V from the eye, f0 0.04) × `coat` × the dial. ON THE FLOOR PLANE ONLY (the plinth shares this output). Not traced: the
+  // logo, the text, the plinth (they do not hide the reflection; the logo's own mirror is a separate decision)
+  const backPicture = sampleTexture(new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1));
+  const backRU = uniform(1);
+  const ceilingU = uniform(new THREE.Color(0));
+  const archReflU = uniform(1);
+  const archBlurU = uniform(0.02);
+  const archStreakU = uniform(0.12);
+  // the plinth's box and its fill (used by the plinth below; declared here because the reflection reads them too)
+  const plinthTop = uniform(0);
+  const plinthMin = uniform(new THREE.Vector2());
+  const plinthMax = uniform(new THREE.Vector2());
+  const fillDir = uniform(new THREE.Vector3(0, 0, 1));
+  const fillRadiance = uniform(new THREE.Color(0));
+  const fillDiffuse = uniform(1);
+  const hemiU = uniform(0);
+  // ⛔ THE LOGO IN THE MARBLE (below, in `colonnadeRefl`): the reflector's picture (until set: black), its clear colour, dials
+  const logoPicture = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+  logoPicture.needsUpdate = true;
+  const logoPic = sampleTexture(logoPicture);
+  const logoBg = uniform(new THREE.Vector3());
+  const logoReflU = uniform(1);
+  const logoStreakU = uniform(0.006);
+  const logoShareU = uniform(0);
+  const colonnadeRefl = (() => {
+    type V2 = ReturnType<typeof vec2>;
+    type F = ReturnType<typeof float>;
+    const eyeDir = positionWorld.sub(cameraPosition).normalize();
+    const ry = eyeDir.y.negate().max(1e-4);
+    const r2 = vec2(eyeDir.x, eyeDir.z);
+    const p2 = positionWorld.xz.sub(vec2(boundCentre));
+    const span = bayArcU.mul(bayCountU);
+    // the ray (horizontal r2, rising ry per unit of r2's length) leaving the floor point p2 meets a circle of radius R: t > 0
+    const hitT = (R: unknown) => {
+      const a = r2.dot(r2).max(1e-6);
+      const b = p2.dot(r2).mul(2);
+      const c = p2.dot(p2).sub((R as F).mul(R as F));
+      return b.negate().add(b.mul(b).sub(a.mul(c).mul(4)).max(0).sqrt()).div(a.mul(2)) as unknown as F;
+    };
+    const uOf = (q: unknown) => atan((q as V2).x.negate(), (q as V2).y.negate()).add(span.mul(0.5)).div(span) as unknown as F;
+    const tF = hitT(archRU);
+    const tB = hitT(backRU);
+    const qF = p2.add(r2.mul(tF));
+    const qB = p2.add(r2.mul(tB));
+    const travelF = tF.mul(r2.length());
+    const travelB = tB.mul(r2.length());
+    const yF = tF.mul(ry);
+    const yB = tB.mul(ry);
+    const uF = uOf(qF);
+    const uB = uOf(qB);
+    const inArc = (u: unknown) => (u as F).greaterThanEqual(0).and((u as F).lessThanEqual(1)).select(float(1), float(0));
+    const lodOf = (travel: unknown) => log2((travel as F).mul(archBlurU).mul(maskTexelsPerUnit).max(1));
+    const lodF = lodOf(travelF);
+    const lodB = lodOf(travelB);
+    // a point INSIDE THE CORRIDOR (past the face's circle) is behind the face already: its reflection sees the back wall only
+    const behindFace = p2.length().greaterThan(archRU);
+    // five taps up and down the wall (the streak), each: the face's picture, and through its opening the back wall's.
+    // ⛔ NO BANDS (Carl, 16 December 2026, session 2: *"can you see the banding on the edge of the floor light reflection?"* —
+    // the streaks' far ends stepped: five EQUAL copies, spread further apart the further the reflection travels): each tap
+    // WEIGHTED (full at the middle, falling toward the ends: 1 − 0.7 |o|) and the five JITTERED per pixel by up to half their
+    // spacing (interleaved gradient noise on the screen's pixel) — a leftover step becomes a fine grain. Normalised by the
+    // weights. ⚰️ Was: five equal taps at fixed offsets
+    const ign = float(52.9829189).mul(screenCoordinate.x.mul(0.06711056).add(screenCoordinate.y.mul(0.00583715)).fract()).fract();
+    const jitter = ign.sub(0.5).mul(0.5);
+    let sum = vec3(0, 0, 0) as unknown as ReturnType<typeof vec3>;
+    let weightSum = float(0) as unknown as ReturnType<typeof float>;
+    const TAPS = [-1, -0.5, 0, 0.5, 1];
+    for (const o0 of TAPS) {
+      const o = jitter.add(o0);
+      const w = float(1).sub(o.abs().mul(0.7));
+      const dyF = travelF.mul(archStreakU).mul(o);
+      const vF = yF.add(dyF).div(stripH);
+      const vB = yB.add(travelB.mul(archStreakU).mul(o)).div(stripH);
+      const face = stoneMask.sample(vec2(bayCountU.mul(float(1).sub(uF)), vF.clamp(0, 1))).level(lodF);
+      const back = backPicture.sample(vec2(bayCountU.mul(float(1).sub(uB)), vB.clamp(0, 1))).level(lodB).rgb;
+      // through an opening: the back wall below the ceiling (the ceiling ring above it, its own colour)
+      const beyond = vB.lessThan(1).select(back, ceilingU as unknown as typeof back);
+      const seen = mix(beyond, face.rgb, behindFace.select(float(0), face.a));
+      const valid = behindFace.select(vB.greaterThan(0), vF.lessThan(1).and(vF.greaterThan(0))).select(float(1), float(0));
+      sum = sum.add(seen.mul(valid).mul(w)) as unknown as ReturnType<typeof vec3>;
+      weightSum = weightSum.add(w) as unknown as ReturnType<typeof float>;
+    }
+    sum = sum.div(weightSum) as unknown as ReturnType<typeof vec3>;
+    // ⛔ THE PLINTH IS IN THE WAY (Carl, 16 December 2026, session 2, of the streaks running through it: *"The plinth is in
+    // the way. we must sort out what effect the plinth has. light cannot travel through it."*): the mirrored ray meets the
+    // plinth's box (its footprint `plinthMin`/`Max`, the floor to `plinthTop`; a box for the rounded block) before the arches →
+    // the reflection sees the PLINTH: its face's stone folded from the floor's marble exactly as the plinth draws it (route A:
+    // a side reads the floor's image as if the top ran on past the edge, by the depth below the top), lit as the plinth is lit
+    // in the scene — its fill's diffuse (`fillDir`, `fillRadiance`) and the hemisphere on a standing face (half sky, half
+    // ground 0x8d8d8d: 0.63 × its intensity) — ÷ π, its spotlight and coat left out. Until it rises (`plinthTop` at the floor)
+    // nothing is in the way. Tested on the middle ray only: the streak's taps all stop at the same edge
+    const pw = positionWorld.xz;
+    const sgnX = r2.x.greaterThanEqual(0).select(float(1), float(-1));
+    const sgnZ = r2.y.greaterThanEqual(0).select(float(1), float(-1));
+    const invX = sgnX.div(r2.x.abs().max(1e-6));
+    const invZ = sgnZ.div(r2.y.abs().max(1e-6));
+    const tx1 = plinthMin.x.sub(pw.x).mul(invX);
+    const tx2 = plinthMax.x.sub(pw.x).mul(invX);
+    const tz1 = plinthMin.y.sub(pw.y).mul(invZ);
+    const tz2 = plinthMax.y.sub(pw.y).mul(invZ);
+    const tnx = tx1.min(tx2);
+    const tnz = tz1.min(tz2);
+    const tNear = tnx.max(tnz).max(0);
+    const plinthH = plinthTop.sub(floorY);
+    const tFar = tx1.max(tx2).min(tz1.max(tz2));
+    // ⛔ ITS TOP EDGE SOFTENED (Carl, the same session: *"That straight line is too sharp. is anything, it would be blurred"*):
+    // where the ray meets the plinth's face it is `ry × tNear` above the floor; the top edge blurred by the SAME streak as the
+    // arches' reflection — ± `archStreak` × the distance the reflection has travelled to the plinth (so one surface: the edge
+    // softer the further it is reflected). ⚰️ Was a hard test on the middle ray (tFar capped at the top: a razor line)
+    const travelP = tNear.mul(r2.length());
+    const edgeW = travelP.mul(archStreakU).add(travelP.mul(archBlurU)).max(1);
+    const under = float(1).sub(smoothstep(plinthH.sub(edgeW), plinthH.add(edgeW), tNear.mul(ry)));
+    const inFootprint = tNear.lessThan(tFar).and(tNear.lessThan(tF)).and(plinthH.greaterThan(1)).and(behindFace.not());
+    const hitPlinth = inFootprint.select(under, float(0));
+    const onX = tnx.greaterThan(tnz);
+    const hit = pw.add(r2.mul(tNear));
+    const below = plinthH.sub(tNear.mul(ry)).max(0);
+    const xFold = sgnX.greaterThan(0).select(plinthMin.x.sub(below), plinthMax.x.add(below));
+    const zFold = sgnZ.greaterThan(0).select(plinthMin.y.sub(below), plinthMax.y.add(below));
+    const foldAt = onX.select(vec2(xFold, hit.y), vec2(hit.x, zFold));
+    const plinthStone = sampleTexture(gpt, foldAt.sub(vec2(marbleCentre)).div(tileWorld).add(0.5)).rgb;
+    const faceN = onX.select(vec3(sgnX.negate(), 0, 0), vec3(0, 0, sgnZ.negate()));
+    const plinthLight = fillRadiance.mul(faceN.dot(fillDir).max(0)).add(hemiU.mul(0.63));
+    const plinthSeen = plinthStone.mul(plinthLight).mul(1 / Math.PI);
+    sum = mix(sum, plinthSeen, hitPlinth) as unknown as ReturnType<typeof vec3>;
+    const nov = ry;
+    const fresnel = float(0.96).mul(float(1).sub(nov).pow(5)).add(0.04);
+    const onFloorPlane = positionWorld.y.sub(floorY).abs().lessThan(2).select(float(1), float(0));
+    // ⛔ THE LOGO IN THE MARBLE (16 December 2026, session 2; `live-work/structural-note-logo-reflection-16-december.md` option
+    // A — Carl: *"A implement it"*): the logo is no simple shape (it cannot be traced like the arches and the plinth), so its
+    // reflection is the wet floor's reflector's picture (a camera mirrored in the floor, the logo's layer only, quarter
+    // screen; kept rendering after the wet window), read at the screen position as the wet layer reads it, streaked toward
+    // the viewer (8 taps, each weaker), its clear colour taken off — × the same coat Fresnel as the arches' (the marble, not
+    // water) × (1 − the PLINTH's cover: the plinth in front of the logo hides it, the same test) × the floor's entrance share
+    // (the wet layer fades out as the marble comes in)
+    const at = screenUV.flipX();
+    let logoSum = logoPic.sample(at).rgb.mul(1);
+    let logoW = 1;
+    for (let k = 1; k < 8; k++) {
+      const w = 1 - k / 8;
+      logoSum = logoSum.add(logoPic.sample(at.sub(vec2(0, logoStreakU.mul(k)))).rgb.mul(w));
+      logoW += w;
+    }
+    const logoSeen = logoSum.div(logoW).sub(logoBg).max(0);
+    const logoTerm = logoSeen.mul(fresnel).mul(coatU).mul(logoReflU).mul(logoShareU).mul(float(1).sub(hitPlinth));
+    return sum
+      .mul(fresnel)
+      .mul(coatU)
+      .mul(archReflU)
+      .mul(behindFace.select(inArc(uB), inArc(uF)))
+      .mul(lampOn)
+      .add(logoTerm)
+      .mul(onFloorPlane);
+  })();
+  const lampsHere = lampAt(positionWorld.xz as unknown as Node);
+  const spill = diffuseColor.rgb
+    .mul(lampsHere.x)
+    .add(vec3(lampsHere.y.mul(coatU).mul(bayReflectionU)))
+    .mul(bayTint)
+    .mul(bayGainU)
+    .mul(lampOn);
+  const neutral = neutralToneMapping(output.rgb.add(spill).add(colonnadeRefl), float(1)) as unknown as ReturnType<typeof vec3>;
   // faded INTO the scene's background colour (`hero-scene.ts`, 0x050505), not to black: no ring at the rim
   material.outputNode = vec4(mix(color(0x050505), neutral, edge), output.a);
   // ⛔ ITS OWN LIGHT LIST — the example's two lights only (the logo's method, `hero-scene.ts`): in the hero the floor would
   // also take the scene's key, ambient and point light, and read an even light grey (seen, take 1)
-  material.lightsNode = lights([spotLight, ambient]);
+  // ⛔ 16 December 2026, session 2: the SPOTLIGHT only — the hemisphere is the floor's emissive (`hemiFloor`, below: three
+  // r185's own terms, × the fall-off). The plinth keeps the real hemisphere in its own lists (`lightsWithoutFill`/`WithFill`)
+  material.lightsNode = lights([spotLight]);
   // ⛔ OUR MARBLE ON ITS OWN MATERIAL (Carl's close-up screenshots, 23 November 2026: ours ~8 FPS filling the frame, and
   // GPT and Gemini down to ~35 FPS because one shader computed ours for every map) — the same stone surface, its colour
   // and roughness generated; swapped onto the floor only when "ours" is chosen. ⚠ Not built in the warm-up: the first
@@ -488,9 +784,7 @@ export function createHeroMarble(): HeroMarble {
   // Its OWN material for the "gpt" map (the floor keeps its one sample: three samples here, on the block's pixels only);
   // the same uniforms, mask, output and light list as the floor. "ours" is a solid stone (its own material, as the floor);
   // the example's maps, the floor's grey material.
-  const plinthTop = uniform(0);
-  const plinthMin = uniform(new THREE.Vector2());
-  const plinthMax = uniform(new THREE.Vector2());
+  // (plinthTop, plinthMin, plinthMax: declared above `colonnadeRefl`, which also reads them)
   const below = plinthTop.sub(positionWorld.y).max(0);
   // each side's point unfolded onto the floor's plane: front/back along z, right/left along x
   const nW = normalWorld;
@@ -533,9 +827,7 @@ export function createHeroMarble(): HeroMarble {
   // the diffuse colour ÷ π (`diffuseContribution`: metalness 0) — and dimmed as three's clear-coat FINISH dims what is under
   // the coat, × (1 − coat × F_Schlick(0.04, 1, N·V)) (emissive is added AFTER that finish, so it is applied here). Unreal:
   // the light's Specular Scale at 0. `plinthFillReflection` (the bench's A/B) puts the light back in the list instead.
-  const fillDir = uniform(new THREE.Vector3(0, 0, 1));
-  const fillRadiance = uniform(new THREE.Color(0));
-  const fillDiffuse = uniform(1);
+  // (fillDir, fillRadiance, fillDiffuse: declared above `colonnadeRefl`, which also reads them)
   const lightsWithoutFill = lights([spotLight, ambient]);
   const lightsWithFill = lights([spotLight, ambient, plinthFill]);
   let fillReflection = false;
@@ -545,6 +837,15 @@ export function createHeroMarble(): HeroMarble {
   const ccNV = clearcoatNormalView.dot(positionViewDirection).clamp(0, 1);
   const ccFresnel = ccNV.mul(-5.55473).sub(6.98316).mul(ccNV).exp2();
   const coatDim = float(0.04).mul(ccFresnel.oneMinus()).add(ccFresnel).mul(coatU).oneMinus();
+  // ⛔ THE FLOOR's HEMISPHERE (16 December 2026, session 2; the fall-off, above): three r185's hemisphere on the floor, written
+  // out — `HemisphereLightNode`: irradiance = mix(ground, sky, ½ N·up + ½) × intensity = the sky's white × intensity on a floor
+  // facing up; `PhysicalLightingModel.indirectDiffuse`: × `BRDF_Lambert` (the diffuse colour ÷ π, metalness 0); the clear
+  // coat's finish × (1 − coat × F_Schlick) (emissive is added after it: `coatDim`, the plinth fill's) — × the fall-off's share
+  // (1 when off: the floor as before). `hemiU` = the light's own intensity (the dial × the entrance's share, `apply`)
+  // (hemiU: declared above `colonnadeRefl`, which also reads it)
+  const hemiFloor = diffuseColor.rgb.mul(1 / Math.PI).mul(hemiU).mul(coatDim).mul(hemiShare);
+  material.emissiveNode = hemiFloor;
+  oursMaterial.emissiveNode = hemiFloor;
   plinthMaterial.emissiveNode = diffuseColor.rgb.mul(1 / Math.PI).mul(normalWorld.dot(fillDir).clamp(0, 1)).mul(fillRadiance).mul(coatDim).mul(fillDiffuse);
   plinthMaterial.name = "hero marble plinth (the floor's marble, folded)";
   const plinth = new THREE.Mesh(new RoundedBoxGeometry(1, 1, 1, 4, 0.05), plinthMaterial);
@@ -609,14 +910,36 @@ export function createHeroMarble(): HeroMarble {
     bayTint.value.set(settings.color);
     // the corridor's lamps: above the crown, back inside (the bays' height and width from `setBays`)
     if (bays) {
-      // the crown: 84% of the height — the painted opening's FRONT edge (measured 16 December: y 144 of 908); the lamp above it
-      bayLampH.value = bays.height * 0.84 + Math.max(1, settings.bayLampAboveCm * unitsPerCm);
+      // ⛔ the lamp's height above the floor (16 December 2026, session 2: where the painting's light is; ⚰️ was 84% of the
+      // height — the OLD bay's crown — plus a figure above it)
+      bayLampH.value = Math.max(1, settings.bayLampHeightCm * unitsPerCm);
+      bayAimR.value = bays.r - settings.bayAimCm * unitsPerCm;
+      bayReflectionU.value = Math.max(0, settings.bayReflection);
+      backRU.value = bays.r + bays.depth;
+      archReflU.value = Math.max(0, settings.archReflection);
+      archBlurU.value = Math.max(0, settings.archReflectionBlur);
+      archStreakU.value = Math.max(0, settings.archReflectionStreak);
+      const outer = (Math.min(89, Math.max(1, settings.bayAngleDeg)) * Math.PI) / 180;
+      beamCosOuter.value = Math.cos(outer);
+      beamCosInner.value = Math.cos(outer * (1 - Math.min(1, Math.max(0, settings.bayFeather))) * 0.999);
       stripH.value = bays.height;
       maskTexelsPerUnit.value = maskHeightPx / Math.max(1e-6, bays.height);
       bayLampBack.value = Math.max(1, settings.bayLampBackCm * unitsPerCm);
       bayLampSize.value = Math.max(1, settings.bayLampSizeCm * unitsPerCm);
     }
     lampOn.value = bays && boundOn.value > 0.5 ? 1 : 0;
+    // ⛔ THE FALL-OFF (the shader, above): radial from the logo's spot — once the spot is known
+    fallOnU.value = settings.fallOn && spot ? 1 : 0;
+    if (spot) fallB.value.set(spot.x, spot.z);
+    fallInner.value = Math.max(0, settings.fallInnerCm * unitsPerCm);
+    fallRadius.value = Math.max(settings.fallInnerCm + 1, settings.fallRadiusCm) * unitsPerCm;
+    fallMinU.value = Math.max(0, settings.fallMin);
+    logoReflU.value = Math.max(0, settings.logoReflection);
+    logoStreakU.value = Math.max(0, settings.logoReflectionStreak);
+    logoShareU.value = on ? share : 0;
+    fallPeakU.value = Math.max(0, settings.fallPeak);
+    hemiU.value = ambient.intensity;
+    fallCurveU.value = Math.max(0.05, settings.fallCurve);
     // ⛔ THE PLINTH: its material follows the floor's map (above); its height the story's share × the dial
     plinth.material = settings.map === "gpt" ? plinthMaterial : settings.map === "ours" ? oursMaterial : material;
     const risen = Math.min(1, Math.max(0, plinthStory * settings.plinthRise));
@@ -755,6 +1078,16 @@ export function createHeroMarble(): HeroMarble {
     setStoneMask(face, heightPx) {
       stoneMask.value = face;
       maskHeightPx = Math.max(1, heightPx);
+      apply();
+    },
+    setLogoReflection(picture, background) {
+      logoPic.value = picture;
+      logoBg.value.set(background.r, background.g, background.b);
+      apply();
+    },
+    setBackWall(back, ceiling) {
+      backPicture.value = back;
+      ceilingU.value.set(ceiling);
       apply();
     },
     setBays(r, depth, count, arc, height, width) {

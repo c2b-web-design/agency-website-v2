@@ -73,6 +73,35 @@ function restoreFolders(gui: GUI) {
     // unreadable storage: the defaults
   }
 }
+/**
+ * ⛔ NEW DIALS OPEN THEIR FOLDER — ONCE (Carl, 16 December 2026, session 2: *"Before i reload and if youve included new dials,
+ * open the section they are in."*). A folder listed here, with a tag this browser has not yet seen, opens on the next load
+ * (its parents and the panel with it) and scrolls its first new dial into view; the tag is then remembered, and Carl's own
+ * open/closed state (above) rules again. ⛔ WHEN DIALS ARE ADDED: list the folder's path (as `folderPath` gives it) with a NEW
+ * tag and the first new dial's name.
+ */
+const NEW_DIALS: Record<string, { tag: string; first: string }> = {
+  " / Marble (spotlight example)": { tag: "16-dec-s2-logo-reflection", first: "logo's reflection (1 = the coat's own)" },
+};
+const NEW_DIALS_KEY = "c2b-hero-bench-new-dials-v1";
+function openNewDials(gui: GUI) {
+  try {
+    const seen = JSON.parse(window.localStorage.getItem(NEW_DIALS_KEY) ?? "{}") as Record<string, string>;
+    for (const g of gui.foldersRecursive()) {
+      const path = folderPath(g);
+      const entry = NEW_DIALS[path];
+      if (!entry || seen[path] === entry.tag) continue;
+      for (let q: GUI | undefined = g; q; q = q.parent) q.open();
+      seen[path] = entry.tag;
+      const first = g.controllers.find((c) => c._name === entry.first);
+      if (first) requestAnimationFrame(() => first.domElement.scrollIntoView({ block: "center" }));
+    }
+    window.localStorage.setItem(NEW_DIALS_KEY, JSON.stringify(seen));
+    saveFolders(gui);
+  } catch {
+    // unreadable storage: the folders as remembered
+  }
+}
 function saveFolders(gui: GUI) {
   try {
     const saved = JSON.parse(window.localStorage.getItem(FOLDERS_KEY) ?? "{}") as Record<string, boolean>;
@@ -664,10 +693,31 @@ export default function HeroBench() {
         f.add(mb, "tileCm", 50, 1500, 10).name("marble image size (cm)");
         // ⛔ INTO THE BAYS (15 December 2026): the floor out to the arches' circle (on) or the oval as before (off: the A/B)
         f.add(mb, "toArches").name("floor out to the arches");
+        // ⛔ THE FLOOR's FALL-OFF (16 December 2026, session 2; Carl: "the futher away from the logo the darker it gets,
+        // radially"): the hemisphere × "at the logo" near it, down to × "at the edge" at "dark by"; on/off is the A/B
+        f.add(mb, "fallOn").name("fall-off: on");
+        f.add(mb, "fallRadiusCm", 100, 3000, 10).name("fall-off: dark by (cm from the logo)");
+        f.add(mb, "fallInnerCm", 0, 600, 5).name("fall-off: full light within (cm)");
+        f.add(mb, "fallPeak", 0, 6, 0.05).name("fall-off: at the logo (× the hemisphere)");
+        f.add(mb, "fallMin", 0, 3, 0.05).name("fall-off: at the edge (× the hemisphere)");
+        f.add(mb, "fallCurve", 0.2, 3, 0.05).name("fall-off: curve (1 even, < 1 darker sooner)");
         f.add(mb, "bayGain", 0, 1.5, 0.01).name("bays' light (the floor's yellow)");
-        f.add(mb, "bayLampAboveCm", 0, 400, 5).name("corridor lamps: above the crown (cm)");
-        f.add(mb, "bayLampBackCm", 10, 270, 5).name("corridor lamps: back inside (cm)");
+        // ⛔ 16 December 2026, session 2: the lamps where the painting's light is (height from the floor, not "above the crown"),
+        // and AIMED — a downlight at a point on the floor in front of its arch, its beam's angle and feather
+        f.add(mb, "bayLampHeightCm", 50, 600, 5).name("corridor lamps: height (cm above the floor)");
+        f.add(mb, "bayLampBackCm", 0, 270, 1).name("corridor lamps: back inside (cm)");
         f.add(mb, "bayLampSizeCm", 1, 200, 1).name("corridor lamps: size (edge softness, cm)");
+        f.add(mb, "bayAimCm", -270, 800, 5).name("corridor lamps: aimed at (cm in front of the arch)");
+        f.add(mb, "bayAngleDeg", 5, 89, 1).name("corridor lamps: beam angle (°)");
+        f.add(mb, "bayFeather", 0, 1, 0.01).name("corridor lamps: beam feather");
+        f.add(mb, "bayReflection", 0, 10, 0.05).name("corridor lamps: reflection (1 = matched)");
+        // ⛔ THE COLONNADE IN THE MARBLE (16 December 2026 s2, structural note A): the floor reflecting the arches and the lit bays
+        f.add(mb, "archReflection", 0, 4, 0.05).name("arches' reflection (1 = the coat's own)");
+        f.add(mb, "archReflectionBlur", 0, 0.2, 0.002).name("arches' reflection: blur");
+        f.add(mb, "archReflectionStreak", 0, 0.6, 0.01).name("arches' reflection: streak");
+        // ⛔ THE LOGO IN THE MARBLE (16 December 2026 s2, structural note option A)
+        f.add(mb, "logoReflection", 0, 4, 0.05).name("logo's reflection (1 = the coat's own)");
+        f.add(mb, "logoReflectionStreak", 0, 0.03, 0.001).name("logo's reflection: streak");
         // the stone (every map but the example's) and OUR marble's dials (23 November 2026; Carl: "Build it.")
         f.add(mb, "roughness", 0, 1, 0.01).name("stone roughness");
         f.add(mb, "clearcoat", 0, 1, 0.01).name("clear coat");
@@ -1115,7 +1165,10 @@ export default function HeroBench() {
       container.appendChild(stats.dom);
 
       setupGui();
-      if (gui) restoreFolders(gui);
+      if (gui) {
+        restoreFolders(gui);
+        openNewDials(gui);
+      }
       refreshReadout();
       window.addEventListener("resize", onWindowResize);
 
@@ -1182,7 +1235,10 @@ export default function HeroBench() {
           a.add(trailsNow, "active").name("trails drawing").listen().disable();
         }
         // the Glow and Afterimage folders are made here, after `setupGui`: restored as Carl left them too
-        if (gui) restoreFolders(gui);
+        if (gui) {
+          restoreFolders(gui);
+          openNewDials(gui);
+        }
         post.warm().then(() => void performance.mark("hero:PostWarmDone"));
       }
     };
