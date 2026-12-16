@@ -94,6 +94,9 @@ export type HeroMarbleSettings = {
   /** ⛔ the fill's REFLECTION (14 December 2026): false = the fill lights the plinth's faces WITHOUT reflecting in it (no
    *  pinpoint on its rounded corners); true = the fill as a light, its reflected dot back (the A/B) */
   plinthFillReflection: boolean;
+  /** ⛔ THE PLINTH's EDGE SOFTENED (16 December 2026, session 2): the clear coat's roughness on the ROUNDED EDGES only (the flat
+   *  top and sides keep `clearcoatRoughness`) — the roving light's reflection there a soft glow, not a white line */
+  plinthEdgeRoughness: number;
   /** "ours": built in the shader; "gpt": the AI marble on the floor (static; THE BAR); "disturb.jpg": the example's,
    *  projected by the light; "none" */
   map: "ours" | "gpt" | "disturb.jpg" | "none";
@@ -233,6 +236,7 @@ export function createHeroMarble(): HeroMarble {
     plinthFillUpDeg: 20,
     plinthFillLeftDeg: 25,
     plinthFillReflection: false,
+    plinthEdgeRoughness: 0.45,
     map: "gpt",
     color: "#f7f8c9",
     intensity: 100,
@@ -803,7 +807,17 @@ export function createHeroMarble(): HeroMarble {
   plinthMaterial.roughnessNode = roughU;
   plinthMaterial.metalnessNode = float(0);
   plinthMaterial.clearcoatNode = coatU;
-  plinthMaterial.clearcoatRoughnessNode = coatRoughU;
+  // ⛔ THE ROUNDED EDGES' COAT SOFTENED (Carl, 16 December 2026, session 2, of the roving light's white line along the plinth's
+  // edge and its dot at the left: *"its a nice touch, but it leaves a white dot on the left hand side of the plinth. it could
+  // be construed as a mistake. see how it looks when you soften it"* — the line he kept on 14 December, reconsidered): on a
+  // flat face the normal is one axis (its largest component ~1); on the 4 cm round it turns (0.71 at the middle of an edge,
+  // 0.58 at a corner) — there the coat's roughness rises to `plinthEdgeRoughness`, so the light spreads into a glow; the flat
+  // top and sides keep their polish and their sheen
+  const plinthEdgeRoughU = uniform(0.45);
+  const nAbs = abs(normalWorld);
+  const flatness = nAbs.x.max(nAbs.y).max(nAbs.z);
+  const onEdge = float(1).sub(smoothstep(0.9, 0.995, flatness));
+  plinthMaterial.clearcoatRoughnessNode = mix(coatRoughU, plinthEdgeRoughU, onEdge);
   plinthMaterial.maskNode = material.maskNode;
   plinthMaterial.outputNode = material.outputNode;
   // ⛔ ITS OWN FILL (Carl, 25 November 2026, on take 1's two frames — the front face lit in one, black in the other as the
@@ -934,6 +948,7 @@ export function createHeroMarble(): HeroMarble {
     fallInner.value = Math.max(0, settings.fallInnerCm * unitsPerCm);
     fallRadius.value = Math.max(settings.fallInnerCm + 1, settings.fallRadiusCm) * unitsPerCm;
     fallMinU.value = Math.max(0, settings.fallMin);
+    plinthEdgeRoughU.value = Math.min(1, Math.max(0, settings.plinthEdgeRoughness));
     logoReflU.value = Math.max(0, settings.logoReflection);
     logoStreakU.value = Math.max(0, settings.logoReflectionStreak);
     logoShareU.value = on ? share : 0;

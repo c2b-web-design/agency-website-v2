@@ -81,7 +81,7 @@ function restoreFolders(gui: GUI) {
  * tag and the first new dial's name.
  */
 const NEW_DIALS: Record<string, { tag: string; first: string }> = {
-  " / Marble (spotlight example)": { tag: "16-dec-s2-logo-reflection", first: "logo's reflection (1 = the coat's own)" },
+  " / Marble (spotlight example)": { tag: "16-dec-s2-plinth-edge", first: "plinth: edge softness (its coat's roughness)" },
 };
 const NEW_DIALS_KEY = "c2b-hero-bench-new-dials-v1";
 function openNewDials(gui: GUI) {
@@ -740,6 +740,8 @@ export default function HeroBench() {
         f.add(mb, "plinthFillLeftDeg", -80, 80, 1).name("plinth fill: from the left (°)");
         // ⛔ the fill's reflection (14 December 2026): off = no pinpoint on the plinth's corners (Carl's option 1); on = the A/B
         f.add(mb, "plinthFillReflection").name("plinth fill: its reflection (A/B)");
+        // ⛔ 16 December 2026 s2: the rounded edges' coat (the roving light's line a glow)
+        f.add(mb, "plinthEdgeRoughness", 0, 1, 0.01).name("plinth: edge softness (its coat's roughness)");
       }
 
       // ⛔ PHASE 3 REDESIGNED — ONE CIRCLE THROUGH THE CLOTH (`hero-scene.ts`, `circle`; Carl, 26 November 2026): the cloth hung
