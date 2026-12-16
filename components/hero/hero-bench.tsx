@@ -81,7 +81,7 @@ function restoreFolders(gui: GUI) {
  * tag and the first new dial's name.
  */
 const NEW_DIALS: Record<string, { tag: string; first: string }> = {
-  " / Marble (spotlight example)": { tag: "16-dec-s2-plinth-edge", first: "plinth: edge softness (its coat's roughness)" },
+  " / Marble (spotlight example)": { tag: "16-dec-s2-text-legible", first: "text refl: streak" },
 };
 const NEW_DIALS_KEY = "c2b-hero-bench-new-dials-v1";
 function openNewDials(gui: GUI) {
@@ -718,6 +718,12 @@ export default function HeroBench() {
         // ⛔ THE LOGO IN THE MARBLE (16 December 2026 s2, structural note option A)
         f.add(mb, "logoReflection", 0, 4, 0.05).name("logo's reflection (1 = the coat's own)");
         f.add(mb, "logoReflectionStreak", 0, 0.03, 0.001).name("logo's reflection: streak");
+        // ⛔ 16 December 2026 s2: the text's reflection strongest at its foot, falling away up the letters. Short names (Carl: the
+        // long one pushed its slider and box off the panel): strength 0 none, 1 = the logo's; fade = cm up the letters
+        f.add(mb, "textReflection", 0, 6, 0.01).name("text refl: strength");
+        f.add(mb, "textReflectionFadeCm", 5, 600, 5).name("text refl: fade (cm)");
+        f.add(mb, "textReflectionStreak", 0, 0.03, 0.001).name("text refl: streak");
+        f.add(mb, "reflectionRes", 0.25, 1, 0.05).name("refl. sharpness (after rain)");
         // the stone (every map but the example's) and OUR marble's dials (23 November 2026; Carl: "Build it.")
         f.add(mb, "roughness", 0, 1, 0.01).name("stone roughness");
         f.add(mb, "clearcoat", 0, 1, 0.01).name("clear coat");

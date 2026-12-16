@@ -170,6 +170,17 @@ export type HeroMarbleSettings = {
    *  logo, read by the floor — its strength (1 = the coat's own) and its streak toward the viewer (a screen fraction per tap) */
   logoReflection: number;
   logoReflectionStreak: number;
+  /** ⛔ THE TEXT's REFLECTION FADES WITH HEIGHT (16 December 2026, session 2): strongest at the letters' foot on the floor, gone
+   *  this far up them (cm) — the text only (the logo's reflection unchanged) */
+  textReflectionFadeCm: number;
+  /** ⛔ THE TEXT's REFLECTION's OWN STRENGTH (16 December 2026, session 2; Carl: start at no effect, bring it up by eye): × on the
+   *  text's side only (0 = none, 1 = the logo's) — the logo's reflection keeps its own dial */
+  textReflection: number;
+  /** ⛔ LEGIBLE (16 December 2026, session 2; Carl: *"new strategy. make the text legible"*): the text's OWN streak (0 = sharp; the
+   *  logo keeps `logoReflectionStreak`), and the reflection picture's resolution once the rain is over (× the screen: the
+   *  rain's quarter while wet) */
+  textReflectionStreak: number;
+  reflectionRes: number;
   /** the stone's surface (every map but "disturb.jpg"): the matte base, the clear coat and its roughness */
   roughness: number;
   clearcoat: number;
@@ -205,6 +216,8 @@ export type HeroMarble = {
   setBackWall(back: THREE.Texture, ceiling: number): void;
   /** ⛔ THE LOGO IN THE MARBLE (`hero-scene.ts`, `hero-wet-floor.ts`): the reflector's picture and its clear colour */
   setLogoReflection(picture: THREE.Texture, background: THREE.Color): void;
+  /** ⛔ THE TEXT's PLANE (`hero-scene.ts`): its z (world) and its right-hand edge (world x) — where its reflection fades */
+  setTextPlane(z: number, rightX: number): void;
   /** ⛔ THE BAYS (world radius of the arches, the bays' depth, their count, the arc per bay in radians): one lamp in each */
   setBays(radius: number, depth: number, count: number, arc: number, height: number, width: number): void;
   /** ⛔ THE PLINTH's BASE (`hero-scene.ts`): the middle of the logo's footprint where it stands (world, on the floor), and the
@@ -294,6 +307,10 @@ export function createHeroMarble(): HeroMarble {
     archReflectionStreak: 0.12,
     logoReflection: 1,
     logoReflectionStreak: 0.006,
+    textReflectionFadeCm: 120,
+    textReflection: 1,
+    textReflectionStreak: 0,
+    reflectionRes: 0.5,
     roughness: 0.5,
     clearcoat: 1,
     clearcoatRoughness: 0.06,
@@ -608,6 +625,12 @@ export function createHeroMarble(): HeroMarble {
   const logoReflU = uniform(1);
   const logoStreakU = uniform(0.006);
   const logoShareU = uniform(0);
+  const textPlaneZ = uniform(0);
+  const textRightX = uniform(0);
+  const textPlaneSet = uniform(0);
+  const textFadeU = uniform(1);
+  const textStrengthU = uniform(1);
+  const textStreakU = uniform(0);
   const colonnadeRefl = (() => {
     type V2 = ReturnType<typeof vec2>;
     type F = ReturnType<typeof float>;
@@ -719,15 +742,28 @@ export function createHeroMarble(): HeroMarble {
     // the viewer (8 taps, each weaker), its clear colour taken off — × the same coat Fresnel as the arches' (the marble, not
     // water) × (1 − the PLINTH's cover: the plinth in front of the logo hides it, the same test) × the floor's entrance share
     // (the wet layer fades out as the marble comes in)
+    const tText = textPlaneZ.sub(positionWorld.z).div(r2.y.abs().max(1e-6).mul(r2.y.greaterThanEqual(0).select(float(1), float(-1))));
+    const hText = tText.mul(ry);
+    const xText = positionWorld.x.add(r2.x.mul(tText));
+    const isText = tText.greaterThan(0).and(xText.lessThan(textRightX.add(textFadeU.mul(0.25)))).and(textPlaneSet.greaterThan(0.5));
+    const textFade = float(1).sub(smoothstep(0, textFadeU, hText));
+    // the streak per pixel: the text's own (`textStreakU`, 0 = sharp) on the text's side, the logo's elsewhere
+    const streakHere = isText.select(textStreakU, logoStreakU);
     const at = screenUV.flipX();
     let logoSum = logoPic.sample(at).rgb.mul(1);
     let logoW = 1;
     for (let k = 1; k < 8; k++) {
       const w = 1 - k / 8;
-      logoSum = logoSum.add(logoPic.sample(at.sub(vec2(0, logoStreakU.mul(k)))).rgb.mul(w));
+      logoSum = logoSum.add(logoPic.sample(at.sub(vec2(0, streakHere.mul(k)))).rgb.mul(w));
       logoW += w;
     }
-    const logoSeen = logoSum.div(logoW).sub(logoBg).max(0);
+    const logoSeen0 = logoSum.div(logoW).sub(logoBg).max(0);
+    // ⛔ THE TEXT's REFLECTION FADES WITH HEIGHT (Carl, 16 December 2026, session 2, of the plinth's reflection: *"can you see at
+    // the base of the plinth that the reflection is stronger and it falls away? the same should be for the text."*): the
+    // mirrored ray meets the TEXT's plane (`textPlaneZ`) at a height above the floor (ry × t); if it meets it on the text's
+    // side (left of its right-hand edge, plus a margin), the picture × (1 − smoothstep(0, fade, height)) — strongest at the
+    // letters' foot, gone `textReflectionFadeCm` up them. The logo's side unchanged (its reflection as approved)
+    const logoSeen = logoSeen0.mul(isText.select(textFade.mul(textStrengthU), float(1)));
     const logoTerm = logoSeen.mul(fresnel).mul(coatU).mul(logoReflU).mul(logoShareU).mul(float(1).sub(hitPlinth));
     return sum
       .mul(fresnel)
@@ -951,6 +987,9 @@ export function createHeroMarble(): HeroMarble {
     plinthEdgeRoughU.value = Math.min(1, Math.max(0, settings.plinthEdgeRoughness));
     logoReflU.value = Math.max(0, settings.logoReflection);
     logoStreakU.value = Math.max(0, settings.logoReflectionStreak);
+    textFadeU.value = Math.max(1, settings.textReflectionFadeCm * unitsPerCm);
+    textStrengthU.value = Math.max(0, settings.textReflection);
+    textStreakU.value = Math.max(0, settings.textReflectionStreak);
     logoShareU.value = on ? share : 0;
     fallPeakU.value = Math.max(0, settings.fallPeak);
     hemiU.value = ambient.intensity;
@@ -1093,6 +1132,12 @@ export function createHeroMarble(): HeroMarble {
     setStoneMask(face, heightPx) {
       stoneMask.value = face;
       maskHeightPx = Math.max(1, heightPx);
+      apply();
+    },
+    setTextPlane(z, rightX) {
+      textPlaneZ.value = z;
+      textRightX.value = rightX;
+      textPlaneSet.value = 1;
       apply();
     },
     setLogoReflection(picture, background) {

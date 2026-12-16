@@ -58,7 +58,7 @@ export type HeroWetFloor = {
   /** the story's delta; the wet window (0–1); the rain's disc (world x, z; its radius in cm and the scale) — kept when null;
    *  `keep` (0–1): the MARBLE's share (its entrance) — the reflector keeps rendering the logo for the marble's own reflection
    *  (`hero-marble.ts` `setLogoReflection`) after the wet window */
-  update(delta: number, wet: number, disc: { x: number; z: number; radiusCm: number; unitsPerCm: number } | null, keep?: number): void;
+  update(delta: number, wet: number, disc: { x: number; z: number; radiusCm: number; unitsPerCm: number } | null, keep?: number, keptRes?: number): void;
   /** ⛔ the reflector's picture (the logo, mirrored in the floor, at `RES` of the screen) and its clear colour (the scene's
    *  background): read by the marble after the wet window */
   readonly picture: THREE.Texture;
@@ -133,10 +133,13 @@ export function createHeroWetFloor(floorY: number, camera: THREE.Camera, backgro
   mesh.visible = false;
 
   let wetNow = 0;
+  // the renderer (from `warm`): the switch to the kept resolution resizes the target at the START of a frame (`update`)
+  let rendererRef: WebGPURenderer | null = null;
+  const bufferSize = new THREE.Vector2();
   return {
     mesh,
     settings,
-    update(delta, wet, d, keep = 0) {
+    update(delta, wet, d, keep = 0, keptRes = RES) {
       wetNow = Math.max(0, Math.min(1, wet));
       u.time.value += delta * settings.rippleSpeed;
       u.f0.value = settings.f0;
@@ -164,9 +167,25 @@ export function createHeroWetFloor(floorY: number, camera: THREE.Camera, backgro
       mesh.visible = settings.on && u.radius.value > 1 && (wetNow > 0 || keepNow > 0);
       mesh.frustumCulled = !dryKept;
       if (dryKept) mesh.scale.setScalar(1);
+      // ⛔ SHARPER ONCE DRY (16 December 2026, session 2; Carl, of the text's reflection: *"new strategy. make the text
+      // legible"*): the picture at `RES` (a quarter: the rain's measured cost, 12 December) while wet; once the wet window is over
+      // and the marble keeps it, at `keptRes` (the marble's dial) — three's reflector reads its `resolutionScale` each update and
+      // resizes its target (once, at the switch). ⚠ A bigger picture every frame after the rain: to be priced (D-108)
+      const scale = dryKept ? Math.min(1, Math.max(0.1, keptRes)) : RES;
+      (base as unknown as { resolutionScale: number }).resolutionScale = scale;
+      // ⛔ RESIZED HERE, BEFORE THE FRAME IS DRAWN (measured: left to three's reflector, the resize happened MID-FRAME — a draw
+      // already queued with the old picture: "Destroyed texture … used in a submit", one frame): the target set to the size the
+      // reflector will ask for, so its own update finds it right and does nothing
+      if (rendererRef) {
+        rendererRef.getDrawingBufferSize(bufferSize);
+        const w = Math.max(1, Math.round(bufferSize.x * scale));
+        const h = Math.max(1, Math.round(bufferSize.y * scale));
+        if (target.width !== w || target.height !== h) target.setSize(w, h);
+      }
       if (wetNow === 0) u.time.value = 0;
     },
     warm(renderer, scene, logo, opaque) {
+      rendererRef = renderer;
       const ps: Promise<void>[] = [];
       const keep = [mesh.visible, mesh.frustumCulled] as const;
       mesh.visible = true;

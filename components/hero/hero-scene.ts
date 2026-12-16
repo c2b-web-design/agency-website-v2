@@ -1717,6 +1717,8 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
 
   // ⛔ THE TEXT IN THE WORLD (above)
   let text: THREE.Group | null = null;
+  /** ⛔ the text's meshes on the wet floor's reflection layer (`update`: from the marble's entrance) */
+  let textInReflection = false;
   let unitsPerCm: number | null = null;
   // ⛔ THE TEXT's FRAME (`buildText`'s similarity, `SketchFrame.toWorld`): the camera bench's cm → this scene's world, read
   // out for the bench's outlines (`hero-frame.ts`, printed from here; 29 November 2026, D-101)
@@ -2552,8 +2554,11 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
           lo.min(v);
           hi.max(v);
         }
-        const textTop = new THREE.Box3().setFromObject(t.group, true).max.y;
+        const textBox = new THREE.Box3().setFromObject(t.group, true);
+        const textTop = textBox.max.y;
         marble.setPlinthBase(new THREE.Vector3((lo.x + hi.x) / 2, FLOOR_Y, (lo.z + hi.z) / 2), textTop - hi.y);
+        // ⛔ THE TEXT's PLANE (`hero-marble.ts`, 16 December 2026 s2): where its reflection fades with height
+        marble.setTextPlane((textBox.min.z + textBox.max.z) / 2, textBox.max.x);
       }
       // ⛔ built by the worker ("landed"): the rain's hit map, and THE STEAM's solid mask (`hero-steam.ts`) — the same
       // landed pose; the steam's ink the flow map's (2 cells per cm). The rain's step program is warmed when they are in
@@ -4156,7 +4161,24 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       const since = rain.sinceFirstLanding;
       const wetIn = Number.isFinite(since) ? Math.max(0, Math.min(1, since / WET_FLOOR_IN_S)) : 0;
       const stone = Number.isNaN(marbleAt) ? 0 : Math.max(0, Math.min(1, (emitT - marbleAt) / Math.max(0.01, marble.settings.spreadS)));
-      wetFloor.update(delta, wetIn * (1 - stone), rainMap && unitsPerCm ? { x: rainMap.centre[0], z: rainMap.centre[1], radiusCm: rain.settings.radiusCm, unitsPerCm } : null, stone);
+      wetFloor.update(delta, wetIn * (1 - stone), rainMap && unitsPerCm ? { x: rainMap.centre[0], z: rainMap.centre[1], radiusCm: rain.settings.radiusCm, unitsPerCm } : null, stone, marble.settings.reflectionRes);
+      // ⛔ THE TEXT IN THE MARBLE (Carl, 16 December 2026, session 2: the reflections strengthening as the camera comes down from
+      // the high view — the TEXT's: *"it doesnt have to be legible, very subtle. with the same values at first"*; *"it doesnt
+      // need it because of the high angle. use the logo reflection as a guide"*): from the marble's entrance the headline's and
+      // the subtext's meshes join the wet floor's reflection layer, so the reflector's camera draws them with the logo and the
+      // marble shows them by the logo's path (the same strength, streak, coat Fresnel and plinth mask: it builds with the
+      // descent by the angle alone). Before it (the rain's wet floor) the logo only, as approved. ⚠ The reflector now also
+      // draws the text every frame after the entrance: to be priced (D-108)
+      const textReflects = stone > 0;
+      if (text && textReflects !== textInReflection) {
+        text.traverse((o) => {
+          if ((o as THREE.Mesh).isMesh) {
+            if (textReflects) o.layers.enable(WET_FLOOR_LAYER);
+            else o.layers.disable(WET_FLOOR_LAYER);
+          }
+        });
+        textInReflection = textReflects;
+      }
     }
     // the field's time — the example's `time += delta * speed * 0.5`; the clock itself is the bench's
     view.visible = live;

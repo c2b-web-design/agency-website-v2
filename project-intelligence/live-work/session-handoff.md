@@ -1,76 +1,84 @@
-# Session Handoff — 16 December 2026 (Wednesday) → next session. THE ARCHES HAVE REAL DEPTH; THE NEW (GEMINI) BAY IS IN; NEXT: CARL'S EYE ON IT, THEN THE BAY AND FLOOR LIGHTING
+# Session Handoff — 16 December 2026 (Wednesday, session 2) → next session. THE FLOOR REFLECTS THE WORLD; THE TEXT's REFLECTION LEGIBLE BUT WITH A GPU FAULT OPEN; NEXT: THE FAULT AND THE COST
 
-⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces 15 December's (deleted as this was written).
+⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces 16 December session 1's (rewritten as this was written).
 Delete it at the end of the session that reads it, once its replacement is written.
 
-**The record:** D-101, every entry dated 16 December. **Committed and pushed at the session's end** (Carl's word). Written at
-~90% of the session limit (Carl: *"continue i will monitor things"*); closed at 95% (Carl: *"we will start a new session then.
-update the handoff, commit and push and keep the server up."*).
+**The record:** D-101, every entry dated 16 December 2026, session 2 (the tail of `decisions.md`). Written at Carl's word:
+*"compaction is35% Write a handoff, we will come back to it next session."*
 
 ## WHERE THINGS STAND
 
-- **THE BAYS GIVEN REAL DEPTH — BUILT, IN THE SCENE** (`live-work/structural-note-floor-as-one-16-december.md` v2.2; two
-  Architect passes saved in `live-work/architect-plan-response-floor-as-one-16-december.md`, transcribed by the Builder;
-  Carl: *"all accepted"*): the ARCH FACE (`arch-front.webp`, openings cut on the INNER edge, alpha-to-coverage, drawn
-  first), the BACK WALL a second strip 2.7 m behind (`arch-back.webp`, its foot on the floor), a CEILING ring at the
-  cornice (#4d3407, a take), ONE marble floor to 0.5 m past the back wall, the reveal's reach the back wall, the camera's far
-  plane 22.7 → 30.2 m, the bays' floor painted by ray REMOVED, the corridor lamps' light through the STONE MASK (the face's
-  alpha). Files: `hero-scene.ts`, `hero-marble.ts` (uncommitted). tsc clean, eslint silent.
-- **THE BAY PICTURE IS NOW GEMINI's REDRAWN BAY** (Carl: *"put it in"*): `Downloads/Gemini_Generated_Image_39814a2bd22a1f51.
-  jpeg` → a symmetric tile 772 × 888 (`live-work/arch-bay2-tile-16-december.png`), 15 bays. It frames the vault under the
-  crown at TRUE proportions with the foot on the floor (measured: 4.64 m reached vs 4.53 m needed). The old bay
-  (`arch-bay.webp`, ribbed vault, Gemini's too — ⚠ the records' "GPT's bay" is WRONG, Carl's correction) kept as source.
-  ✔ **Carl, from HOME:** *"i think it looks better. wider columns, the reflection from a light source om the back wall.
-  This is a good foundation for the next steps."* — a take kept as the foundation (not approval).
-- **⚠ THE NEW BACK IMAGE's FILL IS A FIRST TAKE:** the mirrored vault between bays leaves ghost arch outlines; the wall strip
-  shows repeating vertical bands. From HOME it reads well (checked); Carl: the camera goes *"nowhere near"* the arches —
-  close bench views are only to find faults. Judge at the story's distance (every camera ≥ 9 m from the face).
-- **The face's inner edge on the new bay was read BY EYE** (±5 px; the vault/soffit edge is too soft for a fit): the points
-  are in `scripts/arch-front2-16-december.py` (`EDGE`).
+- **COMMITTED AND PUSHED:** `82e8d45` (the back wall's fill rebuilt from real blocks; the hemisphere's radial fall-off from the
+  logo; the corridor lamps at the painting's fitted light, aimed, `bayGain` calibrated; the colonnade traced in the marble; the
+  plinth and the logo in the reflection; the streaks weighted/jittered; new dials open their folder once) and `44b6ae3` (the
+  plinth's rounded edges softened — Carl: *"Thats way better, a lot more subtle."*). Clean-checkout builds passed.
+- **THE BASELINE (Carl: *"ok, we have a baseline"*):** the reveal LINEAR as before; the easing, the rounded fall-off and a clearer
+  cut were tried and REVERTED (proven frame by frame against take 1).
+- **⛔ UNCOMMITTED, ON THE BENCH — THE TEXT's REFLECTION (Carl's: the text reflected like the logo, building with the descent by
+  the angle alone):** `hero-scene.ts` (the text joins the wet floor's reflection layer from the marble's entrance; `setTextPlane`),
+  `hero-marble.ts` (on the text's side: fade with height, own strength, own streak; `reflectionRes`), `hero-wet-floor.ts` (the
+  reflector at a quarter while wet, `keptRes` once dry; resized in `update`), `hero-bench.tsx` (dials "text refl: strength /
+  fade (cm) / streak", "refl. sharpness (after rain)"). tsc clean, eslint silent. Seen at HOME (strength 2, fade 300): the
+  headline and subtext mirrored and LEGIBLE. ⛔ WHY LEGIBLE (Carl, the session's end, with a close and a wide still): *"zooming
+  in closer the logo reflection has form and the text looks like this. Zooming out the logo still keeps its form yet the text
+  has lost all credibility. Hence trying legible texr."* — the logo's bold form survives the quarter picture and the streak;
+  the text's thin strokes became bars (no credibility). Carl's frames were of the striped version (not reloaded).
+- **⛔ THE FAULT (open, the reason it is not committed):** at the switch of the reflector's resolution (quarter → half, when the
+  wet window ends) ONE frame raises *"GPUValidationError: Destroyed texture … used in a submit"* — a draw queued with a picture
+  already destroyed (a possible one-frame glitch; the hero allows none). Moving the resize to the start of the frame
+  (`update`) did not cure it: the destroyed texture is then the NEW half-size one — something resizes it again inside the frame.
+  Not yet found. Suspects: the reflector's per-camera targets (the post passes render the scene from other cameras), or the
+  marble's sampling bind group not refreshed after a resize (`logoPic` = `target.texture`).
 
-## NEXT
+## NEXT (Carl's order: *"we will get to the cost in the next session"*)
 
-1. ⛔ **WHAT ISN'T RIGHT IS NEXT** (Carl: *"What isnt right is next,"*) — the new back image's fill
-   (`scripts/arch-back2-16-december.py`): (a) the GHOST ARCH OUTLINES between bays (the vault mirrored across its edge);
-   (b) the REPEATING VERTICAL BANDS in the wall behind the piers (the strip reflected back and forth inside x 230..539).
-   Before the lighting. ⚠ Not started — wait for Carl's go.
-2. ⛔ **THE LIGHTING's ORDER, Carl's (16 December, the session's end), verbatim:** *"when the arches are done the first lighting
-   task is to have it fall off from where are assets are, logo and text. The marble must be visible but growing darker as it
-   approackes the arches. Then we put the bay lights on a dial."* → (i) the floor's light FALLING OFF from the logo and the text
-   toward the arches, the marble always visible; (ii) THEN the bay lights on a dial. (The marble floor is ONE mesh and material
-   since today: its light is one shader — the spot, the hemisphere, the bay lights.)
-   ⛔ **THE TARGET (Carl, the session's last word): *"the goal is to get as close as possible i look to this"*** —
-   `live-work/hero-target-look-16-december.png` (our scene in the colonnade: a downlight at each crown, the bays lit warm,
-   the dark green and gold marble polished, long amber reflections of the bays on the floor, the logo mirrored in it). A
-   TARGET, not an inspiration — "as close as possible".
-   **The bay and floor lighting** (Carl: *"this is gpt, when we sort out the bay and floor lighting after this"*): GPT's
-   "Mimic Arch Lighting" image is the target — amber pools under each arch, the green and gold marble kept. Carl's plan of
-   15 December stands (the hemisphere's fall-off toward the arches, never black; the roving spot as a streetlight; each
-   arch's light through the stone mask with STRENGTH and FEATHER dials). The bay lights' strength *"will change, but not
-   yet"*. ⚠ The lamp's crown reference (84% of the height) and `bayLampAboveCm` were set on the OLD bay — re-check on the new.
-3. Still open (the note's §8): the ceiling ring's colour (Carl's eye); a darker corridor apart from its lamps (with plan (a)).
-4. Not yet done: the price (Inspector, Carl's tab closed while it runs); the descent filmed on the new arches; the
-   Architect's middle route (extruded soffits/jambs) is in reserve if the piers read as cardboard.
-5. Carried: the arches' uneven sizes from HOME are the 79° lens (options put to Carl: keep / narrower lens / Panini
-   projection — NOT chosen); the transition (parked); the streaks fault is GONE with the painted bays' floor.
+1. **The fault above** — find what resizes the target mid-frame; fix; prove with zero page errors through the switch.
+   Fallback if it cannot be cured: no runtime resize (one resolution throughout — re-measure the rain's cost first).
+2. **THE PRICE (D-108), with the Inspector, Carl's tab closed:** the colonnade's traced reflection (per floor pixel); the logo
+   AND text drawn a second time every frame from the marble's entrance to HOME; the reflection's resolution (quarter vs half).
+2a. **The text's reflection is UNLIT — its face dark, its extrusion white** (Carl, the session's end: *"im puzzled as to why
+   the text reflection face is dark yet the extrusion is white."*; his bench values then: strength 6, fade 300, streak 0,
+   sharpness 0.5 — *"its looking better. text is more legible."*). CAUSE (read in the code, not yet proven by a render): the
+   reflector's camera sees `WET_FLOOR_LAYER` ONLY, and three filters LIGHTS by the camera's layers too — the text is lit by the
+   scene's lights (default layer), so in the mirror it gets none; only its self-lit Fresnel edge (`hero-text-material.ts`'s
+   `emissiveNode`, strongest at grazing: the extrusion) shows. The logo is lit in the mirror because it carries its OWN light
+   list. FIX proposed: the text's lights also on `WET_FLOOR_LAYER` (the logo unaffected). Not built (Carl's choice of when).
+3. **The text reflection's levels** — Carl tuning on the bench (strength 2, fade 300 seen); then film the descent
+   (`scripts/hero-descent-glow-film-16-december.mjs` — the descent window; its stamp prints the glow, now 0).
+4. Commit the text reflection once 1 is clean.
 
-## CORRECTIONS / RULES GIVEN THIS SESSION (all in D-101 or memory)
+## OPEN, CARL's
 
-- ⛔ **"Agree?" or an answer to my clarifying question is NOT a go** (*"wait. i havent asked you to do anything. dont jump
-  the gun"*) — memory `feedback_showing_is_not_a_go`.
-- The bay lights reaching the main floor around the logo KEPT (*"it brings out the shadow of the logo"*).
-- The quick fix (crop at the back wall's foot) rejected twice: *"i dont want a quick fix, i need it to look right."*
-- Changes to the bay picture only in the plain courses (*"to make any changes it should be done here"*); the vault is fixed by
-  the arch geometry.
-- Carl reviews films at 25% speed, paused, screenshots with prompts: films frame-stepped 60 fps, the timecode TOP left.
+- **The radial reveal's appropriateness** — Carl: *"Im torn on whether its appropriate"*; put to him: the impact wave (now), the
+  light reveals it, the water dries off it. Not chosen. The reveal's only note was its speed.
+- **The cut into shot 6 reads as a jump cut** (STORY 42.96; frames missing to Carl's eye). Options put: a clearer cut (tried:
+  `pushFrac` 0.65 — *"its lost its flow"*, reverted), one continuous move, a short dissolve. Not chosen.
+- **"i think the bays have too much brightness"** — asked which (the bay pictures vs their light on the floor); never answered.
+- The ceiling ring's colour; a darker corridor; the Architect's extruded soffits in reserve (the painted vault reads as a
+  crescent from LOW and CLOSE only).
+- Seen in Carl's wide still: the bay behind the logo BLACK when the bench camera is zoomed far out — the far plane (30.2 m;
+  every camera must stay within 12.5 m of the centre for the back wall to draw: `hero-arch-depth-check-16-december.mjs`); the
+  story's cameras are inside it. Not a fault of the story; a bench limit.
+- Carl's bench Glow ceiling strength is at 0.36 (his 14 December value 0.5) — a panel value, not code; asked if intended.
+
+## CORRECTIONS / RULES THIS SESSION (all in D-101 or memory)
+
+- ⛔ **Carl's analogy names the EFFECT, not only the asset:** "the wrong asset" meant the text's REFLECTION, not its glow — the
+  Builder built a descent glow (removed). Confirm which effect before building.
+- ⛔ **Long dial names push lil-gui's slider and box off the panel** (Carl could not move "text reflection: strength (0 none,
+  1 = the logo's)") — keep names short.
+- The Glow folder's dials do nothing at HOME or after shot 1 (the glow is shot 1 only) — say so when Carl reaches for them.
+- Measure before claiming a cause: the "jump" was the cut into shot 6, not the fall-off (a wrong fix was built first).
+- `fallMin` etc. are dials: Carl sets values by eye; give him the dials, not the values.
 
 ## STATE
 
-- **The dev server is RUNNING** (started this session, port 3000).
-- **Scope** (`chunk-scope.json`): the Phase 5 files kept open, `hero-marble.ts`, `arch-bay.webp`, and (16 December, Carl's
-  word) `arch-front.webp`, `arch-back.webp`. Any other file: name it and ask.
-- **Committed and pushed** at the session's end: `hero-scene.ts`, `hero-marble.ts`, `hero-bench.tsx` (the panel's folders
-  remembered; "Glow"), `arch-front.webp`, `arch-back.webp`, the records, today's scripts and notes.
-- **Film:** `Videos\hero-whole-scene-16-december-take3.mp4` (to STORY 60, on the OLD arches);
-  `live-work/scripts/hero-whole-scene-film-16-december.mjs`.
-- Scripts dated 16 December in `live-work/scripts/`.
+- The dev server is STOPPED (Carl, the session's end: *"commit and push and kill the server"*). Start it for the next session.
+- **Committed and pushed at the session's end** (Carl's word), INCLUDING the text reflection with its open GPU fault (item 1).
+- Carl, the session's end: *"next session is ok. i think we are onto it. ... weve made great progress today. its looking good so far"*.
+- **Scope** (`chunk-scope.json`): the Phase 5 files open (incl. `hero-marble.ts`, `hero-wet-floor.ts`, `hero-scene.ts`,
+  `hero-bench.tsx`, `hero-direction.ts`), `arch-front.webp`, `arch-back.webp`. Any other file: name it and ask.
+- Films (Videos): `hero-touchdown-marble-reveal-16-december.mp4` (take 1, the baseline), `-take2` (eased), `-take3`
+  (eased + rounded fall-off), `hero-clearer-cut-16-december.mp4`, `hero-descent-text-reflection-16-december.mp4` — Carl's to
+  keep or delete.
+- Scripts dated 16 December in `live-work/scripts/` (the static probe `hero-reveal-static-probe-16-december.mjs` was never run).
