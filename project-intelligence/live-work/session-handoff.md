@@ -34,7 +34,12 @@ update the handoff, commit and push and keep the server up."*).
    (`scripts/arch-back2-16-december.py`): (a) the GHOST ARCH OUTLINES between bays (the vault mirrored across its edge);
    (b) the REPEATING VERTICAL BANDS in the wall behind the piers (the strip reflected back and forth inside x 230..539).
    Before the lighting. ⚠ Not started — wait for Carl's go.
-2. **The bay and floor lighting** (Carl: *"this is gpt, when we sort out the bay and floor lighting after this"*): GPT's
+2. ⛔ **THE LIGHTING's ORDER, Carl's (16 December, the session's end), verbatim:** *"when the arches are done the first lighting
+   task is to have it fall off from where are assets are, logo and text. The marble must be visible but growing darker as it
+   approackes the arches. Then we put the bay lights on a dial."* → (i) the floor's light FALLING OFF from the logo and the text
+   toward the arches, the marble always visible; (ii) THEN the bay lights on a dial. (The marble floor is ONE mesh and material
+   since today: its light is one shader — the spot, the hemisphere, the bay lights.)
+   **The bay and floor lighting** (Carl: *"this is gpt, when we sort out the bay and floor lighting after this"*): GPT's
    "Mimic Arch Lighting" image is the target — amber pools under each arch, the green and gold marble kept. Carl's plan of
    15 December stands (the hemisphere's fall-off toward the arches, never black; the roving spot as a streetlight; each
    arch's light through the stone mask with STRENGTH and FEATHER dials). The bay lights' strength *"will change, but not
