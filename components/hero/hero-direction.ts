@@ -333,12 +333,42 @@ export function solidPoseAt(T: number, hardS: number, landS: number, dropCm: num
  * cloth hung above the blue logo, both centred: *"here is the establishing shot after the close up."*
  * 1. POSITION — read from the bench's remembered camera: 1.54 · 1.28 · 3.39 m → 1.54 · 1.35 · −0.01 m, turn 0.0°, tilt
  *    +1.1°, 45° (raw `[677.7, 128.2, 1496.9]` → `[677.7, 157, -5.6]`): square on to the logo's face, centred on it.
- * 2. MOVEMENT — `DRY_MOVE` below (take 2). ⚰️ Take 1: static.
+ * 2. MOVEMENT — ⛔ STATIC (take 3, 17 December 2026, below). ⚰️ Take 2: `DRY_PATH` below (in and down, then the tease); take 1: static.
  * 3. TIMING — the CUT from the rain close-up (still) as the cloth STARTS to fade in (`clothInS`, live; ~STORY 32.7 s on this
  *    PC): the rain, the code drops and the wash told in the close-up, the drying in the wide.
  */
-export const DRY_SHOT = { position: [153.6, 128.3, 339.4], target: [153.6, 134.8, -1.3], fov: 45 } as const;
+/**
+ * ⛔ TAKE 3 — STATIC, FROM THE RIGHT, THE TEXT IN FRAME (Carl, 17 December 2026, with a frame of this shot and a bench still
+ * from the right: *"Place the camera to the right and keep the logo and cloth in frame as they are now but angle it so the text
+ * is in frame ... make sure everything is frames well, balance, proportion, thats its straight. etc Keep the camera static."*).
+ * SOLVED from the world, not placed by eye (`live-work/scripts/hero-dry-static-extents-17-december.mjs` → `-place-`): what the
+ * frame holds — the headline and the subtext, the logo's WHOLE flight (the circle: to ~2.5 m up, ~0.8 m behind to ~0.7 m in
+ * front), the HUNG cloth (to STORY 41.0: its exit after, up and back at 45°, is its own movement out of shot), the plinth's
+ * rise to the cut. The camera LEVEL (no tilt: the arches' verticals stay vertical; no roll), turned 30° toward −x (the
+ * Builder's, from 20°…40°: 30° puts the text at −0.63…−0.29 and the logo at −0.05…0.58 across the frame, Carl's still's
+ * layout), at the CLOSEST place that holds it all inside margins of 6% across and 8% up and down, the group CENTRED (Carl's
+ * 1896 × 946). 4.9 m from the logo, 1.46 m up; the logo at rest ~8% of the screen. ⚠ The cloth's box, not its silhouette.
+ * Re-solved the same day for the LONGER hold (shot 6 deleted: to the cut to the high view, the plinth's full rise and the gold
+ * on it): the same place within 0.4 cm — the logo's circle and the hung cloth set the frame, not the plinth.
+ * ⚰️ Take 1–2 (11 December): `[153.6, 128.3, 339.4]` → `[153.6, 134.8, -1.3]`, square on, the text out of frame.
+ */
+export const DRY_SHOT = { position: [303.1, 146.2, 457.4], target: [189.8, 146.2, 261.0], fov: 45 } as const;
 export const dryPose = () => poseLooking(DRY_SHOT.position, DRY_SHOT.target, DRY_SHOT.fov);
+
+/**
+ * ⛔ THE CLOTH CLOSE-UP — THE OUTLINE IN THE CLOTH, CUT INTO THE STATIC SHOT (Carl, 17 December 2026; D-101). Carl: *"We cut to
+ * a close up of the cloth when the outline is first seen on it. When it reaches this point, when the outline is fully legible,
+ * we cut back. There should be a small gap at the top of the screen and a small gap at the bottom. No actual logo is in
+ * view"*; his frame square on, at STORY 38.72.
+ * - TIMING, as the CIRCLE's ANGLES (one source with the scene's plan, `hero.circleTimeOfDeg`): IN at `inDeg` 176° — the shape
+ *   first shows in the cloth (the 11 December record, `DRY_PATH`); OUT at `outDeg` 212.3° — Carl's frame's moment (38.72 on this
+ *   PC; `live-work/scripts/hero-cloth-close-times-17-december.mjs`). ~2.0 s.
+ * - POSITION — SOLVED (`hero-cloth-close-place-17-december.mjs`): SQUARE ON (looking −z), LEVEL, on the cloth's centre line;
+ *   the cloth's top and hem — every measured box through the close-up, its bulge toward the camera included — 3% of the
+ *   frame's height inside the top and bottom (ndc ±0.94), centred. 2.07 m in front of the cloth's nearest point, 1.86 m up.
+ */
+export const CLOTH_CLOSE = { inDeg: 176, outDeg: 212.3, position: [164.2, 186.3, 250.5], target: [164.2, 186.3, 23.8], fov: 45 } as const;
+export const clothClosePose = () => poseLooking(CLOTH_CLOSE.position, CLOTH_CLOSE.target, CLOTH_CLOSE.fov);
 
 /**
  * ⛔ THE DRYING WIDE's MOVE — IN AND DOWN ON A DIAGONAL, KEYED TO THE CIRCLE (Carl, 11 December 2026, session 2; D-101).
@@ -369,6 +399,8 @@ export const dryPose = () => poseLooking(DRY_SHOT.position, DRY_SHOT.target, DRY
  * or zoom"*; the TEASE by the LENS after the landing (45° → 32°, cut on the move): *"The zoom is too late"* — their code went;
  * their checks (`hero-dry-move-check`, `hero-plinth-cut-check`) are of those takes.
  */
+// ⚰️ UNUSED since 17 December 2026 (take 3: the drying shot static, `DRY_SHOT`): `DRY_PATH`, `dryPathPoseAt` and the tease's
+// `dryTeasePoseAt` are kept as the record of take 2; `DRY_TEASE.cutAfterLandS` still times the cut into shot 6
 export const DRY_PATH = {
   /** Carl's four positions' line, per unit of `u` (cm): the wide (1.28 · 3.39 m) → his fourth (0.68 · 2.83 m) */
   diagonal: [0, -60, -56],
@@ -440,6 +472,8 @@ export function dryTeasePoseAt(u: number): Shot1Pose {
  *    LIFTED OUT back at 45° (`hero-scene.ts` `CLOTH_EXIT`; Carl: *"leave it in"*).
  * 4. THE CAMERA — 45°, no roll.
  */
+// ⚰️ SHOT 6 DELETED (Carl, 17 December 2026: *"the next shot, tracking R to L - delete it."*): `PLINTH_SHOT`, `plinthPose`,
+// `plinthMovePoseAt` unused, kept as the record; `PLINTH_MOVE.moveS` still counts in `highCutAfterLandS` (the high view's cut time)
 export const PLINTH_SHOT = { position: [281.6, 60.3, 207.6], target: [101.8, 52.2, -43.9], fov: 45 } as const;
 export const plinthPose = () => poseLooking(PLINTH_SHOT.position, PLINTH_SHOT.target, PLINTH_SHOT.fov);
 
@@ -488,6 +522,8 @@ export const HIGH_SHOT = { elevDeg: 55, cutAfterPanS: 1.0, holdS: 1.0, moveS: 6,
  * landing so that at the cut it stands at `lightAtCutDeg` — 60°: +19° through the 1 s hold and ~+47° a quarter into the
  * descent (by then the reflection is further below the frame) still inside the window.
  */
+// ⛔ 17 December 2026: shot 6 and the tease DELETED, this sum KEPT (8.6 s): the drying shot now holds to it, and the spotlight's
+// clock stays as timed for this cut
 export const highCutAfterLandS = () => DRY_TEASE.cutAfterLandS + PLINTH_MOVE.moveS + HIGH_SHOT.cutAfterPanS;
 
 /** shot 7 at the descent's progress s (0 = the high view, 1 = HOME exactly) */

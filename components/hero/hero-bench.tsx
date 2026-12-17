@@ -11,7 +11,7 @@ import { BTN, Edges, FEEL, readPad, rigAt, stepRig, type Intent, type Rig } from
 import { createHeroScene, FLOOR_Y, FLOW_OPENING, FLOW_TIMES, HERO_ENVIRONMENTS, HOME, SUBTEXT_2D, type HeroEnvironment } from "./hero-scene";
 import { HERO_UNITS_PER_CM } from "./hero-frame";
 // ⛔ 10 December 2026: THE DIRECTED EDIT, played (the player, below) — its ONE SOURCE
-import { AFTERIMAGE, blobsArcAt, blobsHold1At, BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, HIGH_SHOT, highCutAfterLandS, highPoseAt, DRY_PATH, dryPathPoseAt, dryPose, DRY_TEASE, dryTeasePoseAt, EDIT, PLINTH_MOVE, plinthMovePoseAt, plinthPose, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
+import { AFTERIMAGE, blobsArcAt, blobsHold1At, BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, HIGH_SHOT, highCutAfterLandS, highPoseAt, dryPose, CLOTH_CLOSE, clothClosePose, EDIT, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
 import { RAIN_MAX_DROPS } from "./hero-rain";
 import { createHeroPost, HERO_GLOW, HERO_GLOW_RAMP_FROM, HERO_TRAILS, trailTailS, type HeroPost } from "./hero-post";
 import { LOGO_OUTLINE } from "@/components/about/logo-mark-outline";
@@ -924,26 +924,27 @@ export default function HeroBench() {
         // ⛔ 11 December 2026: from the wash's first showing, the close-up's subtle push and pan right (`RAIN_MOVE`), cut mid-move
         if (Number.isNaN(washAt) && (hero.rainInfo?.wash ?? 0) >= RAIN_MOVE.washStart) washAt = d.storyT;
         if (d.storyT >= washAt) p = rainMovePoseAt(d.storyT - washAt);
-        // ⛔ 11 December 2026: the drying's establishing shot, cut to as the cloth starts to fade in (`DRY_SHOT`)
-        // and (session 2) its move: STILL until the shape shows in the cloth, then IN AND DOWN on Carl's diagonal, keyed to the
-        // circle's angles (`DRY_PATH`; their times from the scene's own plan, `circleTimeOfDeg`; NaN before take-off: the wide)
-        if (d.storyT >= d.clothInS) {
-          const keyT = DRY_PATH.keys.map((k) => d.arrivalEndS + hero.circleTimeOfDeg(k.deg));
-          p = keyT.every(Number.isFinite) ? dryPathPoseAt(d.storyT, keyT) : dryPose();
-        }
-        // ⛔ 11 December 2026 s2: SHOT 6, the plinth's rise (`PLINTH_SHOT`), after THE TEASE: from just after the landing the
-        // drying wide DOLLIES on (`DRY_TEASE`) and shot 6 cuts in ON the move (Carl: *"It can cut on movement"*), `cutAfterLandS`
-        // after the landing (the scene's landing on its own clock, story = the arrival's end + it; NaN before take-off: no cut)
+        // ⛔ THE DRYING SHOT, STATIC FROM THE RIGHT (Carl, 17 December 2026: *"Keep the camera static"*; `DRY_SHOT`): cut to as
+        // the cloth starts to fade in, HELD STILL TO THE CUT TO THE HIGH VIEW — the landing, the plinth's rise and the gold all
+        // in it (Carl: *"it will be there for a while before it cuts to the high shot. We will know where we are and where we
+        // have to be. There is something in the middle."*: a later addition, not yet given). ⚰️ Was (11 December s2): STILL
+        // until the shape showed in the cloth, then IN AND DOWN on Carl's diagonal keyed to the circle (`DRY_PATH`,
+        // `dryPathPoseAt`); after the landing THE TEASE, a dolly toward the gold cut on the move (`dryTeasePoseAt`); then SHOT 6,
+        // the plinth's rise (`PLINTH_SHOT`) and its truck right to left (`plinthMovePoseAt`) — Carl, 17 December 2026: *"the next
+        // shot, tracking R to L - delete it."* All unused now, kept in `hero-direction.ts` as the record
+        if (d.storyT >= d.clothInS) p = dryPose();
+        // ⛔ THE CLOTH CLOSE-UP (Carl, 17 December 2026; `CLOTH_CLOSE`): cut in as the outline first shows in the cloth, cut back
+        // to the static shot when it is fully legible — the cuts at the circle's angles (NaN before the circle is planned: none)
+        const closeIn = d.arrivalEndS + hero.circleTimeOfDeg(CLOTH_CLOSE.inDeg);
+        const closeOut = d.arrivalEndS + hero.circleTimeOfDeg(CLOTH_CLOSE.outDeg);
+        if (d.storyT >= closeIn && d.storyT < closeOut) p = clothClosePose();
+        // ⛔ 11 December 2026 s2: SHOT 7 — cut to the high view, held, then down the orbit onto HOME (`HIGH_SHOT`): the bookend.
+        // ⛔ ITS TIME UNCHANGED by shot 6's deletion (17 December 2026): `highCutAfterLandS()` still sums the old tease, truck and
+        // beat (8.6 s after the landing) — ONE SOURCE with the marble's spotlight (`hero-scene.ts`), which is timed to stand
+        // out of the high view at this cut; moving the cut means re-timing the light. The landing on the scene's own clock
+        // (story = the arrival's end + it; NaN before take-off: no cut)
         const landS = d.arrivalEndS + hero.circleInfo.landAt;
-        if (d.storyT >= landS) p = dryTeasePoseAt(d.storyT - landS - DRY_TEASE.afterLandS);
-        if (d.storyT >= landS + DRY_TEASE.cutAfterLandS) p = plinthPose();
-        // ⛔ 11 December 2026 s2: shot 6's move — FROM THE CUT INTO IT (the plinth still rising; Carl: no hold, for the flow), a
-        // slow straight truck across the gold to the mirrored angle, the aim turning with it (`PLINTH_MOVE`), then held
-        const panAt = landS + DRY_TEASE.cutAfterLandS;
-        if (d.storyT >= panAt) p = plinthMovePoseAt(shot1Ease((d.storyT - panAt) / PLINTH_MOVE.moveS));
-        // ⛔ 11 December 2026 s2: SHOT 7 — cut to the high view after the truck lands, held, then down the orbit onto HOME
-        // (`HIGH_SHOT`): the bookend
-        const highAt = landS + highCutAfterLandS(); // = the truck's end + the beat (one source)
+        const highAt = landS + highCutAfterLandS();
         if (d.storyT >= highAt) p = highPoseAt(shot1Ease((d.storyT - highAt - HIGH_SHOT.holdS) / HIGH_SHOT.moveS));
       } else if (d.moveAt >= 0 && d.openingT >= d.moveAt) {
         p = shot1PoseAt(shot1Ease((d.openingT - d.moveAt) / SHOT1.moveS));
