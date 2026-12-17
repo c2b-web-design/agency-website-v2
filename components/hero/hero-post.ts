@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { MeshBasicNodeMaterial, NodeMaterial, QuadMesh, RenderTarget, type WebGPURenderer } from "three/webgpu";
-import { cameraFar, cameraNear, color, dot, float, Fn, int, Loop, luminance, max, min, mix, normalView, perspectiveDepthToViewZ, positionView, positionViewDirection, positionWorld, pow, saturate, screenUV, smoothstep, texture, uniform, uniformArray, uv, vec3, vec4 } from "three/tsl";
+import { cameraFar, cameraNear, color, dot, float, Fn, int, Loop, luminance, max, min, mix, normalView, perspectiveDepthToViewZ, positionView, positionViewDirection, positionWorld, pow, saturate, screenCoordinate, screenUV, smoothstep, texture, uniform, uniformArray, uv, vec3, vec4 } from "three/tsl";
 import { HERO_TEXT_ACRYLIC } from "@/components/showcase/hero-text-material";
 
 /**
@@ -56,10 +56,40 @@ import { HERO_TEXT_ACRYLIC } from "@/components/showcase/hero-text-material";
  *      for the next frame (one copy: no texture swapped in a built material).
  * Two full-size half-float histories (~14 MB each at 1896 × 946). Plain whenever neither the glow nor the trails run.
  *
+ * ⛔ THE LOGO's BURSTS (17 December 2026; D-101; `live-work/structural-note-logo-bursts-17-december.md`). Carl: *"Nothing external
+ * does it, its purely internal, it comes from within, like a beaming smile. If the rays can go into the sky that would be
+ * netter. 2, for the dark moments. gold-white in colour."* While a burst's envelope (`burst.level`, set by the bench from
+ * `hero-direction.ts` `LOGO_BURSTS`) is above 0:
+ *   8. THE LOGO's MASK: a stand-in of the logo (`burstObject`) in a scene of its own (`burstScene`), white where the logo is the
+ *      nearest thing (the scene's depth, the glow's rule), into `burstMaskTarget` (half size). Warmed APART (`warmBurst`, once
+ *      the logo exists — it does not at `warm()`); no burst is drawn before that warm-up is done (counted: `burstColdSkips`).
+ *   9. THE RAYS: the mask streaked along the WORLD's UP as the camera sees it at the logo (`raysDir`, projected each frame), 32
+ *      taps each weaker (`decay`), × the colour × `rays` × the level, and only OFF the logo (× 1 − its mask): they rise from its
+ *      outline into the sky. Into `raysTarget` (half size). The loop in the shader (not unrolled: D3D).
+ *  10. THE COMPOSITE adds, × the burst's switch: the glow FROM WITHIN over the logo's own pixels — a screen blend (the colour ×
+ *      `glow` × the level × the mask × (1 − the scene)), so its dark faces lift most — and the rays.
+ *
  * ⚠ OPEN FOR THE GLOW's CHUNK (not the probe's): the mask ignores the text's REVEAL (a stand-in draws its letters whole —
  * a subtext not yet revealed would glow: MEASURED, `live-work/hero-post-probe-14-december.md`); OCCLUSION by the logo (the mask has its own depth: nothing
  * else is in it) — measured in step 1.
  */
+
+/** the logo's bursts: the envelope drawn this frame and the dials (`HERO_BURST`) */
+export type HeroBurst = {
+  readonly level: { value: number };
+  readonly glow: { value: number };
+  readonly rays: { value: number };
+  /** the rays' reach, a share of the screen's height */
+  readonly length: { value: number };
+  /** each tap's weight × this (the rays' fall-off along their length) */
+  readonly decay: { value: number };
+  readonly color: { value: THREE.Color };
+  readonly warmed: boolean;
+};
+/** ⛔ THE BURSTS' DIALS, take 1 (the Builder's; Carl's eye on the bench): gold-white (Carl), the glow, the rays, their reach */
+// ⚰️ take 1: glow 1.2, rays 1.6 — the logo washed to flat white (the stills, 17 December 2026)
+// ⚰️ take 2 (the same hour): rays 0.9 on the flat mask; the source now the logo's luminance (~0.2–1): rays 2.5
+export const HERO_BURST = { color: "#ffe9b8", glow: 0.45, rays: 2.5, length: 0.35, decay: 0.94 };
 
 export type HeroPostInfo = {
   /** the warm-up finished; failures listed */
@@ -72,6 +102,9 @@ export type HeroPostInfo = {
   frames: number;
   /** … of them with the trails (the afterimage) */
   trailFrames: number;
+  /** … of them with the logo's burst; and bursts asked for before its warm-up was done (drawn without it) */
+  burstFrames: number;
+  burstColdSkips: number;
   /** the scene target's size (drawing-buffer px) */
   size: [number, number];
   /** a throw turned the foundation off for the session (the frame drawn plain) */
@@ -81,7 +114,9 @@ export type HeroPostInfo = {
 export type HeroPost = {
   /** THE FRAME: through the foundation when `on` (and warmed, and alive), else the plain path. `parts`: which effects run in it
    *  (default: the glow alone, as the probe and the glow were built) */
-  draw(on: boolean, parts?: { glow: boolean; trails: boolean }): void;
+  draw(on: boolean, parts?: { glow: boolean; trails: boolean; burst?: boolean }): void;
+  /** ⛔ THE LOGO's BURSTS (header, 8–10): `level` the envelope (0–1, the bench's, each frame); the dials; `warmed` once its mask is built */
+  readonly burst: HeroBurst;
   /** ⛔ THE AFTERIMAGE (header, 5–7): `lay` 1 lays new trails (a burst), 0 lets them decay; set each frame by the bench */
   readonly trails: { readonly lay: { value: number } };
   /** the frame's time (s): the trails' damp and fade are converted from it */
@@ -100,7 +135,7 @@ export type HeroPost = {
   readonly threshold: { value: number };
   readonly info: HeroPostInfo;
   /** the targets, for checks (frozen-frame read-backs) */
-  readonly targets: { scene: RenderTarget; mask: RenderTarget; trailMask: RenderTarget; trail: RenderTarget };
+  readonly targets: { scene: RenderTarget; mask: RenderTarget; trailMask: RenderTarget; trail: RenderTarget; burstMask: RenderTarget; rays: RenderTarget };
   dispose(): void;
 };
 
@@ -140,7 +175,7 @@ const N_MIPS = 5;
 const KERNELS = [6, 10, 14, 18, 22];
 const FACTORS = [1.0, 0.8, 0.6, 0.4, 0.2];
 
-export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, maskObjects: () => THREE.Object3D | null, trailObject: () => THREE.Mesh | null, floorY: number): HeroPost {
+export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, maskObjects: () => THREE.Object3D | null, trailObject: () => THREE.Mesh | null, floorY: number, burstObject: () => THREE.Mesh | null = () => null): HeroPost {
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
   const w0 = Math.max(1, size.x);
   const h0 = Math.max(1, size.y);
@@ -356,6 +391,97 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
   /** the trails ran last frame (else `trailA` is stale: cleared before the next run) */
   let trailLive = false;
 
+  // 8–10. THE LOGO's BURSTS (header): the logo's mask, the rays; the composite adds them
+  const burstMaskTarget = new RenderTarget(1, 1, { depthBuffer: true, type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  burstMaskTarget.texture.name = "hero post: the logo's mask";
+  const raysTarget = new RenderTarget(1, 1, { depthBuffer: true, type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  raysTarget.texture.name = "hero post: the logo's rays";
+  const burstLevel = uniform(0);
+  const burstGlow = uniform(HERO_BURST.glow);
+  const burstRays = uniform(HERO_BURST.rays);
+  const burstLength = uniform(HERO_BURST.length);
+  const burstDecay = uniform(HERO_BURST.decay);
+  const burstColor = uniform(new THREE.Color(HERO_BURST.color));
+  const burstOn = uniform(0);
+  // the rays' step a tap, in uv (the projected up × the reach ÷ the taps; set each frame in `burstDir`)
+  const raysStep = uniform(new THREE.Vector2(0, 0.01));
+  const RAY_TAPS = 32;
+  const burstMaskMaterial = new MeshBasicNodeMaterial();
+  {
+    const sceneDepth = texture(sceneTarget.depthTexture!, screenUV).x;
+    const sceneDist = perspectiveDepthToViewZ(sceneDepth, cameraNear, cameraFar).negate();
+    (burstMaskMaterial as unknown as { maskNode: unknown }).maskNode = positionView.z.negate().lessThanEqual(sceneDist.mul(1.002).add(0.5));
+    burstMaskMaterial.colorNode = vec4(1, 1, 1, 1);
+    burstMaskMaterial.side = THREE.DoubleSide;
+    burstMaskMaterial.fog = false;
+    burstMaskMaterial.name = "hero post: the logo's mask";
+  }
+  const burstScene = new THREE.Scene();
+  burstScene.name = "hero post: the logo's mask";
+  let burstStandIn: THREE.Mesh | null = null;
+  const syncBurst = (forceVisible: boolean) => {
+    const src = burstObject();
+    if (!src) return false;
+    if (!burstStandIn) {
+      burstStandIn = new THREE.Mesh(src.geometry, burstMaskMaterial);
+      burstStandIn.name = "hero post: stand-in for the logo";
+      burstStandIn.matrixAutoUpdate = false;
+      burstStandIn.matrixWorldAutoUpdate = false;
+      burstScene.add(burstStandIn);
+    }
+    if (burstStandIn.geometry !== src.geometry) burstStandIn.geometry = src.geometry;
+    burstStandIn.matrixWorld.copy(src.matrixWorld);
+    burstStandIn.visible = forceVisible || worldVisible(src);
+    burstStandIn.frustumCulled = forceVisible ? false : src.frustumCulled;
+    maskCamera.copy(camera as THREE.PerspectiveCamera, false);
+    maskCamera.updateMatrixWorld(true);
+    return true;
+  };
+  // THE WORLD's UP AS SEEN AT THE LOGO: its centre and a point above it projected; the step a tap in uv (pixel-true: aspect)
+  const upA = new THREE.Vector3();
+  const upB = new THREE.Vector3();
+  const burstDir = () => {
+    const src = burstObject();
+    if (!src) return;
+    if (!src.geometry.boundingBox) src.geometry.computeBoundingBox();
+    src.geometry.boundingBox!.getCenter(upA).applyMatrix4(src.matrixWorld);
+    upB.copy(upA).add(new THREE.Vector3(0, 100, 0));
+    upA.project(camera);
+    upB.project(camera);
+    const w = sceneTarget.width, h = sceneTarget.height;
+    let dx = (upB.x - upA.x) * w, dy = (upB.y - upA.y) * h;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) { dx = 0; dy = 1; } else { dx /= len; dy /= len; }
+    // the reach in pixels (a share of the height) ÷ the taps, back to uv. ⛔ A RENDER TARGET's uv runs DOWN the screen (ndc's y
+    // up): y negated — MEASURED, take 1 without it streaked the rays DOWN from the logo (the stills, 17 December 2026)
+    const px = (burstLength.value * h) / RAY_TAPS;
+    raysStep.value.set((dx * px) / w, (-dy * px) / h);
+  };
+  const raysPass = quad(
+    "hero post: the logo's rays",
+    Fn(() => {
+      const at = uv();
+      const sum = float(0).toVar();
+      const wt = float(1).toVar();
+      // ⛔ JITTERED (take 2; three's `radialBlur` does the same): each pixel's taps start up to one step along (interleaved
+      // gradient noise on the screen's pixel) — take 1's 32 even taps showed as stacked copies of the silhouette
+      const ign = float(52.9829189).mul(screenCoordinate.x.mul(0.06711056).add(screenCoordinate.y.mul(0.00583715)).fract()).fract();
+      Loop({ start: int(1), end: int(RAY_TAPS), type: "int", condition: "<" }, ({ i }) => {
+        // toward the logo: down the up direction from this pixel. ⛔ THE SOURCE IS THE LOGO's OWN LIGHT (take 2): the mask × the
+        // scene's luminance there, so its highlights throw the strongest streaks (shafts, not take 1's flat extruded block)
+        const q = at.sub(raysStep.mul(float(i).add(ign)));
+        sum.addAssign(texture(burstMaskTarget.texture, q).r.mul(luminance(texture(sceneTarget.texture, q).rgb).clamp(0, 2)).mul(wt));
+        wt.mulAssign(burstDecay);
+      });
+      const off = float(1).sub(texture(burstMaskTarget.texture, at).r);
+      return vec4(burstColor.mul(sum.mul(burstRays).mul(burstLevel).mul(off).div(float(RAY_TAPS / 4))), 1);
+    })(),
+  );
+  let burstWarmed = false;
+  let burstWarming = false;
+  /** the burst's warm-up threw: not tried again (the bursts then never draw; listed in `info.failed`) */
+  let burstFailed = false;
+
   // 4. THE COMPOSITE — the 9 November formula's opaque case, in LINEAR: three's own output pass converts it.
   // ⛔ NOT STRAIGHT TO THE CANVAS (the ~1 ms saving, Carl's "do the savings now", 14 December 2026 — FOUND AT THE SOURCE,
   // not taken): a canvas pipeline's key reads the renderer's LIVE output colour space and sample count when it is built
@@ -376,7 +502,10 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
       const c = texture(sceneTarget.texture, uv());
       const g = texture(glowTarget.texture, uv()).rgb.mul(glowOn);
       const t = max(texture(trailB.texture, uv()).rgb.sub(c.rgb), vec3(0)).mul(trailOn);
-      const add = g.add(t);
+      // ⛔ THE LOGO's BURST (header, 10): the glow from within (a screen blend over the logo's own pixels) and the rays
+      const within = burstColor.mul(burstGlow).mul(burstLevel).mul(texture(burstMaskTarget.texture, uv()).r).mul(vec3(1).sub(c.rgb.clamp(0, 1)));
+      const b = within.add(texture(raysTarget.texture, uv()).rgb).mul(burstOn);
+      const add = g.add(t).add(b);
       const m = max(add.r, max(add.g, add.b)).clamp(0, 1);
       return vec4(c.rgb.add(add), c.a.add(m.mul(c.a.oneMinus())).clamp(0, 1));
     })(),
@@ -398,6 +527,8 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
     bright.setSize(rx, ry);
     maskTarget.setSize(rx, ry);
     trailMaskTarget.setSize(rx, ry);
+    burstMaskTarget.setSize(rx, ry);
+    raysTarget.setSize(rx, ry);
     glowTarget.setSize(rx, ry);
     for (let i = 0; i < N_MIPS; i++) {
       horizontal[i].setSize(rx, ry);
@@ -466,14 +597,15 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
     }
   };
 
-  const info: HeroPostInfo = { warmed: false, warmMs: -1, failed: [], coldSkips: 0, frames: 0, trailFrames: 0, size: [w0, h0], dead: null };
+  const info: HeroPostInfo = { warmed: false, warmMs: -1, failed: [], coldSkips: 0, frames: 0, trailFrames: 0, burstFrames: 0, burstColdSkips: 0, size: [w0, h0], dead: null };
 
   const plain = () => renderer.render(scene, camera);
 
-  const throughPost = (parts: { glow: boolean; trails: boolean }) => {
+  const throughPost = (parts: { glow: boolean; trails: boolean; burst?: boolean }) => {
     fit();
     const bound = renderer.getRenderTarget();
     const trails = parts.trails && syncTrail(false);
+    const burst = !!parts.burst && burstWarmed && syncBurst(false);
     try {
       // 1. the scene, at the top level
       renderer.setRenderTarget(sceneTarget);
@@ -500,7 +632,17 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
         renderer.setRenderTarget(trailB);
         drawQuad(trailPass);
       }
+      if (burst) {
+        // 8. the logo's mask; 9. the rays
+        renderer.setRenderTarget(burstMaskTarget);
+        withClearZero(() => renderer.render(burstScene, maskCamera));
+        burstDir();
+        renderer.setRenderTarget(raysTarget);
+        drawQuad(raysPass);
+        info.burstFrames++;
+      }
       // 4. the composite, through three's own output pass
+      burstOn.value = burst ? 1 : 0;
       glowOn.value = parts.glow ? 1 : 0;
       trailOn.value = trails ? 1 : 0;
       renderer.setRenderTarget(bound);
@@ -518,9 +660,37 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
     }
   };
 
+  // the burst's mask, warmed apart (header, 8): the stand-in shown for the gather only, against its own target
+  async function warmBurst() {
+    burstWarming = true;
+    const bound = renderer.getRenderTarget();
+    try {
+      fit();
+      if (!syncBurst(true)) return;
+      renderer.setRenderTarget(burstMaskTarget);
+      const p = withClearZero(() => renderer.compileAsync(burstScene, maskCamera));
+      renderer.setRenderTarget(bound);
+      syncBurst(false);
+      await p;
+      burstWarmed = true;
+    } catch (e: unknown) {
+      burstFailed = true;
+      info.failed.push(`the logo's mask: ${String(e).slice(0, 120)}`);
+    } finally {
+      renderer.setRenderTarget(bound);
+      burstWarming = false;
+    }
+  }
+
   return {
     draw(on, parts = { glow: true, trails: false }) {
-      if (!on || info.dead || (!parts.glow && !parts.trails)) {
+      // ⛔ THE BURST's MASK WARMED once the logo exists (header, 8): started from the first frame that has it
+      if (!burstWarmed && !burstWarming && !burstFailed && burstObject()) void warmBurst();
+      if (parts.burst && !burstWarmed) {
+        info.burstColdSkips++;
+        parts = { ...parts, burst: false };
+      }
+      if (!on || info.dead || (!parts.glow && !parts.trails && !parts.burst)) {
         trailLive = false;
         return plain();
       }
@@ -567,12 +737,24 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
       } else info.failed.push("the blobs' mask: no blobs' mesh");
       at(trailB, () => renderer.compileAsync(trailPass.holder, trailPass.q.camera), trailPass.q.name);
       at(trailA, () => renderer.compileAsync(trailCopy.holder, trailCopy.q.camera), trailCopy.q.name);
+      at(raysTarget, () => renderer.compileAsync(raysPass.holder, raysPass.q.camera), raysPass.q.name);
       at(null, () => renderer.compileAsync(composite.holder, composite.q.camera), composite.q.name);
       await Promise.all(builds);
       info.warmMs = Math.round(performance.now() - t0);
       info.warmed = true;
     },
     trails: { lay },
+    burst: {
+      level: burstLevel,
+      glow: burstGlow,
+      rays: burstRays,
+      length: burstLength,
+      decay: burstDecay,
+      color: burstColor,
+      get warmed() {
+        return burstWarmed;
+      },
+    },
     trailFrame(dt) {
       const k = Math.max(0, dt) * 60;
       damp.value = Math.pow(HERO_TRAILS.damp, k);
@@ -587,13 +769,14 @@ export function createHeroPost(renderer: WebGPURenderer, scene: THREE.Scene, cam
     get info() {
       return { ...info, size: [sceneTarget.width, sceneTarget.height] as [number, number] };
     },
-    targets: { scene: sceneTarget, mask: maskTarget, trailMask: trailMaskTarget, trail: trailB },
+    targets: { scene: sceneTarget, mask: maskTarget, trailMask: trailMaskTarget, trail: trailB, burstMask: burstMaskTarget, rays: raysTarget },
     dispose() {
       // ⛔ every target and material is ours to free (9 November: `RenderPipeline.dispose()` freed only its quad)
-      for (const t of [sceneTarget, maskTarget, bright, glowTarget, ...horizontal, ...vertical, trailMaskTarget, trailA, trailB]) t.dispose();
+      for (const t of [sceneTarget, maskTarget, bright, glowTarget, ...horizontal, ...vertical, trailMaskTarget, trailA, trailB, burstMaskTarget, raysTarget]) t.dispose();
+      burstMaskMaterial.dispose();
       for (const m of maskMaterials.values()) m.dispose();
       trailMaskMaterial.dispose();
-      for (const p of [...passes, { q: composite }, { q: trailPass }, { q: trailCopy }]) (p.q.q.material as THREE.Material).dispose();
+      for (const p of [...passes, { q: composite }, { q: trailPass }, { q: trailCopy }, { q: raysPass }]) (p.q.q.material as THREE.Material).dispose();
     },
   };
 }

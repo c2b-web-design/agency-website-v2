@@ -537,6 +537,60 @@ export function highPoseAt(s: number): Shot1Pose {
   return poseLooking([t[0] + off[0], t[1] + R * Math.sin(a), t[2] + R * Math.cos(a)], t, SHOT1.fov);
 }
 
+/**
+ * ⛔ THE ARC AND RISE TO THE HIGH VIEW — THE STATIC SHOT's MOVE (Carl, 17 December 2026; D-101). Carl: *"i liked the R to L pan
+ * but we can execute it in a different way."* … *"When the Logo is wobbling. i want you to arc and rise at the same time to the
+ * high shot position."* — the cut to the high view REPLACED by a move into it.
+ * - THE PATH: about the HIGH VIEW's aim point (HOME's, `SHOT1.home.target`), in spherical terms from there: from the static
+ *   shot (`DRY_SHOT`: 5.51 m out, 33.5° to the RIGHT, 4.9° up) to the high view (`highPoseAt(0)`: 5.82 m, 0°, 53.9° up) — the
+ *   distance, the turn (right to centre: Carl's R to L) and the rise ALL on the one progress, so it arcs and rises at once. The
+ *   AIM carried from the static shot's look-at point (on its line, at its distance from the pivot) to the pivot, on the same
+ *   progress: the first frame IS the static shot, the last IS the high view (no jump at either end). 45° throughout.
+ * - TIMING (the Builder's, take 1): from the TOUCHDOWN (the wobble's start; `LAND_WOBBLE`, 2 s) to the moment the cut to the
+ *   high view came (`highCutAfterLandS()`, 8.6 s: one source with the spotlight, timed out of the high view there), the raised
+ *   cosine (`shot1Ease`, from rest to rest); then the high view as before — held `holdS`, down onto HOME.
+ */
+export function arcToHighPoseAt(s: number): Shot1Pose {
+  const c = Math.min(1, Math.max(0, s));
+  const end = highPoseAt(0), a = dryPose();
+  const P = end.target;
+  const rel = (q: readonly number[]) => {
+    const d = [q[0] - P[0], q[1] - P[1], q[2] - P[2]];
+    const r = Math.hypot(d[0], d[1], d[2]);
+    return { r, az: Math.atan2(d[0], d[2]), el: Math.asin(d[1] / r) };
+  };
+  const r0 = rel([a.x, a.y, a.z]), r1 = rel([end.x, end.y, end.z]);
+  const r = r0.r + (r1.r - r0.r) * c, az = r0.az + (r1.az - r0.az) * c, el = r0.el + (r1.el - r0.el) * c;
+  const pos = [P[0] + r * Math.cos(el) * Math.sin(az), P[1] + r * Math.sin(el), P[2] + r * Math.cos(el) * Math.cos(az)];
+  // the static shot's look-at point at its distance from the pivot, carried to the pivot
+  const look = [a.target[0] - a.x, a.target[1] - a.y, a.target[2] - a.z];
+  const len = Math.hypot(look[0], look[1], look[2]);
+  const a0 = [a.x + (look[0] / len) * r0.r, a.y + (look[1] / len) * r0.r, a.z + (look[2] / len) * r0.r];
+  return poseLooking(pos, [0, 1, 2].map((i) => a0[i] + (P[i] - a0[i]) * c), DRY_SHOT.fov);
+}
+
+/**
+ * ⛔ THE LOGO's BURSTS — FROM WITHIN, AT THE DARK MOMENTS (Carl, 17 December 2026; D-101; `hero-post.ts` 8–10,
+ * `live-work/structural-note-logo-bursts-17-december.md`). Carl: *"Its risen on its plinth, like a gold medal winning athlete.
+ * Nothing external does it, its purely internal, it comes from within, like a beaming smile. If the rays can go into the sky
+ * that would be netter. 2, for the dark moments. gold-white in colour."*
+ * - THE WINDOWS, seconds after the TOUCHDOWN (one source with the camera's moves): MEASURED where the gold is dark
+ *   (`live-work/scripts/hero-gold-dark-moments-17-december.mjs`, the logo's own pixels' mean luminance, 0–255, as shown): the
+ *   ARC +2.2 → +5.5 s (lowest 32 at +3.1; lit 78–94), the DESCENT +11.4 → +13.5 s (~40). Each burst spans its dark moment.
+ * - THE ENVELOPE: sin² across the window (from nothing, to full at its middle, to nothing: no pop, rule 16). Take 1.
+ */
+export const LOGO_BURSTS = [
+  { fromS: 2.2, toS: 5.5 },
+  { fromS: 11.4, toS: 13.5 },
+] as const;
+/** the bursts' envelope (0–1) `s` seconds after the touchdown */
+export function logoBurstAt(s: number): number {
+  for (const b of LOGO_BURSTS) {
+    if (s > b.fromS && s < b.toS) return Math.sin((Math.PI * (s - b.fromS)) / (b.toS - b.fromS)) ** 2;
+  }
+  return 0;
+}
+
 /** shot 6's move at its progress s (0 = shot 6, 1 = the mirror) */
 export function plinthMovePoseAt(s: number): Shot1Pose {
   const c = Math.min(1, Math.max(0, s));
