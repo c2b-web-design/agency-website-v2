@@ -2106,8 +2106,24 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
    * of shot 6's frame (its hem must clear the frame's top: ~74 cm more rise than depth gain buys; at 45° the hem gains on
    * the frame's top ~0.66 cm per cm back from that camera, so out at ~60% of the way). ⚰️ Was: faded out over
    * `circle.fadeOutS` 1.2 s in place (take 4, 26 November). Distance and time: the Builder's, take 1.
+   * ⛔ A GENTLE, STEADY RISE UNTIL IT IS OUT OF SHOT (Carl, 18 December 2026; D-101). Shot 6 is deleted, so the static shot
+   * and the arc to the high view now SEE the whole exit; take 1 eased in ONLY (1 − cos over 2.5 s), still accelerating as
+   * it left — ~1.6× its average speed at the end. Carl: *"it rises gently and just before its out of the new shot it appears
+   * to shoot off quickly. Just have it continue the gentle rise until its out of shot."* So the hand's speed ramps from rest
+   * over `rampS` (a raised cosine) to `cruiseCmS` and HOLDS it — no acceleration after the ramp — for `distanceCm`, solved
+   * from the edit so the cloth has left the frame before it is laid asleep (the edit is fixed, as every shot is: see D-101,
+   * 18 December). The line (45°, back) unchanged; ⚰️ take 1's `seconds: 2.5`, `distanceCm: 350`.
    */
-  const CLOTH_EXIT = { distanceCm: 350, angleDeg: 45, seconds: 2.5 } as const;
+  const CLOTH_EXIT = { distanceCm: 900, angleDeg: 45, rampS: 1.5, cruiseCmS: 120 } as const;
+  /** the hand's distance along the exit (cm) `t` s after it began: the raised-cosine ramp to the cruise, then the cruise */
+  const clothExitCm = (t: number) => {
+    const { rampS: T, cruiseCmS: v } = CLOTH_EXIT;
+    if (t <= 0) return 0;
+    if (t < T) return (v / 2) * (t - (T / Math.PI) * Math.sin((Math.PI * t) / T));
+    return (v * T) / 2 + v * (t - T);
+  };
+  /** the exit's whole length (s) */
+  const clothExitS = CLOTH_EXIT.rampS + (CLOTH_EXIT.distanceCm - (CLOTH_EXIT.cruiseCmS * CLOTH_EXIT.rampS) / 2) / CLOTH_EXIT.cruiseCmS;
   /** where the cloth was hung (the hand, cm): the exit's start */
   let hungZ = 0;
   let hungY = 0;
@@ -4025,12 +4041,14 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       if (circlePlan && !Number.isNaN(circleAt)) {
         const outAt = circleAt + circlePlan.seconds - circle.fadeOutLeadS;
         // ⛔ 11 December 2026 s2: LIFTED OUT back at 45° (`CLOTH_EXIT`), no longer faded (⚰️ `circle.fadeOutS`)
-        const u = (emitT - outAt) / Math.max(0.01, CLOTH_EXIT.seconds);
+        // ⛔ 18 December 2026: the gentle ramp, then the steady cruise until out of shot (`CLOTH_EXIT`, `clothExitCm`)
+        const t = emitT - outAt;
+        const u = t / clothExitS;
         if (u > 0 && !departed) {
-          const e = 1 - Math.cos((Math.min(1, u) * Math.PI) / 2); // ease in only
+          const d = clothExitCm(Math.min(t, clothExitS));
           const a = (CLOTH_EXIT.angleDeg * Math.PI) / 180;
-          handCm = hungZ - CLOTH_EXIT.distanceCm * Math.cos(a) * e;
-          handYCm = hungY + CLOTH_EXIT.distanceCm * Math.sin(a) * e;
+          handCm = hungZ - d * Math.cos(a);
+          handYCm = hungY + d * Math.sin(a);
         }
         if (u >= 1 && !departed && !cloth.asleep) {
           op = 0;
