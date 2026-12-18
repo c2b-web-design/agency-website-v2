@@ -54,7 +54,8 @@ people quietly stop completing.
 
 ### Read before touching anything — about 8,000 words with the handoff
 
-⚠ Measured 26 October 2026: **8,002 words** including a 1,278-word handoff. ⛔ **Keep it there:
+⚠ Measured 18 December 2026: **7,160 words** including a 1,030-word handoff — pruned that day from 8,814 on
+Carl's word (26 October: 8,002). ⛔ **Keep it under 8,000:
 run the sprint boundary when a sprint closes** (`handoff-protocol.md`), and put new detail in
 `decisions.md` / `review-log.md`, not `current-sprint.md`.
 
@@ -62,8 +63,9 @@ run the sprint boundary when a sprint closes** (`handoff-protocol.md`), and put 
 - `project-intelligence/open-defects.md` — live product faults awaiting action
 - `project-intelligence/active-sprints/current-sprint.md` — current scope and blockers
 - `project-intelligence/ai-system/context-rules.md` — **the RULES.** Rules 1–9, the status system,
-  compression, file integrity, session protocol. Its ⚠⚠ sections are one-line rules followed by
-  long worked cases: read the rule; the case is for when you need the why.
+  compression, file integrity, session protocol. Its ⚠ / ⚠⚠ sections hold the rules only; their
+  worked cases, for when you need the why, are in `ai-system/context-rules-worked-cases.md` (moved
+  there verbatim 18 December 2026) — not required reading.
 
 ### Consult when the question arises
 
