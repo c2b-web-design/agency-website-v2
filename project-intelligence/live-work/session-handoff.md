@@ -1,67 +1,91 @@
-# Session Handoff — 18 December 2026 (Friday) → next session. THE GOLD's DARK FACE FIXED; THE CLOTH's EXIT SMOOTH; THE RESIZE FAULT FIXED; THE REQUIRED READING PRUNED
+# Session Handoff — 18 December 2026 (Friday, session 2) → next session. THE FOUR SEATS RE-SHAPED; CS CONNECTED TO THE PC; THE TOOLBOX STARTED
 
-⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces 17 December's (overwritten as this was written).
+⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces session 1's handoff (overwritten as this was written).
 Delete it at the end of the session that reads it, once its replacement is written.
 
-**The record:** D-101, every entry dated 18 December 2026 (the tail of `decisions.md`). Carl, at the end, of the two open
-items: *"thats for the next session."*
+**The record:** **D-109** (new, the tail of `decisions.md`): every decision of this session, Carl's words verbatim.
+The workshop record (`live-work/references/workshop-template-and-client-delivery.md`) gained two sections at its end:
+**"The toolbox"** and **"The build archive and the PC clean-up"**. No site code was touched; the hero work was PARKED for the
+session (Carl: *"that work is parked for this session. We will talk about the 4 seats."*).
 
 ## WHERE THINGS STAND
 
-**Everything committed and pushed; `main` = `origin/main`.** Today's commits:
-- `f844261` — the RESIZE FAULT fixed (`hero-wet-floor.ts` `fit`: the reflector's target sized and rebuilt before the
-  frame; Carl's overlay twice, "Destroyed texture … used in a submit"; Carl after: *"No issues"*), and the STREAK BURSTS
-  REMOVED (`hero-post.ts` back to `3f99b4c`).
-- `a239874` — THE GOLD's DARK FACE on the arc and the descent FIXED: a tilted copy of the judging studio BLENDED into the
-  gold's reflection (`hero-direction.ts` `GOLD_TURN`, `hero-scene.ts`; the bench folder "Gold's studio (dark moments)").
-  The whole move now ≥ 73 brightness (was 32 at the worst). Carl: *"the logo dark face has been fixed"* (progress, not
-  approval).
-- `f5b905f`, `d2a36ff` — THE CLOTH's EXIT: a gentle ramp to a steady 120 cm/s, no acceleration; out of frame at +4.1 s
-  after the landing, asleep at +6.25 s (600 cm, solved from the edit). Carl: *"That look a lot better and smoother."*
-- `ce8a528`, `a783748` — THE REQUIRED READING PRUNED, 8,814 → 7,160 words: `context-rules.md`'s worked cases moved
-  VERBATIM to `ai-system/context-rules-worked-cases.md`; the hero row of `current-sprint.md` moved VERBATIM to
-  `archive/sprint-3-detail.md`; CLAUDE.md's two stale lines made true (unlocked on Carl's word, relocked, probed).
+- **Uncommitted (Carl commits when he says):** `decisions.md`, `ai-system/ai-roles.md`, `ai-system/strategist-role.md`,
+  `active-sprints/current-sprint.md`, the workshop record, and this handoff (force-add it, `git add -f`).
+- **The seats (D-109):** **CS** = coordinator and project manager of the business (admin, email, research; where the
+  conversation starts; its memory its own). **CA** = the building side, a second pair of eyes, called for NEW builds (a tweak
+  goes without it unless the problem becomes elusive; tokens weigh). **CB** = where Carl works most; **total writing control
+  of the repository**; anything ON the site, beyond code, is the Builder's. **CD** = Carl's sketchpad (the client flow: CS
+  researches → Carl sketches in CD → the client's wants → Carl and CB discuss and build). Less governance: a framework, less
+  rigid; enforced controls stay, prose shrinks.
+- **CS IS CONNECTED TO THE PC (tested tonight):** `claude remote-control`, run by Carl in a terminal in
+  `C:\Users\Carl Buckley\C2B-Strategist\business-decisions`. The app's approval card was auto-declined three times; the
+  terminal route worked. **Blind test PASSED** (CS wrote a line Carl did not tell CB: *"Mary had a little lamb."*). In that
+  folder **only CS writes; CB and CA read only** (Carl). **The connection is NOT running now** (the terminal was closed).
 
 ## NEXT (Carl's order)
 
-1. **Price the gold fix** (D-108): its frame cost in the Inspector (`/proto/hero?inspector=1`) — one extra reflection
-   lookup on the gold's pixels while the blend is above 0 — and **look at it with post-processing on** (every trace
-   today ran with post off).
-2. **The night sky's stars** — Carl's call. The 16 December decision was *"god rays … if not, the stars"*; god rays are now
-   DISCARDED, so whether the stars follow is open.
+1. **19 December, session 1:** the night sky's **stars**, then **price the gold fix** (D-108: the Inspector,
+   `/proto/hero?inspector=1`, and a look with post-processing on).
+2. **19 December, session 2: CS's SETUP.** CB writes CS's Instructions as a **signpost** (short, read first, pointing to files
+   that hold the detail: protocols, how we work, the filing system, how email is sent), from `strategist-role.md` as the source
+   — ⚠ **start from CS's LIVE Instructions**, which CS already edited at Carl's request (its first line: read the latest
+   handoff in the Project's `handoffs` folder). Settle in the setup:
+   - What CS may DO itself through connectors and what it only DRAFTS (sending email; client-facing = outward, irreversible).
+   - The template line → the workshop model (*"We don't do templates"*; CS's memory already has it right).
+   - "Starting point for everything" vs "Carl decides"; the "PM" moved from CA to CS (amend `architect-role.md`, the README's
+     "How work moves", CLAUDE.md's workflow: NOT in scope tonight; CLAUDE.md permanently protected).
+   - A decision reaches a FILE as it lands (CS's chat runs for weeks and is compacted); new files on Carl's word ("make an
+     email file"); the client email list lives on the PC (Remote Control stores the transcript on Anthropic's servers).
+   - **The connection:** the test's second half (CS lists `agency-website-v2` and must FAIL) is NOT YET RUN; keep it alive
+     (a standalone PowerShell, normal not admin; starting with Windows); start it ONE LEVEL UP (`C2B-Strategist`) so CS also
+     reaches `outreach/`; CB's own deny rule for that folder (Write/Edit only, not the shell) — Carl's call.
+   - **Two `business-decisions` exist** (the Project's own files AND the PC folder): pick ONE live home.
+3. **CS's July work** (`C2B-Strategist\outreach\`, 26 July: prospecting and site assessment; 19 items all pending): Carl's
+   method — CS answers fresh first, then reads July, compares, updates, rewrites the README.
+4. **CS's governance review: in a couple of weeks** (not straight after the setup).
 
 ## OPEN, CARL's
 
-- The dev cache's 404 on `/proto` at the first start: it did NOT happen today (two starts). The fix stays Carl's choice.
-- From 16 December, still as left: the bays' brightness, the ceiling ring's colour, the radial reveal's appropriateness.
-- `Videos\hero-rain-to-high-17-december.mp4` (the OLD drying shot and shot 6): Carl's to keep or delete.
-- The VS Code voice call: worked once at 12:59, then 12 further `voice_call` messages were logged as received with no
-  response or error (extension 2.1.352). Carl may report it with `/feedback`; voice works for him in the desktop app and
-  Chrome.
+- **The GitHub connection** (parked: *"i will come back to the github connebtion"*). Carl then checked: CS gets a **file
+  picker, READ ONLY** — he ticks the files and sections CS may see. Open: which to tick for the review; whether a ticked file
+  is a snapshot or follows later commits.
+- How CS's Instructions phrase CB's writing control (*"Not yet, note it."*).
+- CB's proposal, unanswered: record the direct routes between seats as a list, each opened or closed by Carl.
+- The structure inside the business-decisions home (*"at a later date"*).
+- **Lock and test `ai-roles.md` and `strategist-role.md`** — open in `chunk-scope.json`; Carl: *"lock and test when i ask you to."*
+- Carried from session 1: the dev cache's 404; the bays' brightness, the ring's colour, the radial reveal; the 17 Dec video;
+  the VS Code voice call.
 
-## CORRECTIONS / RULES THIS SESSION (in D-101 or memory)
+## RAISED, NOT RECORDED (in chat only — Carl's brainstorm, still moving)
 
-- ⛔ **GOD RAYS DISCARDED** (Carl: *"discard the godrays"*); the camera-through-the-rays idea dead with them.
-- ⛔ **IT WAS THE CLOTH, NOT THE LOGO** that flew off and disappeared after the landing (Carl corrected 17 December's
-  record). Fixed by the steady exit above.
-- ⛔ **NEXT.JS STAYS ON 16.2.5 UNTIL THE SITE IS FINISHED** (Carl); the overlay's "(stale)" badge is not an issue.
-- ⛔ **CHECK `.claude/protected-files.json` BEFORE NAMING FILES FOR SCOPE.** The Builder asked to open four files as "outside
-  the open scope"; CLAUDE.md is PERMANENTLY PROTECTED and the guard refused it. The ask has to say *permanently protected*,
-  the reason and the risk — Carl then authorised it separately.
-- **MEASURE, DON'T REASON, A REFLECTION's DIRECTION.** The gold's tilt was reasoned one way and recorded another way the day
-  before; a held sweep of five tilts settled it, and showed the right tilt follows the camera. Take 1 (easing the ANGLE)
-  made new dips through the middle angles; blending at a fixed angle did not.
-- **The Strategist and the Designer live in the desktop app**; Carl brainstorms the business with them by voice. ⚠ The
-  Builder said business planning is not recorded here — WRONG: the site-completion plan (the workshop, the storeroom, the
-  governance review before the first clone) is in `live-work/references/workshop-template-and-client-delivery.md`. Carl:
-  it is recorded here *"at this stage, it will be mobed to the Strategist."*
+**THE HOUSE OF CARDS** (from MotionSites' orbit sphere, studied as technique: flat cards on a Fibonacci sphere, drag with
+damping, raycast picking, a camera fly-in through the shell; the video showed one-sided cards). Carl's development: a house of
+cards, **photo on the front, a playing-card pattern on the back** (*"drive the point home"*); mouse interactions offered (the
+breath/proximity tremble, a Jenga pull = live physics, scrubbing a BAKED collapse like tape, knocking the table, the camera
+following the hand; phones have no hover); **a 3D object hidden inside, revealed by the collapse** (the hero's cloth-and-gold
+move again; warm its shader ahead); **rebuilt as a HOUSE** (cards fly to new slots; ~20 cards; four storeys = 26);
+**a real house photo projected onto the cards** (CB recommended projection over a 2D crossfade: §14a). Code base: threejs.org
+MIT examples; MotionSites' code only if Carl buys and CS reads the terms (Carl: start from working code, strip, go fast).
+
+## CORRECTIONS / RULES THIS SESSION (memory or D-109)
+
+- ⛔ **STAY IN YOUR LANE** — CB weighed the films' length for business visitors; Carl: *"Stay in your lane!"*, then *"i value
+  opinion but it helps to explain why and give reasons."* → in CS's lane lead with the record; an opinion only with reasons,
+  on C2B's real audience (businesses who sought this standard).
+- **TOOLS AVAILABLE, CB CHOOSES** — judge a tool for the warehouse, not only the site (TypeGPU). Reference sites = vocabulary,
+  never their assets. Skills (`SKILL.md`) to package each technique AFTER mastering (the metal standard first).
+- **CARL LEARNS HTML/CSS NEXT** (a CSS bench, dials to move: *"a chord progression you cant hear"*).
+- CB was wrong twice and corrected: *"CS cannot see the repo"* (it can, if Carl connects it); CS's Pinned area (pinning
+  only keeps a file at the top).
+- **The order after the site:** finished → mastered → techniques packaged as skills → governance → Next.js update → extraction
+  (+ CB's temporary hat: the build material archived OFF the PC, the rest deleted, each deletion confirmed) → the clone.
 
 ## STATE
 
-- **The dev server is RUNNING** (restarted after Carl's VS Code reload). Stop it if Carl says so.
-- **Uncommitted:** this handoff only (force-add it, `git add -f`).
-- **Scope** (`chunk-scope.json`): the Phase 5 files open as before; the four governance files of the prune LOCKED again and
-  probed (`_requiredReading18Dec`, `_claudeMdCount18Dec`).
-- **Today's scripts** (`live-work/scripts/`): `hero-resize-fault-18-december.mjs` (HOME / "label" / "throughout" modes),
-  `hero-gold-studio-tilt-18-december.mjs` (the sweep, or `track`), `hero-static-shot-exit-stills-18-december.mjs`,
-  `hero-cloth-exit-in-frame-18-december.mjs`.
+- **The dev server is NOT running.** No remote-control process is running.
+- **Outside the repo tonight:** `C:\Users\Carl Buckley\C2B-Strategist\business-decisions\` made (holds CS's test file);
+  `Downloads\Claude Setup.exe` moved to the Recycle Bin. Pro Tools update: FC's job (its notes: `C:\PTTemp`, the quoted MSI
+  command, Avid Effects separately; Carl deletes `C:\PTTemp` himself afterwards).
+- **Memory added:** `feedback_stay_in_your_lane.md`, `user_tools_available_builder_chooses.md`; updated: the learning and
+  Next.js notes.

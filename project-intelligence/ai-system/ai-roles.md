@@ -72,17 +72,21 @@ Carl refers to the seats by initials, most often when talking to one seat about 
 
 | Short | Seat | Surface |
 |---|---|---|
-| **PM/A** | Project Manager / Architect | Claude Code, read-only config. **`Bash` was allowed 12 Aug 2026 and denied again 13 Aug** |
+| **PM/A** (Carl now says **CA**) | Project Manager / Architect | Claude Code, read-only config. **`Bash` was allowed 12 Aug 2026 and denied again 13 Aug**. ⚠ **18 Dec 2026: the "PM" moves to CS; the Architect focuses on the building side, a second pair of eyes (D-109). The rest of this file not yet amended** |
 | **CB** | Claude Builder | Claude Code, this repository |
-| **CS** | Claude Strategist | A Claude Project, in the browser |
-| **CD** | Claude Design | Reached from within the Claude Projects menu. **Not yet in use** |
+| **CS** | Claude Strategist | A Claude Project named **"C2B Strategist"** (the only Project, dated 4 Oct), in the Claude desktop app (**Projects**). Carl talks with it by voice there. **Updated 18 Dec 2026 to the new Projects (the coordinator, beta):** the chats became threads; Instructions and 6 memory files in the Project's settings; **"Claude can use your Chrome"** listed in its context (Claude in Chrome, Carl's own browser and sign-ins) |
+| **CD** | Claude Design | The Claude desktop app's **Design** entry, its own item in the menu, separate from Projects. **Not yet in use** |
 
 Defined here so any session can decode them. **The governing documents use the full names**
 — the shorthand is Carl's working convenience, not a rename.
 
-⚠ **CS and CD are different surfaces.** CS is a Claude Project; CD is a separate tool
-reachable from within that menu system. They share a product, not a seat — do not treat
+⚠ **CS and CD are different surfaces.** CS is a Claude Project; CD is a separate tool with
+its own menu entry. They share a product (the Claude desktop app), not a seat — do not treat
 them as one.
+
+*Surfaces amended 18 December 2026 (session 2), from Carl's screenshot of the desktop app: CS
+was recorded as "in the browser" and CD as "reached from within the Claude Projects menu";
+both had moved.*
 
 ---
 

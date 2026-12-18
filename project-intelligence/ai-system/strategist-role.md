@@ -6,7 +6,8 @@ its output reaches the rest of the system.
 Companion to `ai-roles.md` (authority), `architect-role.md` (the PM/Architect's own
 orientation), and `handoff-protocol.md` (how work reaches the Builder). Written
 harness-agnostic per `ai-roles.md`: the role is defined by function, not by which product
-fills it. Currently filled by a Claude Project ("CP") in the browser.
+fills it. Currently filled by a Claude Project ("CP") in the Claude desktop app (amended 18
+December 2026; it was "in the browser").
 
 **Status: APPROVED — 29 July 2026.** Granted by Carl, as-is, without amendment. Drafted
 26 July; operated to from that date, and CS was briefed from it.

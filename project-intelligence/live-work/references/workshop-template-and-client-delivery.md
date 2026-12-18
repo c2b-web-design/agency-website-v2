@@ -588,3 +588,68 @@ audited); the Builder implements what Carl brings back.
   each program, not each call; its JavaScript and file / web / MCP calls run OUTSIDE the sandbox; not
   available in the VS Code panel. Whether the scope-guard hooks fire for edits made from inside a
   program is NOT tested.
+
+# ⛔ THE TOOLBOX — tools the blueprint holds, the Builder chooses — Carl, 18 December 2026
+
+> *"i do not mean for our site, i mean for future work. i would rather have a tool available and you
+> choose to use it than not have it at all."*
+
+**The principle:** a tool is judged for the warehouse (every future client), not only for the C2B
+site. Being IN the toolbox costs a client nothing; USING it on a build is the Builder's call and is
+priced when adopted (D-108). **When:** added as the blueprint is built (after mastering, the
+governance review and the Next.js update; D-109), so each is tested against the versions the clone
+ships with, and each is PROVEN on a small bench in the blueprint before its first client use.
+
+**The list:**
+- **TypeGPU** (Software Mansion; MIT; pre-1.0 when noted). TypeScript for WebGPU: shaders written in
+  TypeScript and translated to WGSL, GPU buffer layouts declared once as types and checked at both
+  ends. Joins three.js through `@typegpu/three` (a TypeGPU function becomes a TSL node in a material),
+  so choosing it for one job commits nothing else. **Its place: heavy GPU COMPUTE** (simulation, data
+  visualisation, many-point effects), where TSL's branches and loops have caught us before. NOT for
+  the C2B site: its compute (cloth, heat, rain, steam) is TSL, built, approved and priced. The bench
+  to prove it: a TypeGPU compute function driving a three.js material. Docs:
+  https://docs.swmansion.com/TypeGPU/ (Carl: *"yes"*, 18 December 2026, session 2.)
+- **Reference sites: 21st.dev, MotionSites** (Carl, 18 December 2026: *"that is what i mean by using sites
+  like these. What it gives is more choice for the client"*). A VOCABULARY, not a supplier: study how a
+  technique works (the orbit sphere: flat cards on a Fibonacci sphere, drag with damping, raycast to
+  pick, a camera fly-in through the shell), learn it on a bench, then build our own (*"i would never
+  copy something 100% and use it as my own, wheres the fun in that?"*). Their code only under a clear
+  licence, credit kept; their footage and assets never. What it gives: more techniques to offer each
+  client.
+- **Skills (`SKILL.md`)** (Carl, 18 December 2026: *"i dont know if skill.md is still a thing but it would
+  be part of our arsenal"*). Current: a skill is a folder whose `SKILL.md` holds a technique's know-how
+  (instructions, plus scripts and references), loaded ONLY when the job calls for it, so it costs
+  nothing until used. Carl's own `perspective-from-photograph` is one (also on his claude.ai Plugins
+  page as "Photo perspective solve"); skills sync between Claude Code and the desktop app; the Design
+  System artifact type ships with one. For the blueprint: each technique proven on a bench can be
+  packaged as a skill (how it works, its dials, its cost), and procedures now written as prose in the
+  governance could move into skills: the direction of *"less governance"* (D-109).
+  **When (Carl, 18 December 2026): *"after the site mastering in would make sense to go through techniques
+  and package them as we go on"*** → after mastering, technique by technique, from the MASTERED values.
+  First candidate: **the metal standard** (Carl, 15 October: *"the logo is it"*; the logo sets the METHOD,
+  settings tuned per object): reflection of a studio, no lamps, directed by turning the studio; the
+  approved objects' settings; the dome fix (a continuous studio); Neutral tone mapping (D-106); the costs
+  and traps paid for (the prefilter stall, three's program cache ignoring which texture, the WebGPU
+  polygon-offset key); the code and `/proto/logo` as its bench. Then the satin card face, the glass, the
+  neon, the camera moves.
+- **A CSS bench** (Carl, 18 December 2026: *"i think i should learn more about HTML/CSS capabilities"* →
+  *"Agreed. make a note of it"*). three.js is used sparingly (the visitor's cost, restraint, client
+  deadlines), so most of a client site is HTML/CSS. The bench shows modern CSS running with its dials,
+  for Carl to learn on and for clients to choose from: scroll-driven animation, View Transitions,
+  `@starting-style`; 3D transforms (`perspective`, `backface-visibility`), masks and clipping, blend
+  modes, backdrop blur; grid/subgrid, container queries, `oklch` colour. Not scheduled; Carl's to place.
+
+# ⛔ THE BUILD ARCHIVE AND THE PC CLEAN-UP — Carl, 18 December 2026
+
+> *"im giving you another temp hat to wear. lol when site files are extracted it should be scheduled
+> somewhere around there. theres a lot of video file and stuff we used to build the site. they shouldnt
+> be deleted but rounded up, possibly zipped and they can live somewhere off my pc. other stuff can be
+> deleted"*
+
+**Whose:** the Builder's (a temporary hat, D-109). **When:** around the extraction of the C2B site's
+files. **What:** (1) the material used to BUILD the site (videos, recordings, captures, renders, stills
+and the like, on the PC and in the repo's gitignored scratch) is ROUNDED UP, not deleted: gathered,
+possibly zipped, and kept OFF the PC (where: Carl's, later). (2) Everything else that is not needed is
+DELETED (old installers, leftovers, temporary files). Not the storeroom (that holds reusable elements)
+and not the workshop: an ARCHIVE of how the site was made. ⚠ Each deletion is listed to Carl and
+confirmed before it happens; the least destructive route first (the Recycle Bin).
