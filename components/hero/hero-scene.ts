@@ -2113,8 +2113,12 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
    * over `rampS` (a raised cosine) to `cruiseCmS` and HOLDS it — no acceleration after the ramp — for `distanceCm`, solved
    * from the edit so the cloth has left the frame before it is laid asleep (the edit is fixed, as every shot is: see D-101,
    * 18 December). The line (45°, back) unchanged; ⚰️ take 1's `seconds: 2.5`, `distanceCm: 350`.
+   * SOLVED (`live-work/scripts/hero-cloth-exit-in-frame-18-december.mjs`, stepped, the cloth's own pixels, 1401 × 695): its
+   * hem leaves the frame's top at +4.1 s after the landing (3.6 s into the exit, ~340 cm), falling smoothly (no jump) and
+   * never seen passing into the arches; `distanceCm` 600 lays it asleep at +6.25 s, 2.15 s later (⚰️ 900, provisional).
+   * ⚠ Solved for THIS edit at that viewport: a new camera path, or a much taller viewport, must re-run that measure.
    */
-  const CLOTH_EXIT = { distanceCm: 900, angleDeg: 45, rampS: 1.5, cruiseCmS: 120 } as const;
+  const CLOTH_EXIT = { distanceCm: 600, angleDeg: 45, rampS: 1.5, cruiseCmS: 120 } as const;
   /** the hand's distance along the exit (cm) `t` s after it began: the raised-cosine ramp to the cruise, then the cruise */
   const clothExitCm = (t: number) => {
     const { rampS: T, cruiseCmS: v } = CLOTH_EXIT;
