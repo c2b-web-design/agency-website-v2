@@ -11,9 +11,9 @@ import { BTN, Edges, FEEL, readPad, rigAt, stepRig, type Intent, type Rig } from
 import { createHeroScene, FLOOR_Y, FLOW_OPENING, FLOW_TIMES, HERO_ENVIRONMENTS, HOME, SUBTEXT_2D, type HeroEnvironment } from "./hero-scene";
 import { HERO_UNITS_PER_CM } from "./hero-frame";
 // ⛔ 10 December 2026: THE DIRECTED EDIT, played (the player, below) — its ONE SOURCE
-import { AFTERIMAGE, blobsArcAt, blobsHold1At, BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, HIGH_SHOT, highCutAfterLandS, highPoseAt, arcToHighPoseAt, logoBurstAt, dryPose, CLOTH_CLOSE, clothClosePose, EDIT, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
+import { AFTERIMAGE, blobsArcAt, blobsHold1At, BLOBS_MOVE, blobsMovePoseAt, blobsPoseAt, BLOBS_SHOT, cam2Pose, HIGH_SHOT, highCutAfterLandS, highPoseAt, arcToHighPoseAt, dryPose, CLOTH_CLOSE, clothClosePose, EDIT, RAIN_MOVE, rainMovePoseAt, shot1Ease, shot1PoseAt, SHOT1, SOLID_SHOT, solidPoseAt, type Shot1Pose } from "./hero-direction";
 import { RAIN_MAX_DROPS } from "./hero-rain";
-import { createHeroPost, HERO_BURST, HERO_GLOW, HERO_GLOW_RAMP_FROM, HERO_TRAILS, trailTailS, type HeroPost } from "./hero-post";
+import { createHeroPost, HERO_GLOW, HERO_GLOW_RAMP_FROM, HERO_TRAILS, trailTailS, type HeroPost } from "./hero-post";
 import { LOGO_OUTLINE } from "@/components/about/logo-mark-outline";
 
 /**
@@ -82,7 +82,6 @@ function restoreFolders(gui: GUI) {
  */
 const NEW_DIALS: Record<string, { tag: string; first: string }> = {
   " / Marble (spotlight example)": { tag: "16-dec-s2-plinth-edge", first: "plinth: edge softness (its coat's roughness)" },
-  " / Logo bursts (from within)": { tag: "17-dec-logo-bursts", first: "glow" },
 };
 const NEW_DIALS_KEY = "c2b-hero-bench-new-dials-v1";
 function openNewDials(gui: GUI) {
@@ -351,15 +350,6 @@ export default function HeroBench() {
       if (trailsNow.lay) trailsNow.lastLayT = t;
       return (trailsNow.active = trailsNow.lay || t - trailsNow.lastLayT < trailTailS());
     };
-    // ⛔ THE LOGO's BURSTS (`hero-direction.ts` `LOGO_BURSTS`, `hero-post.ts` 8–10; Carl, 17 December 2026): the envelope from the
-    // story's clock, seconds after the touchdown; `preview` holds a burst at full on the bench (Carl's dial, for tuning)
-    const burstNow = { level: 0, preview: false };
-    const burstState = () => {
-      const d = hero.direction;
-      const land = d.arrivalEndS + hero.circleInfo.landAt;
-      const env = d.storyStarted && Number.isFinite(land) ? logoBurstAt(d.storyT - land) : 0;
-      return (burstNow.level = burstNow.preview ? 1 : env);
-    };
     // THE FRAME's DRAW — the loop's, and the one a harness judging an effect must call (`__heroBench.draw`)
     const draw = () => {
       if (post && glowMode) {
@@ -381,9 +371,7 @@ export default function HeroBench() {
       post.trails.lay.value = trailsNow.lay ? 1 : 0;
       post.trailFrame(trailsNow.dt);
       const glow = postWindow();
-      const burstLevel = (post.burst.level.value = burstState());
-      const burst = burstLevel > 0;
-      return post.draw(glow || trails || burst, { glow, trails, burst });
+      return post.draw(glow || trails, { glow, trails });
     };
 
     // ⛔ THE GRID FLOOR — a GUIDE, bench only, drawn APART from the field (so nothing puddles into it) at the scene's
@@ -1223,7 +1211,7 @@ export default function HeroBench() {
       // ⛔ THE FOUNDATION's WARM-UP IN THE BACKGROUND, the loop running (`hero-post.ts`'s header: safe while drawing; the
       // window stays plain until it is done, the skips counted). Only when asked for (`?post=`)
       if (postMode !== "off") {
-        const p = createHeroPost(renderer, scene, camera, () => hero.text, () => hero.blobsView, FLOOR_Y, () => hero.logo);
+        const p = createHeroPost(renderer, scene, camera, () => hero.text, () => hero.blobsView, FLOOR_Y);
         post = p;
         if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as { __heroBench: object }).__heroBench, { post });
         // ⛔ THE GLOW's DIALS: the example's (`webgl_postprocessing_unreal_bloom`: threshold 0–1, strength 0–3, radius 0–1),
@@ -1253,18 +1241,6 @@ export default function HeroBench() {
           a.add(HERO_TRAILS, "fade", 0, 0.02, 0.0005).name("fade (lost a frame)");
           a.add(trailsNow, "burst").name("burst now (0 none)").listen().disable();
           a.add(trailsNow, "active").name("trails drawing").listen().disable();
-        }
-        // ⛔ THE LOGO's BURSTS' DIALS (17 December 2026; `HERO_BURST`, take 1; short names: long ones hide the slider)
-        if (gui) {
-          const b = gui.addFolder("Logo bursts (from within)");
-          b.add(p.burst.glow, "value", 0, 4, 0.01).name("glow");
-          b.add(p.burst.rays, "value", 0, 6, 0.01).name("rays");
-          b.add(p.burst.length, "value", 0.05, 1, 0.01).name("ray length");
-          b.add(p.burst.decay, "value", 0.8, 0.99, 0.001).name("ray fall-off");
-          const col = { color: HERO_BURST.color };
-          b.addColor(col, "color").name("colour").onChange((v: string) => p.burst.color.value.set(v));
-          b.add(burstNow, "preview").name("hold a burst on");
-          b.add(burstNow, "level", 0, 1).decimals(2).name("burst now").listen().disable();
         }
         // the Glow and Afterimage folders are made here, after `setupGui`: restored as Carl left them too
         if (gui) {

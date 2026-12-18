@@ -65,6 +65,8 @@ export type HeroWetFloor = {
   readonly background: THREE.Color;
   /** the background warm-up: the wet layer, and the logo into the reflection's target (its own pipeline) */
   warm(renderer: WebGPURenderer, scene: THREE.Scene, logo: THREE.Mesh | null, opaque: THREE.Material | null): Promise<void>[];
+  /** ⛔ THE TARGET SIZED BEFORE THE FRAME (18 December 2026; D-101): called each frame before the draw (`HeroScene.compute`) */
+  fit(renderer: WebGPURenderer): void;
   readonly info: { wet: number; drawn: boolean; size: [number, number] };
   dispose(): void;
 };
@@ -132,8 +134,32 @@ export function createHeroWetFloor(floorY: number, camera: THREE.Camera, backgro
   mesh.add(reflection.target);
   mesh.visible = false;
 
+  // ⛔ THE TARGET SIZED AND REBUILT BEFORE THE FRAME (18 December 2026; D-101). Carl's overlay, twice: "Destroyed texture …
+  // used in a submit" after the page changed size. MEASURED (`live-work/scripts/hero-resize-fault-18-december.mjs`, every
+  // resize at HOME, 6 errors in 3; its "label" mode names each GPU texture by the calls that made it):
+  //  - Three r185's reflector resizes its target to the drawing buffer × RES INSIDE the frame (`ReflectorNode.updateBefore` →
+  //    `_updateResolution`), after the marble (which reads this picture, `setLogoReflection`) has queued a draw with the OLD
+  //    texture. ⚰️ Take 1 sized it here first: the fault stayed, now on a texture of the NEW size —
+  //  - because a resize FREES the GPU texture, and the first thing to touch it in the frame is a draw that READS it: three
+  //    creates it then as a plain sampled texture (`Bindings.updateForRender`), and the reflector's render re-creates it as a
+  //    render target, destroying the one that draw had bound.
+  // So: sized here, before any draw, by three's own sum (`Math.round(buffer × RES)`, so its own resize finds nothing to do:
+  // `RenderTarget.setSize` returns early on an unchanged size), and — only when the size changed — REBUILT AS A RENDER
+  // TARGET at once (`renderer.initRenderTarget`), so no draw ever meets a freed picture. ⚠ Three's sum is copied, not asserted:
+  // if a three update changes it, the two disagree and the fault returns — the harness above finds that.
+  const fitSize = new THREE.Vector2();
+  const fit = (renderer: WebGPURenderer) => {
+    renderer.getDrawingBufferSize(fitSize);
+    const w = Math.max(1, Math.round(fitSize.x * RES));
+    const h = Math.max(1, Math.round(fitSize.y * RES));
+    if (target.width === w && target.height === h) return;
+    target.setSize(w, h);
+    renderer.initRenderTarget(target);
+  };
+
   let wetNow = 0;
   return {
+    fit,
     mesh,
     settings,
     update(delta, wet, d, keep = 0) {
@@ -180,8 +206,7 @@ export function createHeroWetFloor(floorY: number, camera: THREE.Camera, backgro
       if (logo) {
         // the target at the size the first wet frame will ask for (three's `_updateResolution`: the drawing buffer × RES),
         // so that frame does not reallocate it
-        const buffer = renderer.getDrawingBufferSize(new THREE.Vector2());
-        target.setSize(Math.max(1, Math.round(buffer.x * RES)), Math.max(1, Math.round(buffer.y * RES)));
+        fit(renderer);
         // the logo as the rain shows it: its OPAQUE material (the opening's fade is never reflected)
         const asLogo = <T>(call: () => T): T => {
           const keepMat = logo.material;

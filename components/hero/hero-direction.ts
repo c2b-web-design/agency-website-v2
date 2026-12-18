@@ -569,27 +569,10 @@ export function arcToHighPoseAt(s: number): Shot1Pose {
   return poseLooking(pos, [0, 1, 2].map((i) => a0[i] + (P[i] - a0[i]) * c), DRY_SHOT.fov);
 }
 
-/**
- * ⛔ THE LOGO's BURSTS — FROM WITHIN, AT THE DARK MOMENTS (Carl, 17 December 2026; D-101; `hero-post.ts` 8–10,
- * `live-work/structural-note-logo-bursts-17-december.md`). Carl: *"Its risen on its plinth, like a gold medal winning athlete.
- * Nothing external does it, its purely internal, it comes from within, like a beaming smile. If the rays can go into the sky
- * that would be netter. 2, for the dark moments. gold-white in colour."*
- * - THE WINDOWS, seconds after the TOUCHDOWN (one source with the camera's moves): MEASURED where the gold is dark
- *   (`live-work/scripts/hero-gold-dark-moments-17-december.mjs`, the logo's own pixels' mean luminance, 0–255, as shown): the
- *   ARC +2.2 → +5.5 s (lowest 32 at +3.1; lit 78–94), the DESCENT +11.4 → +13.5 s (~40). Each burst spans its dark moment.
- * - THE ENVELOPE: sin² across the window (from nothing, to full at its middle, to nothing: no pop, rule 16). Take 1.
- */
-export const LOGO_BURSTS = [
-  { fromS: 2.2, toS: 5.5 },
-  { fromS: 11.4, toS: 13.5 },
-] as const;
-/** the bursts' envelope (0–1) `s` seconds after the touchdown */
-export function logoBurstAt(s: number): number {
-  for (const b of LOGO_BURSTS) {
-    if (s > b.fromS && s < b.toS) return Math.sin((Math.PI * (s - b.fromS)) / (b.toS - b.fromS)) ** 2;
-  }
-  return 0;
-}
+// ⚰️ THE LOGO's BURSTS (`LOGO_BURSTS`, `logoBurstAt`; 17 December 2026, the streak version) REMOVED 18 December 2026 on Carl's
+// word (*"Remove the streak burst"*; god rays discarded the same day, D-101). The dark moments they spanned stay MEASURED in
+// D-101 (`live-work/scripts/hero-gold-dark-moments-17-december.mjs`: the arc +2.2 → +5.5 s after the touchdown, the descent
+// +11.4 → +13.5 s); the code is in `34784d9`.
 
 /** shot 6's move at its progress s (0 = shot 6, 1 = the mirror) */
 export function plinthMovePoseAt(s: number): Shot1Pose {

@@ -1,5 +1,10 @@
 # Structural note: the logo's light bursts and rays (17 December 2026; D-101)
 
+> ⚰️ **DISCARDED, 18 December 2026 (Carl).** God rays discarded (*"discard the godrays"*) and the streak version REMOVED
+> (*"Remove the streak burst"*): `hero-post.ts` back to `3f99b4c`, `LOGO_BURSTS` / `logoBurstAt` and the bench's dials gone; the
+> code is in `34784d9`. The problem it answered (the gold dark on the arc and the descent) is OPEN — D-101, 18 December.
+> Kept as the record; nothing below describes the code.
+
 Carl: *"Its risen on its plinth, like a gold medal winning athlete. Nothing external does it, its purely internal, it comes
 from within, like a beaming smile. If the rays can go into the sky that would be netter. 2, for the dark moments. gold-white
 in colour."* Then: *"yes, procedd then build it"*. That is the go for this note and the build. Written per CLAUDE.md 5a before

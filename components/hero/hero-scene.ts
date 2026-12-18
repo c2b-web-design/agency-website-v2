@@ -4336,6 +4336,8 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
       cloth.compute(renderer);
       steam.compute(renderer, scene, camera);
       logoHeat.compute(renderer);
+      // ⛔ the reflector's target sized before the draw (`HeroWetFloor.fit`, 18 December 2026: the resize fault)
+      wetFloor.fit(renderer);
       const ms = Math.round(performance.now() - tc);
       if (ms > (loadTimes.computeMaxMs ?? 0)) loadTimes.computeMaxMs = ms;
       // THE RAIN's STEP PROGRAM (`HeroRain.warm`) is built from its hit map, which arrives from the worker AFTER the logo
