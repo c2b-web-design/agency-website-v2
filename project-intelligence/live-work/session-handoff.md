@@ -53,7 +53,8 @@ session (Carl: *"that work is parked for this session. We will talk about the 4 
 - How CS's Instructions phrase CB's writing control (*"Not yet, note it."*).
 - CB's proposal, unanswered: record the direct routes between seats as a list, each opened or closed by Carl.
 - The structure inside the business-decisions home (*"at a later date"*).
-- **Lock and test `ai-roles.md` and `strategist-role.md`** — open in `chunk-scope.json`; Carl: *"lock and test when i ask you to."*
+- **`ai-roles.md` LOCKED and tested** (Carl: *"we wont need it for a while"*; the probe refused by the scope guard).
+  **`strategist-role.md` STAYS OPEN** for the CS setup (Carl: *"will be part of the 2nd session tomorrow"*).
 - Carried from session 1: the dev cache's 404; the bays' brightness, the ring's colour, the radial reveal; the 17 Dec video;
   the VS Code voice call.
 
