@@ -23,7 +23,7 @@ import { createHeroWetFloor, WET_FLOOR_LAYER, type HeroWetFloorSettings } from "
 import { faceMaps, landedMaps, type FaceRequest, type FaceResult, type FlowCheck, type FlowData, type InkGrid, type LandedRequest, type LandedResult, type MapsMessage, type MapsReply, type RunoffCheck, type RunoffData } from "./hero-maps.worker";
 import { GOLD_F0_LINEAR, LOGO_BLUE_DEFAULTS, LOGO_GOLD_DEFAULTS, LOGO_JUDGING_STUDIO, platinumBlueF0 } from "@/components/about/logo-mark-material";
 // ⛔ 10 December 2026: the directed move's length and the reveal's, ONE SOURCE with the bench and the player (pure)
-import { EDIT, HIGH_SHOT, highCutAfterLandS, SHOT1 } from "./hero-direction";
+import { EDIT, GOLD_TURN, goldTurnAt, HIGH_SHOT, highCutAfterLandS, SHOT1 } from "./hero-direction";
 
 /**
  * ⛔ THE HERO's SCENE — the marching scene, as the site will draw it (11 November 2026, session 1; D-101; the structural
@@ -723,7 +723,10 @@ const LIQUID = { roughness: 0.1, swellCm: 1.2, tilt: 0.35, scale: 0.045, drift: 
  * ⚠ The clear coat's LOBE stays (it is three's lighting model, not a node here); its reflections are switched with the
  * rest (`envNode` is emitted once per lighting context: 3 × the lookups).
  */
-type LogoGates = { dry: ReturnType<typeof makeFront>; ungated: ReturnType<typeof makeFront> };
+/** `goldTurn` (18 December 2026; `GOLD_TURN`, `hero-direction.ts`): the judging studio's tilt for the GOLD only — identity
+ *  outside the dark moments (the approved gold exactly: the null control) */
+const makeTurn = () => uniform(new THREE.Matrix4());
+type LogoGates = { dry: ReturnType<typeof makeFront>; ungated: ReturnType<typeof makeFront>; goldTurn: ReturnType<typeof makeTurn>; goldMix: ReturnType<typeof makeFront> };
 function logoMaterial(studio: THREE.Texture, front: ReturnType<typeof makeFront>, fill: ReturnType<typeof makeFront>, flow: FlowMap, courtyard: THREE.Texture, harden: ReturnType<typeof makeFront>, clock: ReturnType<typeof makeFront>, runoff: RunoffMap, wash: ReturnType<typeof makeFront>, judging: THREE.Texture, judgingSoft: THREE.Texture, logoLights: THREE.Light[], heat: HeroHeat, wetU: WetUniforms, dry: HeroDry, gates: LogoGates): MeshPhysicalNodeMaterial {
   // ⛔ PHYSICAL since the wet look (14 November 2026; `WET`): the clear coat is the physical model's; dry (coat 0) it draws as
   // the standard material did (the null control)
@@ -785,6 +788,8 @@ function logoMaterial(studio: THREE.Texture, front: ReturnType<typeof makeFront>
   const turn = uniform(new THREE.Matrix4().makeRotationFromEuler(m.envMapRotation));
   const reflected = pow4(roughness).mix(positionViewDirection.negate().reflect(normalView), normalView).normalize().transformDirection(cameraWorldMatrix);
   const lookDir = turn.mul(reflected);
+  // ⛔ THE GOLD's STUDIO TURNED AT THE DARK MOMENTS (`GOLD_TURN`, 18 December 2026): the gold's lookup only (below)
+  const goldLookDir = gates.goldTurn.mul(lookDir);
   const dryLeft = float(1).sub(dried);
   // …the courtyard while LIQUID, the studio once hard; the desk mark's JUDGING STUDIO where cooled (RAIN), the FEATHERED
   // softboxes (`judgingSoft`, `JUDGING_FEATHER`, 12 December 2026) back to the hard ones as the cloth dries it to GOLD
@@ -799,7 +804,12 @@ function logoMaterial(studio: THREE.Texture, front: ReturnType<typeof makeFront>
     If(rainOn, () => {
       cold.assign(pmremTexture(judgingSoft, look));
       If(dryOn, () => {
-        cold.assign(mix(cold, pmremTexture(judging, look), dried));
+        // the gold: the approved studio, BLENDED with the tilted one at the dark moments (`GOLD_TURN`; looked up only then)
+        const gold = pmremTexture(judging, look).toVar();
+        If(gates.goldMix.greaterThan(0), () => {
+          gold.assign(mix(gold, pmremTexture(judging, goldLookDir), gates.goldMix));
+        });
+        cold.assign(mix(cold, gold, dried));
       });
     });
     return mix(base, cold, cooled);
@@ -1501,6 +1511,9 @@ export type HeroScene = {
   compute(renderer: WebGPURenderer): void;
   /** ⛔ THE WARM-UP (`warmScene`; 16 November 2026): the story's later programs built in the background (the story does NOT wait for it), and its time (ms; −1 = not done) */
   readonly warmed: boolean;
+  /** ⛔ THE GOLD's STUDIO TURNED AT THE DARK MOMENTS (`GOLD_TURN`, 18 December 2026): the tilt (°, the take; the bench's dial),
+   *  `hold` (the blend full at the full tilt, for judging), and this frame's tilt and blend */
+  readonly goldStudio: { tiltDeg: number; hold: boolean; readonly nowDeg: number; readonly nowMix: number };
   readonly warmMs: number;
   /** the load's main-thread steps (ms): the logo's arrival, the warm-up's synchronous part, the worst GPU-step frame */
   readonly loadTimes: Record<string, number>;
@@ -1832,7 +1845,11 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   washShare.value = 0;
   // ⛔ THE LOGO's SWITCHES (`logoMaterial`'s header; 14 December 2026): the GOLD switch (set each frame in `update` from the
   // cloth's progress) and the A/B that forces every switch on (`ungated`: the maths as before, the same program)
-  const logoGates = { dry: makeFront(), ungated: makeFront() };
+  const logoGates = { dry: makeFront(), ungated: makeFront(), goldTurn: makeTurn(), goldMix: makeFront() };
+  logoGates.goldMix.value = 0;
+  // ⛔ THE GOLD's STUDIO TURNED (`GOLD_TURN`, 18 December 2026): the take's tilt (°), "hold" for the bench (blend full, the
+  // full tilt), and this frame's tilt and blend
+  const goldStudio = { tiltDeg: GOLD_TURN.tiltDeg as number, hold: false, nowDeg: 0, nowMix: 0 };
   logoGates.dry.value = 0;
   logoGates.ungated.value = 0;
   // the desk mark's judging studio, for the cooled metal (made once, on the CPU)
@@ -3824,6 +3841,15 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     // starts the moment the logo exists. ⛔ 16 November 2026 (Carl's opening, `OPENING`): the story starts when the
     // OPENING ends — the logo swivelled into the lean
     if (logo && opening.done) storyT += delta;
+    // ⛔ THE GOLD's STUDIO TURNED AT THE DARK MOMENTS (`GOLD_TURN`): seconds after the touchdown (the landing on the plinth:
+    // the arrival's end + the circle's landing, as `circleInfo.landAt`): the blend and the tilt; blend 0 outside the track
+    {
+      const land = arrival && circlePlan && !Number.isNaN(circleAt) ? arrival.duration + circleAt + circlePlan.seconds : Number.NaN;
+      const t = goldStudio.hold ? { mix: 1, angle: 1 } : goldTurnAt(storyT - land);
+      goldStudio.nowMix = logoGates.goldMix.value = t.mix;
+      goldStudio.nowDeg = goldStudio.tiltDeg * t.angle;
+      logoGates.goldTurn.value.makeRotationX(THREE.MathUtils.degToRad(goldStudio.nowDeg));
+    }
     if (logo && arrival && wasT <= arrival.duration) {
       arrival.at(Math.min(storyT, arrival.duration), logo.matrix);
       logo.matrixWorldNeedsUpdate = true;
@@ -4253,6 +4279,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     scene,
     camera,
     settings,
+    goldStudio,
     materials,
     setMaterial,
     setEnvironment,

@@ -574,6 +574,61 @@ export function arcToHighPoseAt(s: number): Shot1Pose {
 // D-101 (`live-work/scripts/hero-gold-dark-moments-17-december.mjs`: the arc +2.2 → +5.5 s after the touchdown, the descent
 // +11.4 → +13.5 s); the code is in `34784d9`.
 
+/**
+ * ⛔ THE GOLD's STUDIO TURNED AT THE DARK MOMENTS (18 December 2026; D-101). Carl, of the gold going dark on the arc and the
+ * descent: *"We should look at other options to solve the issue."* → the corners' route (`CORNER_LIGHT`, home §2/§3: *"the
+ * STUDIO drifts, not a lamp — metal is lit by what it reflects"*), recommended and *"build your recommendation"*. The gold
+ * mirrors ONLY the judging studio (`LOGO_JUDGING_STUDIO`), whose softboxes leave black gaps; as the camera rises the face
+ * mirrors a gap. So through the arc and the descent the STUDIO TILTS about the world's x (across the landed logo's face),
+ * bringing a softbox into the face's view, and back; the logo never moves. ONE SOURCE with the camera: seconds after the
+ * TOUCHDOWN.
+ * - MEASURED, NOT REASONED (`live-work/scripts/hero-gold-studio-tilt-18-december.mjs`: each tilt HELD through the whole move,
+ *   the logo's own pixels' mean luminance, 0–255, as shown; 0° = the approved gold): the arc +0.4 → +6.0 s dark at 0° (32–50),
+ *   lit at +40° (72–104); the high view 77 at 0° (no tilt better by much); the descent +11.2 → +12.4 s best at +40° (84–96),
+ *   +12.6 → +14.0 s best at +20° (91–112); HOME best at 0° (94). The right tilt FOLLOWS THE CAMERA, so no single tilt and
+ *   window serves: a TRACK, eased between keys by smoothstep (no pop, rule 16).
+ * - ⛔ BLENDED IN AND OUT, NOT TURNED THROUGH (take 2). ⚰️ Take 1 eased the ANGLE from 0 to full and back: MEASURED, the middle
+ *   angles (~10–25°) land in ANOTHER gap at those camera positions — new dips leaving the arc (+6.0 → +6.4 s: 52 → 41, where
+ *   0° reads 57–71) and entering the descent (+10.8 → +11.0 s: 40–46, 0° 67–74). So the gold's lookup is a BLEND of the
+ *   approved studio and the tilted one (`mixKeys`, 0–1: in over the arc's first second, out as the high view arrives; in on
+ *   the descent, out before HOME, 0 by +14.6 s), and the ANGLE (`angleKeys`, a share of `tiltDeg`) moves only while the blend
+ *   is full: 40° → 20° on the descent (+12.2 → +12.8 s, measured bright throughout, 94–106).
+ * - `tiltDeg`: the take's peak (the bench's dial scales the angle track). Take 1: 40°.
+ */
+export const GOLD_TURN = {
+  mixKeys: [
+    [0, 0],
+    [1.0, 1],
+    [5.6, 1],
+    [6.8, 0],
+    [10.6, 0],
+    [11.4, 1],
+    [13.8, 1],
+    [14.6, 0],
+  ] as readonly (readonly [number, number])[],
+  angleKeys: [
+    [12.2, 1],
+    [12.8, 0.5],
+  ] as readonly (readonly [number, number])[],
+  tiltDeg: 40,
+} as const;
+/** a key track at `s`: smoothstep between keys, the end values held outside them */
+function keysAt(k: readonly (readonly [number, number])[], s: number): number {
+  if (!(s > k[0][0])) return k[0][1];
+  for (let i = 1; i < k.length; i++) {
+    if (s < k[i][0]) {
+      const u = (s - k[i - 1][0]) / (k[i][0] - k[i - 1][0]);
+      return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * u * u * (3 - 2 * u);
+    }
+  }
+  return k[k.length - 1][1];
+}
+/** `s` seconds after the touchdown: the blend of the tilted studio into the gold (0–1) and the tilt as a share of `tiltDeg` */
+export function goldTurnAt(s: number): { mix: number; angle: number } {
+  if (!Number.isFinite(s)) return { mix: 0, angle: 1 };
+  return { mix: keysAt(GOLD_TURN.mixKeys, s), angle: keysAt(GOLD_TURN.angleKeys, s) };
+}
+
 /** shot 6's move at its progress s (0 = shot 6, 1 = the mirror) */
 export function plinthMovePoseAt(s: number): Shot1Pose {
   const c = Math.min(1, Math.max(0, s));

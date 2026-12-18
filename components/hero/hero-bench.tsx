@@ -82,6 +82,7 @@ function restoreFolders(gui: GUI) {
  */
 const NEW_DIALS: Record<string, { tag: string; first: string }> = {
   " / Marble (spotlight example)": { tag: "16-dec-s2-plinth-edge", first: "plinth: edge softness (its coat's roughness)" },
+  " / Gold's studio (dark moments)": { tag: "18-dec-gold-studio", first: "tilt (°)" },
 };
 const NEW_DIALS_KEY = "c2b-hero-bench-new-dials-v1";
 function openNewDials(gui: GUI) {
@@ -783,6 +784,14 @@ export default function HeroBench() {
       f.add(dr, "goldAbove", 0, 1, 0.01).name("all gold above");
       f.add(dr, "ragged", 0, 1, 0.01).name("edge wander");
       f.add(dr, "raggedCm", 1, 40, 0.5).name("edge wander size (cm)");
+      // ⛔ THE GOLD's STUDIO TURNED AT THE DARK MOMENTS (18 December 2026; `GOLD_TURN`, `hero-direction.ts`): the studio's tilt
+      // about the world's x, BLENDED in and out through the arc and the descent (short names: long ones hide the slider)
+      const gs = hero.goldStudio;
+      f = gui.addFolder("Gold's studio (dark moments)");
+      f.add(gs, "tiltDeg", -90, 90, 0.5).name("tilt (°)");
+      f.add(gs, "hold").name("hold the tilt on");
+      f.add(gs, "nowDeg", -90, 90).decimals(1).name("tilt now (°)").listen().disable();
+      f.add(gs, "nowMix", 0, 1).decimals(2).name("blend now").listen().disable();
 
       // ⛔ PHASE 2, THE TEMPERATURE (`hero-heat.ts`; 16 November 2026, session 3): the logo cools as an object during the
       // wash — off = the run-off front drives the colour directly, as before (an A/B). The rates act on the heat left
