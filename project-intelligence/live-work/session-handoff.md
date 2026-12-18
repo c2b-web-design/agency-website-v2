@@ -1,85 +1,67 @@
-# Session Handoff — 17 December 2026 (Thursday) → next session. THE CAMERA REWORKED; THE LOGO's BURSTS IN THE BALLPARK; NEXT: THE GOD-RAY EXAMPLE PORTED AS THE STARTING POINT
+# Session Handoff — 18 December 2026 (Friday) → next session. THE GOLD's DARK FACE FIXED; THE CLOTH's EXIT SMOOTH; THE RESIZE FAULT FIXED; THE REQUIRED READING PRUNED
 
-⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces 16 December session 2's (overwritten as this was written).
+⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces 17 December's (overwritten as this was written).
 Delete it at the end of the session that reads it, once its replacement is written.
 
-**The record:** D-101, every entry dated 17 December 2026 (the tail of `decisions.md`). Carl, at the end: *"Lets park it until
-the next session. This has some interesting possibilties. Write a handoff."*
+**The record:** D-101, every entry dated 18 December 2026 (the tail of `decisions.md`). Carl, at the end, of the two open
+items: *"thats for the next session."*
 
 ## WHERE THINGS STAND
 
-- **COMMITTED AND PUSHED:**
-  - `b790861`: the text's reflection DISCARDED (Carl) and removed, with the reflector's resolution switch. The GPU fault
-    went with it.
-  - `3f99b4c`: the camera reworked.
-    - THE DRYING SHOT is STATIC from the right, with the text in frame (`DRY_SHOT` take 3, solved from the world: level,
-      turned 30°). It holds from the cut out of the rain to the high view.
-    - SHOT 6 (the R-to-L truck) is DELETED.
-    - A CLOTH CLOSE-UP (`CLOTH_CLOSE`) cuts in as the outline first shows (176°) and back to the static shot when it is
-      fully legible (212.3°). It is square on, with small gaps top and bottom, and shows no logo (0 pixels, proven).
-  - Clean-checkout builds passed for both.
-- **⛔ UNCOMMITTED, ON THE BENCH:**
-  1. **THE ARC AND RISE** (`hero-direction.ts` `arcToHighPoseAt`; `hero-bench.tsx`). From the touchdown (the wobble), the
-     camera swings right to centre and rises 4.9° → 53.9° about HOME's aim. It arrives ON the high view at 8.6 s, so there
-     is no cut. Carl: *"That does look cool. Thats great."* That is progress, not approval.
-  2. **THE LOGO's BURSTS, STREAK VERSION** (`hero-post.ts` 8–10, `LOGO_BURSTS` / `logoBurstAt`, the bench folder "Logo
-     bursts (from within)"). Two windows at the measured dark moments: +2.2 → +5.5 s and +11.4 → +13.5 s after the
-     touchdown. The glow from within is a screen blend; the rays are a 2D streak up from the logo's highlights. Carl: *"a
-     good attempt, not quite right but we are in the ballpark."* **TO BE REPLACED** (NEXT 1). Keep its windows, envelope,
-     warm-up and dials plumbing.
-  3. The structural note `live-work/structural-note-logo-bursts-17-december.md` (it describes the STREAK: amend it), the
-     records, and the 17 December scripts.
-- **BUILT AND REVERTED:** the gold reflecting the colonnade (the hybrid). Carl: *"revert it, ive got an idea"*, before
-  looking. The gold is as approved.
+**Everything committed and pushed; `main` = `origin/main`.** Today's commits:
+- `f844261` — the RESIZE FAULT fixed (`hero-wet-floor.ts` `fit`: the reflector's target sized and rebuilt before the
+  frame; Carl's overlay twice, "Destroyed texture … used in a submit"; Carl after: *"No issues"*), and the STREAK BURSTS
+  REMOVED (`hero-post.ts` back to `3f99b4c`).
+- `a239874` — THE GOLD's DARK FACE on the arc and the descent FIXED: a tilted copy of the judging studio BLENDED into the
+  gold's reflection (`hero-direction.ts` `GOLD_TURN`, `hero-scene.ts`; the bench folder "Gold's studio (dark moments)").
+  The whole move now ≥ 73 brightness (was 32 at the worst). Carl: *"the logo dark face has been fixed"* (progress, not
+  approval).
+- `f5b905f`, `d2a36ff` — THE CLOTH's EXIT: a gentle ramp to a steady 120 cm/s, no acceleration; out of frame at +4.1 s
+  after the landing, asleep at +6.25 s (600 cm, solved from the edit). Carl: *"That look a lot better and smoother."*
+- `ce8a528`, `a783748` — THE REQUIRED READING PRUNED, 8,814 → 7,160 words: `context-rules.md`'s worked cases moved
+  VERBATIM to `ai-system/context-rules-worked-cases.md`; the hero row of `current-sprint.md` moved VERBATIM to
+  `archive/sprint-3-detail.md`; CLAUDE.md's two stale lines made true (unlocked on Carl's word, relocked, probed).
 
 ## NEXT (Carl's order)
 
-1. ⛔ **THE GOD-RAY EXAMPLE, PORTED, AS THE STARTING POINT.** Carl: *"base it on the example. then we will fine tune it and
-   make it our own"*; *"that will be a starting point, we will bring our own thing into it"*. The example is
-   `webgpu_postprocessing_godrays` (threejs.dev has the source; the code is in `node_modules/three/examples/jsm/tsl/display/`:
-   `GodraysNode.js`, `BilateralBlurNode.js`, `depthAwareBlend.js`). Read in full on 17 December.
-   - **The port.** Its three nodes are ported LINE FOR LINE into the post foundation's own top-level, warmable passes. The
-     reason is the 14 December rule: nested passes build at first use, a stall mid-arc. Three's bloom was ported for the
-     same reason. Keep its algorithm, dials and defaults: steps 60, density 0.7, max density 0.5, distance attenuation 2,
-     edge radius 2, edge strength 2, blur on.
-   - **The light.** A shadow-casting POINT LIGHT just BEHIND the logo, so the rays PROJECT FORWARD (Carl: *"its best that the
-     rays project forward"*) through the logo's openings and round its outline. It reads as from within: nothing visible
-     causes it. It is on only during the bursts, and its shadow pass is warmed. Gold-white, two bursts (Carl).
-   - **⛔ Rule 5a.** A second shadow-casting light is structural: amend the note before building. Then price it (D-108).
-   - **The streak version's glow from within:** keep it or not is Carl's call. The example has no such term.
-2. **RAISED, NOT CHOSEN:** the camera passing THROUGH the rays. Carl, flying the example: *"When a camera passes through them
-   theres an interesting look"*: the air washed with light, the shadows as dark sheets. The arc could carry the camera
-   through the logo's light.
-3. Commit the arc and rise and the bursts once Carl has seen the example's version.
+1. **Price the gold fix** (D-108): its frame cost in the Inspector (`/proto/hero?inspector=1`) — one extra reflection
+   lookup on the gold's pixels while the blend is above 0 — and **look at it with post-processing on** (every trace
+   today ran with post off).
+2. **The night sky's stars** — Carl's call. The 16 December decision was *"god rays … if not, the stars"*; god rays are now
+   DISCARDED, so whether the stars follow is open.
 
 ## OPEN, CARL's
 
-- **The logo seen flying off and disappearing in the static shot** (Carl: *"we will fix that"*).
-- **The night sky:** the god-ray decision was *"if not, the stars"*. God rays are now chosen (as bursts). Whether the stars
-  still follow is Carl's call.
-- **Shot 6's cost lessons** (now deleted, kept for the record): the logo's per-pixel material, the wet coat (~7–8 ms close
-  up, never dried by the cloth), the world added since 14 December. In `live-work/hero-reflection-price-17-december.md`.
-- **The dev cache's 404 on `/proto` at the first start**, a fourth time today. The fix is Carl's choice: the dev cache off,
-  or clear `.next/dev/cache`.
-- **The required reading** stands at ~9,000 words against the 8,000 ceiling, and is longer after today's D-101 entries.
-  A prune when Carl wants one.
-- The bays' brightness, the ceiling ring's colour, the radial reveal's appropriateness: still as 16 December left them.
+- The dev cache's 404 on `/proto` at the first start: it did NOT happen today (two starts). The fix stays Carl's choice.
+- From 16 December, still as left: the bays' brightness, the ceiling ring's colour, the radial reveal's appropriateness.
+- `Videos\hero-rain-to-high-17-december.mp4` (the OLD drying shot and shot 6): Carl's to keep or delete.
+- The VS Code voice call: worked once at 12:59, then 12 further `voice_call` messages were logged as received with no
+  response or error (extension 2.1.352). Carl may report it with `/feedback`; voice works for him in the desktop app and
+  Chrome.
 
 ## CORRECTIONS / RULES THIS SESSION (in D-101 or memory)
 
-- ⛔ **When Carl points at an example, build THE EXAMPLE first** (its code, dials, defaults). Our own touches come after
-  his look (memory: `feedback_example_first_then_our_own`).
-- ⛔ **Carl's framing rule for this camera work:** *"The asset movement has to stay, where the camera is can change."*
-- Building the hybrid in this long session was Carl's choice (*"Build it now"*) after he was asked about the
-  fresh-session rule.
-- The bursts' first takes in stills: the rays went DOWN (a render target's uv runs down the screen), and a 2D streak
-  reads as an extrusion. The example avoids both.
+- ⛔ **GOD RAYS DISCARDED** (Carl: *"discard the godrays"*); the camera-through-the-rays idea dead with them.
+- ⛔ **IT WAS THE CLOTH, NOT THE LOGO** that flew off and disappeared after the landing (Carl corrected 17 December's
+  record). Fixed by the steady exit above.
+- ⛔ **NEXT.JS STAYS ON 16.2.5 UNTIL THE SITE IS FINISHED** (Carl); the overlay's "(stale)" badge is not an issue.
+- ⛔ **CHECK `.claude/protected-files.json` BEFORE NAMING FILES FOR SCOPE.** The Builder asked to open four files as "outside
+  the open scope"; CLAUDE.md is PERMANENTLY PROTECTED and the guard refused it. The ask has to say *permanently protected*,
+  the reason and the risk — Carl then authorised it separately.
+- **MEASURE, DON'T REASON, A REFLECTION's DIRECTION.** The gold's tilt was reasoned one way and recorded another way the day
+  before; a held sweep of five tilts settled it, and showed the right tilt follows the camera. Take 1 (easing the ANGLE)
+  made new dips through the middle angles; blending at a fixed angle did not.
+- **The Strategist and the Designer live in the desktop app**; Carl brainstorms the business with them by voice. ⚠ The
+  Builder said business planning is not recorded here — WRONG: the site-completion plan (the workshop, the storeroom, the
+  governance review before the first clone) is in `live-work/references/workshop-template-and-client-delivery.md`. Carl:
+  it is recorded here *"at this stage, it will be mobed to the Strategist."*
 
 ## STATE
 
-- **The dev server is RUNNING** (started this session after the 404 restart). Stop it if Carl says so.
-- **Uncommitted:** `hero-bench.tsx`, `hero-direction.ts`, `hero-post.ts`, `decisions.md`, the structural note, the 17
-  December scripts.
-- **Films in `Videos` (top level):** `hero-rain-to-high-17-december.mp4` (the OLD drying shot and shot 6, before today's
-  changes). Carl's to keep or delete.
-- **Scope** (`chunk-scope.json`): the Phase 5 files are open. Any other file: name it and ask.
+- **The dev server is RUNNING** (restarted after Carl's VS Code reload). Stop it if Carl says so.
+- **Uncommitted:** this handoff only (force-add it, `git add -f`).
+- **Scope** (`chunk-scope.json`): the Phase 5 files open as before; the four governance files of the prune LOCKED again and
+  probed (`_requiredReading18Dec`, `_claudeMdCount18Dec`).
+- **Today's scripts** (`live-work/scripts/`): `hero-resize-fault-18-december.mjs` (HOME / "label" / "throughout" modes),
+  `hero-gold-studio-tilt-18-december.mjs` (the sweep, or `track`), `hero-static-shot-exit-stills-18-december.mjs`,
+  `hero-cloth-exit-in-frame-18-december.mjs`.

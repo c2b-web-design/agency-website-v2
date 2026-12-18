@@ -5,6 +5,9 @@
 **Applies:** at site completion. **Nothing here is to be built now.**
 **Purpose:** carry Carl's stated intent for separating his permanent working environment from
 deliverable site code, the reason `.gitignore` cannot achieve it, and the questions still open.
+**Where it lives (Carl, 18 December 2026):** *"It is recorded it at this stage, it will be mobed to the
+Strategist."* — recorded HERE for now; it MOVES to the Strategist (the desktop app, with the Designer, where Carl
+brainstorms the business). Do not treat this repository as its permanent home.
 
 **Code state at capture:** commit `f2d774a`, `main` clean, 144 commits.
 
