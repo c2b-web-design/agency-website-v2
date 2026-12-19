@@ -24,7 +24,7 @@ import { createHeroStars, type HeroStars } from "./hero-stars";
 import { faceMaps, landedMaps, type FaceRequest, type FaceResult, type FlowCheck, type FlowData, type InkGrid, type LandedRequest, type LandedResult, type MapsMessage, type MapsReply, type RunoffCheck, type RunoffData } from "./hero-maps.worker";
 import { GOLD_F0_LINEAR, LOGO_BLUE_DEFAULTS, LOGO_GOLD_DEFAULTS, LOGO_JUDGING_STUDIO, platinumBlueF0 } from "@/components/about/logo-mark-material";
 // ⛔ 10 December 2026: the directed move's length and the reveal's, ONE SOURCE with the bench and the player (pure)
-import { EDIT, GOLD_TURN, goldTurnAt, HIGH_SHOT, highCutAfterLandS, SHOT1 } from "./hero-direction";
+import { FLOW_OPENING, FLOW_TIMES, GOLD_TURN, goldTurnAt, HIGH_SHOT, highCutAfterLandS, SUBTEXT_2D } from "./hero-direction";
 
 /**
  * ⛔ THE HERO's SCENE — the marching scene, as the site will draw it (11 November 2026, session 1; D-101; the structural
@@ -1102,28 +1102,18 @@ export const OPENING_LIGHTS_A = [0.3, 3.0] as const;
  *  (*"Wait while its fully grown"*: `growAt` + `growS`, later than the 2D's going), `moveS` 4.4 s and `revealS` 3.8 s from
  *  `hero-direction.ts` (`SHOT1`, `EDIT`: one source with the bench and the player). ⚰️ Was: 0 and 0, the move free at the
  *  2D's going. ⚠ The subtext is still hidden (`SUBTEXT_HIDDEN`): its 3.8 s is held at the END with nothing new.
- *  `textOutS`: the 2D's dissolve (s), ONE SOURCE with `hero-bench.tsx` (was its `FLOW_FADE_OUT_MS` 250). */
-// `headFadeS` 1.5 → 3.0 (Carl, 19 December 2026: *"Have the 2d text start at 1s after the picture but make the fade in longer.
-// As long as something is happening on screen, thats engagement."*; the bench's `ENV_STILL`). ⚠ `FLOW_TIMES.growAt` follows
-// (0.75 → 1.5 s): with the still the growth waits for the hand-over anyway; without it (`?still=off`) the growth may start
-// 0.75 s later than before
-export const FLOW_OPENING = { headFadeS: 3.0, growFrac: 0.5, growS: 2.0, subFrac: 0.28, subLineS: 3.3, subGapS: 2.95, lagFrac: 0, letterGrowS: 0.5, sub3dAt: 0.6, subFadeS: 1.0, textOutS: 0.25, moveS: SHOT1.moveS, revealS: EDIT.revealS } as const;
+ *  `textOutS`: the 2D's dissolve (s), ONE SOURCE with `hero-bench.tsx` (was its `FLOW_FADE_OUT_MS` 250).
+ *  ⛔ MOVED 19 December 2026, session 2 (the hero on the page; `live-work/structural-note-hero-on-the-site-19-december.md`):
+ *  `FLOW_OPENING`, `SUBTEXT_2D` and `FLOW_TIMES` are DEFINED in `hero-direction.ts` (pure: no three), verbatim, so the
+ *  page's light opening (`hero-opening.tsx`) can read them without loading three; imported and re-exported here unchanged. */
 /** ⛔ THE SUBTEXT HIDDEN, FOR NOW (Carl, 10 December 2026: *"for now, hide the subtext so it has no effect on the scene"*;
  *  D-101): the 3D subtext's mesh not drawn (no light, glow, shadow or reflection from it; its geometry still placed, so the
  *  layout and the logo's lean are unchanged) and the 2D subtext never faded in (`hero-bench.tsx`). Its clock still runs,
  *  drawing nothing. ⚠ Hidden, its material is not compiled by the warm-up: showing it again may cost a compile at that
  *  moment (the reveal's chunk). */
 export const SUBTEXT_HIDDEN = false; // ⛔ 10 December 2026: SHOWN again — revealed up close (Carl: *"Now put the subtext reveal in"*)
-/** ⛔ THE 2D SUBTEXT DROPPED (Carl's idea, 9 December 2026: revealed in 3D only, up close — the 2D registers at HOME only, and
- *  the reveal comes after the camera has left it; D-101): `hero-bench.tsx` never fades it in */
-export const SUBTEXT_2D = false;
-/** the flowing opening's nominal times (s on its clock): where the bench's HTML schedules its own reveal (one source) */
-export const FLOW_TIMES = (() => {
-  const f = FLOW_OPENING;
-  const growAt = f.headFadeS * f.growFrac;
-  const sub1 = growAt + f.subFrac * f.growS;
-  return { growAt, sub: [sub1, sub1 + f.subGapS] as const };
-})();
+// (`SUBTEXT_2D`, `FLOW_TIMES`: in `hero-direction.ts` since 19 December 2026, session 2 — the note above)
+export { FLOW_OPENING, FLOW_TIMES, SUBTEXT_2D };
 export type HeroSceneOptions = { opening?: "flow" | "a" };
 function mouldPose(g: THREE.BufferGeometry, sketch: SketchFrame): THREE.Matrix4 {
   g.computeBoundingBox();

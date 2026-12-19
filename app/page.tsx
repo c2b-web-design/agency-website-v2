@@ -2,6 +2,7 @@ import Container from "@/components/layout/container";
 import SiteHeader from "@/components/layout/site-header";
 import WhoWeAreButton from "@/components/home/whoweare-button";
 import CornerFrame from "@/components/home/corner-frame";
+import HeroSite from "@/components/hero/hero-site";
 
 export default function Home() {
   return (
@@ -12,9 +13,27 @@ export default function Home() {
     // (`app/globals.css`, `lib/site-scale.ts`).
     // relative: was the frame of the hero's block-out drawing (`/?blockout=1`, D-101) — the drawing REMOVED 6 November 2026,
     // session 2 (Carl: *"On the site, the guide lines can go leaving just the text."*); kept, so nothing else on the page moves
+    // ⛔ IT HAS A JOB AGAIN (19 December 2026, session 2; D-101): the hero's canvas and its 2D words are placed against it —
+    // absolute, from the page's top, one window high (`HeroSite`, below). Removing `relative` moves them
     <div className="relative bg-neutral-950 text-white min-h-[calc(100*var(--vh))]">
 
-      <SiteHeader />
+      {/* ⛔ THE HEADER OVER THE HERO's SCENE (19 December 2026, session 2; `live-work/structural-note-hero-on-the-site-19-
+          december.md`, Decision 1): the scene fills the first window and the header is drawn over it, so the header needs
+          its own layer above the canvas (0), the still (0) and the 2D (1). The wrapper, not `SiteHeader` (protected), carries
+          it; its mobile menu (`z-50`) rises inside it. ⚠ Carl, of the gold mark over the arches: *"i would have to see it on
+          the page. if it is, and theres a clash we can deal with it after."*
+          ⛔ THE DIVIDING LINE REMOVED (Carl, 19 December 2026, session 2: *"Remove the dividing line in the header"*): the
+          nav's `border-b` crossed the night sky. Made TRANSPARENT from here (`SiteHeader` is protected and only this page
+          renders it), NOT removed: the 1 px is part of the header's measured 81 px, which the hero section's
+          `calc(100*var(--vh)-81px)` relies on — removed, the page would fall 1 px short of one window.
+          ⛔ THE MENU IN THE SUBTEXT's ICE BLUE (Carl, 19 December 2026, session 2: *"Can you change to the isce blue colour
+          of the text?"* … *"The subtext is a similar sized font, it should be that ice blue"*): `#bed3ea`, the hero's 2D ink
+          (`FLOW_INK`, `hero-opening.tsx` — ⚠ a COPY here: change both), MEASURED against the 3D subtext lit at HOME in
+          Carl's screenshot: #c0d5ec. The links and the mobile `Menu` button; their hover (`hover:text-neutral-100` in
+          `SiteHeader`, the stronger selector) still brightens them. "Web Design" stays grey (not asked). */}
+      <div className="relative z-20 [&>nav]:border-transparent [&_a]:text-[#bed3ea] [&_button]:text-[#bed3ea]">
+        <SiteHeader />
+      </div>
 
       {/* ── Hero ──────────────────────────────────────────────────────────────
           ⛔⛔ THE HEADER IS INCLUDED IN THIS SCREEN, NOT ADDED TO IT. Carl,
@@ -58,47 +77,29 @@ export default function Home() {
           ⚠ THE MECHANISM WAS ALREADY DOCUMENTED — `app/about/page.tsx` explains
           it, and every `/about` section already carries this guard. It was not
           carried across with the flex change. ⛔ ANY FUTURE SECTION THAT GAINS
-          `flex` NEEDS THIS TOO.                                                 */}
-      <section className="min-h-[calc(100*var(--vh)-81px)] flex items-center [&>div]:w-full">
-        <Container>
+          `flex` NEEDS THIS TOO.
 
-          {/* Headline — three-step responsive scale:
-              text-4xl (36px): mobile base — small enough at ~378px that the line breaks
-              fall naturally without orphaning a single word on its own line.
-              sm:text-5xl (48px): kicks in at 640px — large phones in landscape and small
-              tablets where the extra space makes the bigger size work.
-              md:text-6xl (60px): the full display size at 768px+ — strong and editorial on
-              desktop without imposing that scale on smaller viewports.
-              max-w-2xl: a narrower column feels curated. Wide headlines read as startup
-              marketing; tight columns read as considered craft.
-              leading-[1.1] (tighter than leading-tight = 1.25): at display sizes, tight
-              line-height reads as confident and magazine-like, not cramped.                  */}
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight leading-[1.1] max-w-2xl">
-            Websites built{" "}
-            <br />
-            to be seen.
-          </h1>
-
-          {/* Subtext:
-              mt-8 (up from mt-6): more breathing room between the headline and paragraph
-              reinforces that these are distinct hierarchy levels, not a continuous block.
-              text-base (down from text-lg): the size step between h1 and this paragraph
-              must be large enough to read as subordinate. text-lg was too close in scale.
-              max-w-lg (down from max-w-xl): shorter line length improves readability in
-              body copy — the ideal measure is ~65 characters per line.
-              leading-relaxed: adds vertical air inside the paragraph, making it easier to scan
-              without increasing the font size.                                               */}
-          <p className="mt-8 text-base text-neutral-400 max-w-lg leading-relaxed">
-            We show you what your website could be,{" "}
-            <br className="hidden sm:block" />
-            then we build you a site for sore eyes.
-          </p>
-
-          {/* The hero's CTA, the day-1 "TBD" pill, was removed by Carl, 2 November 2026: *"Thats the
-              space to work in. First, delete the button."* The hero's direction: D-098, D-101.  */}
-
-        </Container>
+          ⛔⛔ OVERTAKEN 19 December 2026, session 2 — THE HERO IS ON THE PAGE (D-101;
+          `live-work/structural-note-hero-on-the-site-19-december.md`; Carl: *"Proceed
+          and put it on the page."*). The headline and subtext below are REPLACED by
+          `HeroSite`: the 3D scene in the page's first window and its 2D words, placed
+          ON the 3D text (which was placed where these words stood — "the text on the
+          left … vital for what i have planned for the hero" WAS this). The section
+          keeps its HEIGHT (header + hero = one window: `#services` starts where it
+          did; the 81 px still unasserted) and holds the hero, whose boxes are placed
+          against the page's `relative` root from its top, the header over them.
+          `flex items-center` and `[&>div]:w-full` GO with the Container: nothing in
+          the section is in flow now. The words' SEMANTICS are kept: the 2D layer's
+          `h1` is the page's only `h1`, in the server HTML (`hero-opening.tsx`).
+          The old markup: git `6571743:app/page.tsx` (noted below), the way back.   */}
+      <section className="min-h-[calc(100*var(--vh)-81px)]">
+        <HeroSite />
       </section>
+
+      {/* ⚰️ THE HERO's OWN TEXT AS IT STOOD UNTIL 19 December 2026 — the `h1` ("Websites built / to be seen.", `text-4xl
+          sm:text-5xl md:text-6xl font-bold tracking-tight leading-[1.1] max-w-2xl`) and the subtext (`mt-8 text-base
+          text-neutral-400 max-w-lg leading-relaxed`) in a `Container`, with their reasoning — is in git: `6571743:app/page.tsx`.
+          Replaced by `HeroSite` above. The words are unchanged; `hero-opening.tsx` carries them. */}
 
       {/* ── Services ──────────────────────────────────────────────────────────
           id="services": anchor target for the navbar link

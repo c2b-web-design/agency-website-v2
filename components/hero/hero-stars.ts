@@ -54,6 +54,18 @@ export const STARS = {
   radiusCm: 2900,
 } as const;
 
+/**
+ * ⛔ ONE STAR MOVED (Carl, 19 December 2026, session 2, of the home page with the header over the sky: *"Do you see the star
+ * above S in services? its to close. Can you move it"* … *"yes"*). MEASURED (`live-work/scripts/hero-stars-under-header-19-
+ * december.mjs`, 1896 × 946, HOME): star #57 of the field sat IN the header band, at (1434, 44) over "Services" — read as a
+ * dot on its S (its "i" dot is the font's own: it stays with the stars off). Moved DOWN, its azimuth, brightness and tint
+ * kept: elevation 20.05° → 16°, (1435, 140) — the open sky between the header (to y 108) and the cornice (~y 175). The
+ * picture scales with the window's height about its centre, so it stays below the header at any window. Every other star
+ * as approved (R-127): the generator still draws every random number in the same order. ⚠ The opening's still
+ * (`public/hero-bench/opening-environment.webp`) carries the stars: re-rendered with this.
+ */
+const STAR_ELEVATION_MOVED: Readonly<Record<number, number>> = { 57: 16 };
+
 /** the stars' panel dials */
 export type HeroStarSettings = { count: number; sizePx: number; brightness: number };
 
@@ -87,7 +99,10 @@ export function createHeroStars(unitsPerCm: number): HeroStars {
   const sinMin = Math.sin((STARS.minElevationDeg * Math.PI) / 180);
   for (let i = 0; i < STARS.max; i++) {
     // even over the sky's AREA: sin(elevation) uniform in [sinMin, 1]
-    const y = sinMin + (1 - sinMin) * rand();
+    // (the random draw always made, so the stars after a moved one are unchanged)
+    const drawn = sinMin + (1 - sinMin) * rand();
+    const moved = STAR_ELEVATION_MOVED[i];
+    const y = moved === undefined ? drawn : Math.sin((moved * Math.PI) / 180);
     const r = Math.sqrt(1 - y * y);
     const az = rand() * Math.PI * 2;
     dirs.set([r * Math.cos(az), y, r * Math.sin(az)], i * 3);

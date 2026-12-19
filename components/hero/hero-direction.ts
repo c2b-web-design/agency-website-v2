@@ -139,6 +139,28 @@ export const EDIT = (() => {
 })();
 
 /**
+ * ⛔ THE FLOWING OPENING's BEATS, THE 2D SUBTEXT, THE OPENING's NOMINAL TIMES — MOVED HERE VERBATIM from `hero-scene.ts`
+ * (19 December 2026, session 2; `live-work/structural-note-hero-on-the-site-19-december.md`): this file is pure (no three),
+ * so the page's light opening (`hero-opening.tsx`, server-rendered, the first paint) reads them without loading the scene.
+ * Their reasoning stays where it was written: `hero-scene.ts`, above `SUBTEXT_HIDDEN` (the flowing opening's header).
+ */
+// `headFadeS` 1.5 → 3.0 (Carl, 19 December 2026: *"Have the 2d text start at 1s after the picture but make the fade in longer.
+// As long as something is happening on screen, thats engagement."*; the bench's `ENV_STILL`). ⚠ `FLOW_TIMES.growAt` follows
+// (0.75 → 1.5 s): with the still the growth waits for the hand-over anyway; without it (`?still=off`) the growth may start
+// 0.75 s later than before
+export const FLOW_OPENING = { headFadeS: 3.0, growFrac: 0.5, growS: 2.0, subFrac: 0.28, subLineS: 3.3, subGapS: 2.95, lagFrac: 0, letterGrowS: 0.5, sub3dAt: 0.6, subFadeS: 1.0, textOutS: 0.25, moveS: SHOT1.moveS, revealS: EDIT.revealS } as const;
+/** ⛔ THE 2D SUBTEXT DROPPED (Carl's idea, 9 December 2026: revealed in 3D only, up close — the 2D registers at HOME only, and
+ *  the reveal comes after the camera has left it; D-101): `hero-bench.tsx` never fades it in */
+export const SUBTEXT_2D = false;
+/** the flowing opening's nominal times (s on its clock): where the bench's HTML schedules its own reveal (one source) */
+export const FLOW_TIMES = (() => {
+  const f = FLOW_OPENING;
+  const growAt = f.headFadeS * f.growFrac;
+  const sub1 = growAt + f.subFrac * f.growS;
+  return { growAt, sub: [sub1, sub1 + f.subGapS] as const };
+})();
+
+/**
  * ⛔ THE BLOBS' SHOT — CAM 1 AGAIN, THE PUSH THAT ARCS ROUND (Carl, 11 December 2026; D-101). From the cut back to Cam 1
  * (`EDIT.cam2OutBeforeEndS` before the arrival's END, the wobble done) the camera leaves shot 1's END: *"i like the push in
  * past the text and getting closer to the logo coming apart. we can, like screenshot 5, arc around while keeping the blobs as
