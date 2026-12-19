@@ -244,7 +244,42 @@ const FLOW_SUB = ["We show you what your website could be, ", "then we build you
 // (`live-work/scripts/hero-flow-letter-gaps-28-november.mjs`): W→e 277 ms, t→h 148 ms, two of 54 ms. From 0.4 s none
 // ⛔ 10 December 2026 (`SUBTEXT_2D` false — the 2D subtext DROPPED, the 3D revealed up close; first hidden by `SUBTEXT_HIDDEN`): its fade-in left out of the script — its
 // letters stay at their React opacity 0; the dissolve on `subDone` (below) then fades letters already at 0 (no effect)
-const FLOW_SCRIPT = `(function(){var o=new URLSearchParams(location.search).get("open")||"";if(o==="a")return;${AWAY_JS}var L=document.getElementById("hero-flow-2d");if(!L)return;L.style.display="block";var z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;var S=document.getElementById("hero-flow-stage");S.style.width=(1896/z)+"px";S.style.height=(946/z)+"px";S.style.setProperty("--flow-s",String(L.getBoundingClientRect().height/946));document.getElementById("hero-flow-zoomed").style.zoom=String(${FLOW_REF_ZOOM}/z);var h=document.getElementById("hero-flow-head");h.style.animation="heroFlowIn ${FLOW_OPENING.headFadeS}s cubic-bezier(0.37,0,0.63,1) 0s both";${!SUBTEXT_2D ? "" : `[1,2].forEach(function(n){var sp=document.getElementById("hero-flow-sub"+n).querySelectorAll("span");for(var i=0;i<sp.length;i++){sp[i].style.animation="heroFlowIn ${FLOW_OPENING.subFadeS}s linear ${FLOW_TIMES.sub[0]}s both";}});`}})();`;
+/**
+ * ⛔ THE ENVIRONMENT FIRST — THE STILL OF THE COLONNADE (19 December 2026; D-101, D-108). Carl: *"Having the arches pop in is
+ * not c2b style. A fade will work better. The text was built first, the arches added later. They both contribute to the
+ * scene. Establishing the environment first will work better."* … of the route (a still in the first paint): *"A. is the
+ * best route. Theres no camera movement at this point. As lond as the picture to 3d environment is seamless, go for it."*
+ * MEASURED first (`live-work/hero-price-and-stalls-19-december.md`, a screencast of a first visit): the 2D headline faded
+ * in at 1.0–2.2 s, then the screen did not change for ~1.2 s (the scene's first compile), then the colonnade appeared AT
+ * ONCE at ~3.4 s — on a first visit the scene cannot draw before ~2.5–3.4 s. THE ORDER NOW:
+ * 1. THE STILL (`src`, rendered from the scene at HOME without its text: `live-work/scripts/hero-environment-still-19-
+ *    december.mjs`) fades in from black over `inS` as soon as it is decoded (the inline script, before React). It is WIDE
+ *    (`aspect`): under the camera's vertical field of view every narrower window is a centred crop at the same height, so
+ *    one picture fits every window; placed on the canvas's own box (`flowScale`).
+ * 2. THE HEADLINE fades in over it once the heavy GPU work is done (THE HOLD ON THE PICTURE, below; ⚰️ take 1: `inS` later,
+ *    by its animation's delay — the scene's clock still subtracts any delay it carries).
+ * 3. THE HAND-OVER: the canvas stays hidden while the still fades in (so the live scene never shows through it early); once
+ *    the still is fully in, the colonnade's pictures are decoded (`hero.environmentReady`), a frame drawn with them is done
+ *    on the GPU, and the 2D headline is fully opaque (the 3D text under it cannot show), the still fades OUT over `outS`
+ *    onto the same picture, live.
+ * 4. THE GROWTH (the letter extrusion) is HELD until the still is gone (`hero.holdOpening`): it never starts hidden.
+ * If the still has not decoded within `waitMs` of the script, or fails, the opening runs as before (no still).
+ * `?still=off` = without it (the A/B; and how the still itself is rendered). ⚠ The still is the bench's HOME: when the hero
+ * goes on the site it is rendered again from the site's camera (as the 26 November still was to be).
+ */
+// `inS` 1.0 → 2.0 (Carl, 19 December 2026, on the first take: *"the picture fade in can happen a bit slower, more gentle coming
+// into view. then the 2d text can come in slightly later and the extrusion can happen when it does now. so there wont be
+// such a gap."*): the headline starts as the picture completes (its delay = `inS`); the growth already waits for the
+// hand-over, so it follows the headline closely
+// ⛔ THE TEXT 1 s AFTER THE PICTURE, ITS FADE LONGER (Carl, 19 December 2026, given the times — first visit, dev: the
+// picture in 4.73 s, the text 6.90 s, the extrusion 9.64 s): *"betwee, 4.73 and 6.90 thats a lot of dead space. Have the 2d
+// text start at 1s after the picture but make the fade in longer. As long as something is happening on screen, thats
+// engagement."* → the headline's delay = `inS` + `textAfterS` from the picture's start (the script; the scene's clock
+// subtracts the delay), its fade 1.5 → 3.0 s (`FLOW_OPENING.headFadeS`). The heavy GPU work still starts once the picture is
+// fully in (`stillFadedIn`): it runs in the 1 s and under the slower fade. ⚰️ The calm-screen hold of the same day (the
+// headline waited for the first compile and calm frames, ≤ 3 s then ≤ 0.6 s): *"the gap is too long"*
+const ENV_STILL = { src: "/hero-bench/opening-environment.webp", inS: 2.0, outS: 0.6, waitMs: 1500, textAfterS: 1.0 } as const;
+const FLOW_SCRIPT = `(function(){var o=new URLSearchParams(location.search).get("open")||"";if(o==="a")return;${AWAY_JS}var L=document.getElementById("hero-flow-2d");if(!L)return;L.style.display="block";var z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;var S=document.getElementById("hero-flow-stage");S.style.width=(1896/z)+"px";S.style.height=(946/z)+"px";S.style.setProperty("--flow-s",String(L.getBoundingClientRect().height/946));document.getElementById("hero-flow-zoomed").style.zoom=String(${FLOW_REF_ZOOM}/z);var h=document.getElementById("hero-flow-head");var go=function(d){h.style.animation="heroFlowIn ${FLOW_OPENING.headFadeS}s cubic-bezier(0.37,0,0.63,1) "+d+"s both";${!SUBTEXT_2D ? "" : `[1,2].forEach(function(n){var sp=document.getElementById("hero-flow-sub"+n).querySelectorAll("span");for(var i=0;i<sp.length;i++){sp[i].style.animation="heroFlowIn ${FLOW_OPENING.subFadeS}s linear "+(${FLOW_TIMES.sub[0]}+d)+"s both";}});`}};var E=null;if(new URLSearchParams(location.search).get("still")!=="off"){E=document.createElement("img");E.id="hero-env-still";E.alt="";E.setAttribute("aria-hidden","true");E.style.cssText="display:none;position:fixed;top:0;left:50%;height:100%;width:auto;max-width:none;transform:translateX(-50%);opacity:0;z-index:0;pointer-events:none;will-change:opacity";E.src="${ENV_STILL.src}";document.body.appendChild(E);}var went=false;var goOnce=function(d){if(went)return;went=true;go(d);};if(!E){goOnce(0);}else{var done=false;var start=function(ok){if(done)return;done=true;if(ok){E.style.display="block";E.style.animation="heroFlowIn ${ENV_STILL.inS}s cubic-bezier(0.37,0,0.63,1) 0s both";L.dataset.heroStill="1";goOnce(${ENV_STILL.inS + ENV_STILL.textAfterS});}else{E.remove();goOnce(0);}};var dec=function(){(E.decode?E.decode():Promise.resolve()).then(function(){start(true)},function(){start(true)})};if(E.complete&&E.naturalWidth)dec();else{E.addEventListener("load",dec);E.addEventListener("error",function(){start(false)});}setTimeout(function(){start(false)},${ENV_STILL.waitMs});}})();`;
 
 export default function HeroBench() {
   const box = useRef<HTMLDivElement>(null);
@@ -258,6 +293,11 @@ export default function HeroBench() {
     let live = true;
     let gui: GUI | null = null;
     let stats: Stats | null = null;
+    // ⛔ THE VISITOR VIEW, `?visitor=1` (19 December 2026; D-108; Carl: *"i will take your recommendations"*): no panel, no Stats
+    // meter, no read-outs. MEASURED (`live-work/hero-price-and-stalls-19-december.md`): the meter and the panel's `.listen()`
+    // read-outs lay the page out every frame (~250 ms a second of layout and paint in a production trace) — the blobs at
+    // ~40–45 fps with them, 60 without. A visitor carries neither: this is the bench as the site's hero will run
+    const visitor = new URLSearchParams(window.location.search).get("visitor") === "1";
     let controls: OrbitControls | null = null;
     let renderer: WebGPURenderer | null = null;
     let backend = "starting";
@@ -535,6 +575,11 @@ export default function HeroBench() {
       f.add(hero.stars.settings, "sizePx", 1, 8, 0.1).name("size (px)").onChange(() => hero.stars.apply());
       f.add(hero.stars.settings, "brightness", 0, 4, 0.05).name("brightness").onChange(() => hero.stars.apply());
 
+      // ⛔ THE RESOLUTION GOVERNOR (`governResolution`; 19 December 2026): on/off, and the buffer's pixel ratio now
+      f = gui.addFolder("Resolution (adaptive)");
+      f.add(res, "on").name("adaptive").onChange((on: boolean) => { if (!on) setRatio(window.devicePixelRatio * zoom, performance.now()); });
+      f.add(res, "ratio", 0.5, 3).decimals(2).name("pixel ratio now").listen().disable();
+
       // ⛔ THE FLOOR's HEAT (`hero-floor.ts`; 18 November 2026; structural note v1.5): chunk 1, the leaning logo's rough
       // circle and webs from its contact edge; a radial mask opens it inside out over 2.5 s from the logo's fade-in and
       // closes it outside in over 2.5 s from the leap (Carl). Values are takes
@@ -797,6 +842,7 @@ export default function HeroBench() {
       f = gui.addFolder("Gold's studio (dark moments)");
       f.add(gs, "tiltDeg", -90, 90, 0.5).name("tilt (°)");
       f.add(gs, "hold").name("hold the tilt on");
+      f.add(gs, "off").name("off (the approved gold)");
       f.add(gs, "nowDeg", -90, 90).decimals(1).name("tilt now (°)").listen().disable();
       f.add(gs, "nowMix", 0, 1).decimals(2).name("blend now").listen().disable();
 
@@ -1033,6 +1079,58 @@ export default function HeroBench() {
     // ⛔ THE FLOWING OPENING's HAND-OVER (`FLOW_INK`'s header): the scene's clock from the HTML headline's, at its first frame;
     // then each HTML part dissolved once the 3D has taken it over
     let flowSynced = false;
+    let flowScaled = false;
+    /** ⛔ THE HOLD ON THE PICTURE (`ENV_STILL`): resolves once the still is fully in — or at once, without one */
+    const stillFadedIn = () =>
+      new Promise<void>((resolve) => {
+        const check = () => {
+          const E = document.getElementById("hero-env-still");
+          if (!live || !E) return resolve();
+          if (E.style.display === "block") {
+            const a = E.getAnimations()[0];
+            if (!a || a.playState === "finished") return resolve();
+          }
+          requestAnimationFrame(check);
+        };
+        check();
+      });
+    /** ⛔ THE STILL's HAND-OVER (`ENV_STILL`): "covering" while it may show; "handing" while it fades out; "none" */
+    const stillHand = { state: "none" as "covering" | "handing" | "none" };
+    function stepStill() {
+      const E = document.getElementById("hero-env-still") as HTMLImageElement | null;
+      const canvas = renderer?.domElement;
+      if (stillHand.state !== "covering" || !canvas) return;
+      // the script gave up on it (not decoded in time, or failed): the opening as before
+      if (!E) {
+        canvas.style.opacity = "";
+        hero.holdOpening(false);
+        stillHand.state = "none";
+        return;
+      }
+      if (E.style.display !== "block") return;
+      const fadeIn = E.getAnimations()[0];
+      const stillIn = !fadeIn || fadeIn.playState === "finished";
+      if (!stillIn) return;
+      // the live canvas under the opaque still
+      if (canvas.style.opacity === "0") canvas.style.opacity = "";
+      if (!hero.environmentReady || hero.openingInfo.t < FLOW_OPENING.headFadeS) return;
+      stillHand.state = "handing";
+      const device = (renderer?.backend as { device?: { queue: { onSubmittedWorkDone(): Promise<unknown> } } } | undefined)?.device;
+      // this frame (drawn with the colonnade's pictures) done on the GPU, then a frame boundary: then the still goes
+      (device ? device.queue.onSubmittedWorkDone() : Promise.resolve()).then(() =>
+        requestAnimationFrame(() => {
+          E.getAnimations().forEach((x) => x.cancel());
+          E.style.opacity = "1";
+          const out = E.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ENV_STILL.outS * 1000, easing: "linear", fill: "forwards" });
+          out.finished.then(() => {
+            E.remove();
+            hero.holdOpening(false);
+            stillHand.state = "none";
+            performance.mark("hero:StillGone");
+          });
+        }),
+      );
+    }
     // the stage on the CANVAS's own box once it exists (`FLOW_REF`): centred on it, scaled by its height — the 3D's picture is
     // the canvas's; before it exists, the script used the layer's box (the same box, unless the page's gutter differs)
     const flowScale = () => {
@@ -1049,6 +1147,14 @@ export default function HeroBench() {
       st.style.setProperty("--flow-s", String(c.height / 946));
       const zz = document.getElementById("hero-flow-zoomed");
       if (zz) zz.style.zoom = String(FLOW_REF_ZOOM / z);
+      performance.mark("hero:FlowScale");
+      // the still on the same box: centred on the canvas, its height the canvas's (`ENV_STILL`)
+      const E = document.getElementById("hero-env-still");
+      if (E) {
+        E.style.left = `${(c.left + c.width / 2) / z}px`;
+        E.style.top = `${c.top / z}px`;
+        E.style.height = `${c.height / z}px`;
+      }
     };
     window.addEventListener("resize", flowScale);
     const flowOut = { head: false, sub: [false, false] };
@@ -1058,9 +1164,129 @@ export default function HeroBench() {
       el.style.transition = `opacity ${ms}ms linear`;
       el.style.opacity = "0";
     };
+    /**
+     * ⛔ THE RESOLUTION GOVERNOR (19 December 2026; D-108, D-097 amended; Carl: *"i will take your recommendations"* … *"big
+     * screens go softer is acceptable"* … the rain: *"Try to get it as high as you can"*). MEASURED
+     * (`live-work/hero-price-and-stalls-19-december.md`): the canvas draws at DPR × the site's zoom (1.36 above 1412 px: 1.85×
+     * the pixels of Carl's 1401 window) and the GPU-heavy shots fall — at 1920 wide the rain close-up 25–27 fps, the gold
+     * 38–45, HOME ~50. THE RULE: the drawing buffer's pixel ratio falls when the GPU's frame runs over budget and climbs back
+     * when there is room; the layout (CSS size) never changes, only the buffer's.
+     * - STEERED BY THE GPU's OWN TIME (`trackTimestamp`: three's timestamp queries on every pass; `resolveTimestampsAsync`
+     *   gives the last frame's render and compute ms). ⚰️ Take 1 steered by the rAF interval: quantised to the vsync (33.3 ms
+     *   at 40 ms of work and at 34), it could not see a partial gain — it reverted its own step in the rain close-up and
+     *   pumped up and down at the gold and HOME (`hero-playthrough-19-december.mjs`, 1920 wide: 25 changes).
+     * - THE MODEL: the render passes scale with the pixels (ratio²), the compute passes (the steam's simulation, the cloth,
+     *   the heat) do not. DOWN when the mean of the last `downFrames` GPU frames is over `overMs`: straight to the ratio whose
+     *   prediction meets `targetMs`, never below `minRatio` (or the device's own, if lower). UP by `upStep` only when the
+     *   prediction there, over the last `frames`, stays under `upMs` — a climb that cannot hold is never taken (no pumping).
+     *   ⚰️ Take 2 decided both on 20 frames: a GPU-bound frame's times arrive only every few frames (the read waits for the
+     *   GPU), so the rain close-up's drop came ~4 s late; and at 13.5 / 13 ms HOME still missed a frame in ~20. ⚰️ Take 3 went
+     *   down on the MEAN of 6: at the cut into the rain the window still held frames from before it — the first step too small
+     *   (1.36 → 1.18, then 0.75 1.2 s later, ~1.5 s near 40 fps). Take 4: down when EACH of the last 3 is over (a single
+     *   spike never), sized from those 3 alone. After a change, the
+     *   samples restart (`settleFrames` dropped: the old frames still in flight).
+     * - A frame held by the CPU (a compile, the bench's own panel) has a short GPU time: it never lowers the resolution.
+     * - NO TIMESTAMPS (a GPU without the feature): the rAF interval instead, down only (mean over `fallbackMs` past
+     *   single stalls), up after `fallbackUpS` steady.
+     * Measured on the real loop only (`animate`), never on a stepped film (`step`). Each change is marked (`hero:Res
+     * <ratio>`) for the production harness. `?res=fixed` = off (DPR × zoom always, as before). With `?inspector=1` the
+     * Inspector resolves the timestamps; the governor reads them from `renderer.info`.
+     */
+    const RES = { targetMs: 12.5, overMs: 14, upMs: 11.5, downFrames: 3, frames: 30, settleFrames: 3, minRatio: 0.7, upStep: 1.08, fallbackMs: 18.5, fallbackUpS: 4, stallMs: 50 } as const;
+    const res = {
+      on: new URLSearchParams(window.location.search).get("res") !== "fixed",
+      ratio: window.devicePixelRatio * zoom,
+      /** the last GPU frames since the change: render and compute ms */
+      gpu: [] as { r: number; c: number }[],
+      skip: 0,
+      resolving: false,
+      lastChange: 0,
+      intervals: [] as number[],
+      lastT: -1,
+    };
+    const setRatio = (ratio: number, now: number) => {
+      const q = Math.round(ratio * 100) / 100;
+      if (Math.abs(q - res.ratio) < 0.01) return;
+      res.ratio = q;
+      res.lastChange = now;
+      res.gpu.length = 0;
+      res.intervals.length = 0;
+      res.skip = RES.settleFrames;
+      renderer?.setPixelRatio(q);
+      performance.mark(`hero:Res ${q.toFixed(2)}`);
+    };
+    const inspecting = new URLSearchParams(window.location.search).get("inspector") === "1";
+    const timed = () => !!(renderer?.backend as { trackTimestamp?: boolean } | undefined)?.trackTimestamp;
+    /** after the frame's draw: ask the GPU for its times (not awaited; one request at a time) */
+    function readGpu() {
+      const r = renderer;
+      // (resolved even with the governor off: an unresolved pool overflows — three warns "Maximum number of queries exceeded")
+      if (!r || !timed()) return;
+      const take = (rv: number, cv: number) => {
+        if (res.skip > 0) res.skip--;
+        else {
+          res.gpu.push({ r: rv, c: cv });
+          if (res.gpu.length > RES.frames) res.gpu.shift();
+        }
+      };
+      if (inspecting) {
+        take(r.info.render.timestamp || 0, r.info.compute.timestamp || 0);
+        return;
+      }
+      if (res.resolving) return;
+      // a pool with no queries this frame answers with its LAST value (three r185): read only the pools that recorded
+      const pools = (r.backend as { timestampQueryPool?: Record<string, { currentQueryIndex: number } | undefined> }).timestampQueryPool ?? {};
+      const hasR = (pools.render?.currentQueryIndex ?? 0) > 0, hasC = (pools.compute?.currentQueryIndex ?? 0) > 0;
+      if (!hasR) return;
+      res.resolving = true;
+      Promise.all([r.resolveTimestampsAsync("render"), hasC ? r.resolveTimestampsAsync("compute") : Promise.resolve(0)])
+        .then(([rv, cv]) => take(Number(rv) || 0, Number(cv) || 0))
+        .catch(() => {})
+        .finally(() => (res.resolving = false));
+    }
+    function governResolution(now: number) {
+      const dt = res.lastT < 0 ? -1 : now - res.lastT;
+      res.lastT = now;
+      if (!renderer || !res.on || dt < 0) return;
+      if (document.hidden || dt > 500) {
+        res.gpu.length = 0;
+        res.intervals.length = 0;
+        return;
+      }
+      const top = window.devicePixelRatio * zoom;
+      const floor = Math.min(top, RES.minRatio);
+      if (timed()) {
+        if (res.gpu.length < RES.downFrames) return;
+        const last = res.gpu.slice(-RES.downFrames);
+        const rDown = last.reduce((x, g) => x + g.r, 0) / last.length;
+        const cDown = last.reduce((x, g) => x + g.c, 0) / last.length;
+        const rMs = res.gpu.reduce((x, g) => x + g.r, 0) / res.gpu.length;
+        const cMs = res.gpu.reduce((x, g) => x + g.c, 0) / res.gpu.length;
+        // the render passes at another ratio: × (ratio' / ratio)²; the compute passes unchanged
+        const at = (ratio: number) => rMs * (ratio / res.ratio) ** 2 + cMs;
+        if (last.every((g) => g.r + g.c > RES.overMs) && res.ratio > floor + 0.005) {
+          const room = RES.targetMs - cDown;
+          const fit = room > 0 ? res.ratio * Math.sqrt(room / rDown) : floor;
+          setRatio(Math.max(floor, Math.min(res.ratio * 0.97, fit)), now);
+        } else if (res.gpu.length >= RES.frames && res.ratio < top - 0.005 && at(Math.min(top, res.ratio * RES.upStep)) < RES.upMs) {
+          setRatio(Math.min(top, res.ratio * RES.upStep), now);
+        }
+        return;
+      }
+      // the fallback: the rAF interval (no timestamps on this GPU)
+      res.intervals.push(dt);
+      if (res.intervals.length > 240) res.intervals.shift();
+      const recent = res.intervals.slice(-30).filter((d) => d < RES.stallMs);
+      if (recent.length < 24) return;
+      const m = recent.reduce((x, y) => x + y, 0) / recent.length;
+      if (m > RES.fallbackMs && res.ratio > floor + 0.005) setRatio(Math.max(floor, res.ratio * Math.max(0.75, Math.sqrt(16 / m))), now);
+      else if (res.ratio < top - 0.005 && now - res.lastChange > RES.fallbackUpS * 1000 && res.intervals.length >= 240 && res.intervals.every((d) => d < 17.5)) setRatio(Math.min(top, res.ratio * RES.upStep), now);
+    }
     function animate() {
+      governResolution(performance.now());
       timer.update();
       frame(Math.min(timer.getDelta(), 0.1));
+      readGpu();
     }
     // ⛔ ONE FRAME OF THE BENCH (14 December 2026): the loop's body, by itself, so a film can STEP it (`__heroBench.step`,
     // dev only — `live-work/scripts/hero-glow-film-14-december.mjs`): the scene, the director, the glow's ramp, the draw
@@ -1071,10 +1297,22 @@ export default function HeroBench() {
         // 1.6 s was handed 1.5 − dt = 1.17 s, `live-work/scripts/hero-flow-timeline-26-november.mjs`)
         const a = document.getElementById("hero-flow-head")?.getAnimations()[0];
         const now = document.timeline.currentTime;
-        const t = a && typeof a.startTime === "number" && typeof now === "number" ? (now - a.startTime) / 1000 : 0;
-        hero.startOpeningAt(t - dt);
-        flowSynced = true;
-        flowScale();
+        if (!flowScaled) {
+          flowScaled = true;
+          flowScale();
+        }
+        // ⛔ THE STILL FIRST (`ENV_STILL`): the headline's fade waits `inS` (its animation's delay, counted in its start time);
+        // while the script has not started it yet (the still decoding), the scene's clock is parked far below 0
+        const delay = Number(a?.effect?.getTiming().delay ?? 0) / 1000;
+        if (a && typeof a.startTime === "number" && typeof now === "number") {
+          hero.startOpeningAt((now - a.startTime) / 1000 - delay - dt);
+          flowSynced = true;
+        } else if (stillHand.state !== "none") {
+          hero.startOpeningAt(-60);
+        } else {
+          hero.startOpeningAt(-dt);
+          flowSynced = true;
+        }
       }
       trailsNow.dt = dt;
       fly(dt);
@@ -1084,7 +1322,8 @@ export default function HeroBench() {
       hero.compute(renderer!);
       buildMouldLine();
       draw();
-      stats!.update();
+      stepStill();
+      stats?.update();
       // ⛔ THE FLOWING OPENING: the HTML headline goes as the 3D starts growing back from under it; each line once its 3D letters are all in
       if (flowing) {
         const o = hero.openingInfo;
@@ -1139,7 +1378,8 @@ export default function HeroBench() {
       // ⛔ ANTIALIASED (11 November 2026, session 1; Carl: *"i can see some aliasing on the edge of the text"*): the example
       // creates its renderer without it; MSAA (4 samples) on. ⚠ A cost per frame on every device (D-108: priced, below the
       // site's own record)
-      const r = new WebGPURenderer({ antialias: true });
+      // `trackTimestamp`: the GPU's own time per pass, for THE RESOLUTION GOVERNOR (`governResolution`; 19 December 2026)
+      const r = new WebGPURenderer({ antialias: true, trackTimestamp: true });
       // the Inspector (above), attached before anything can start the renderer
       if (InspectorClass) {
         r.inspector = new InspectorClass();
@@ -1165,6 +1405,13 @@ export default function HeroBench() {
       renderer.setPixelRatio(window.devicePixelRatio * zoom);
       renderer.setSize(w, h);
       container.appendChild(renderer.domElement);
+      // ⛔ THE STILL (`ENV_STILL`): while it may show (the flowing opening at HOME, not `?still=off`), the canvas is hidden
+      // and the growth held — `stepStill` hands over
+      if (flowing && !awayFromHome(readPose()) && document.getElementById("hero-env-still") && new URLSearchParams(window.location.search).get("still") !== "off") {
+        stillHand.state = "covering";
+        renderer.domElement.style.opacity = "0";
+        hero.holdOpening(true);
+      }
 
       // CONTROLS — the example's limits; the target from the remembered camera, else HOME
       controls = new OrbitControls(camera, renderer.domElement);
@@ -1184,11 +1431,12 @@ export default function HeroBench() {
       controls.addEventListener("end", () => writePose(pose()));
 
       // STATS
-      stats = new Stats();
-      stats.dom.style.position = "absolute";
-      container.appendChild(stats.dom);
-
-      setupGui();
+      if (!visitor) {
+        stats = new Stats();
+        stats.dom.style.position = "absolute";
+        container.appendChild(stats.dom);
+        setupGui();
+      }
       if (gui) {
         restoreFolders(gui);
         openNewDials(gui);
@@ -1199,7 +1447,7 @@ export default function HeroBench() {
       if (process.env.NODE_ENV !== "production") {
         // `draw`: the frame as the loop draws it (plain, or through the post foundation in its window) — a harness judging an
         // effect calls THIS, not `renderer.render` (14 December 2026)
-        (window as unknown as { __heroBench?: unknown }).__heroBench = { backend, hero, settings, renderer: r, scene, camera, controls, pose, draw, postMode, step: frame, glow: glowNow, trails: trailsNow };
+        (window as unknown as { __heroBench?: unknown }).__heroBench = { backend, hero, settings, renderer: r, scene, camera, controls, pose, draw, postMode, step: frame, glow: glowNow, trails: trailsNow, res };
       }
       await hero.ready;
       if (!live) return;
@@ -1214,6 +1462,9 @@ export default function HeroBench() {
       // frame ~2.3–2.5 s after the paint this way: ALONGSIDE the first frame's builds — the two slowed each other (first frame
       // ~2.0 s, the subtext's holds 233–300 ms); AFTER them — the text's builds alone took 1.0–1.5 s (0.6 s after this: the
       // first builds on a cold page carry a start-up cost, whoever pays it), so no earlier. This order measured best)
+      // ⛔ THE HOLD ON THE PICTURE (`ENV_STILL`): the heavy GPU work after the still is fully in
+      await stillFadedIn();
+      if (!live) return;
       await hero.primePrefilter(renderer);
       if (!live) return;
       // ⚠ ONE `compileAsync` PER TOP-LEVEL OBJECT, side by side: one call over the scene builds its pipelines ONE AT A TIME
@@ -1223,7 +1474,9 @@ export default function HeroBench() {
       await Promise.all(scene.children.filter((o) => o.visible).map((o) => renderer!.compileAsync(o, camera, scene)));
       performance.mark("hero:FirstCompileDone");
       if (!live) return;
+
       renderer.setAnimationLoop(animate);
+
       // ⛔ THE FOUNDATION's WARM-UP IN THE BACKGROUND, the loop running (`hero-post.ts`'s header: safe while drawing; the
       // window stays plain until it is done, the skips counted). Only when asked for (`?post=`)
       if (postMode !== "off") {
@@ -1298,6 +1551,10 @@ export default function HeroBench() {
   return (
     <>
       <div ref={box} data-hero-bench="" className="fixed inset-0 overflow-hidden bg-[#050505]" />
+      {/* ⛔ THE STILL OF THE COLONNADE (`ENV_STILL`): fetched from the first byte; the <img> itself is made by the script, a
+          child of <body> (React 19's hydration skips unexpected tags there; above the canvas, under the 2D's z-index 1) — not in
+          JSX, so no lint suppression (`@next/next/no-img-element`) */}
+      <link rel="preload" as="image" href={ENV_STILL.src} fetchPriority="high" />
       {/* ⛔ THE FLOWING OPENING's 2D (`FLOW_INK`'s header): the home page's hero markup, hidden; shown and started by the script
           as the HTML is parsed (not for `?open=a`; hydration leaves the script's styles: `suppressHydrationWarning`) */}
       <style>{FLOW_KEYFRAMES}</style>

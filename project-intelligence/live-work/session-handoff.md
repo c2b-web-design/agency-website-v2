@@ -1,92 +1,71 @@
-# Session Handoff — 18 December 2026 (Friday, session 2) → next session. THE FOUR SEATS RE-SHAPED; CS CONNECTED TO THE PC; THE TOOLBOX STARTED
+# Session Handoff — 19 December 2026 (Saturday, session 1) → next session. STARS, THE PRICE, THE OPTIMISATION, THE ENVIRONMENT FIRST
 
-⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces session 1's handoff (overwritten as this was written).
+⛔ **READ THIS FIRST, THEN `project-intelligence/` AS NORMAL.** It replaces 18 December session 2's handoff (overwritten).
 Delete it at the end of the session that reads it, once its replacement is written.
 
-**The record:** **D-109** (new, the tail of `decisions.md`): every decision of this session, Carl's words verbatim.
-The workshop record (`live-work/references/workshop-template-and-client-delivery.md`) gained two sections at its end:
-**"The toolbox"** and **"The build archive and the PC clean-up"**. No site code was touched; the hero work was PARKED for the
-session (Carl: *"that work is parked for this session. We will talk about the 4 seats."*).
+**The record:** D-101's tail in `decisions.md` (every take, Carl's words verbatim), R-127 (the stars), and
+`live-work/hero-price-and-stalls-19-december.md` (the measurements). Scripts: `live-work/scripts/*-19-december.*`.
 
 ## WHERE THINGS STAND
 
-- **Uncommitted (Carl commits when he says):** `decisions.md`, `ai-system/ai-roles.md`, `ai-system/strategist-role.md`,
-  `active-sprints/current-sprint.md`, the workshop record, and this handoff (force-add it, `git add -f`).
-- **The seats (D-109):** **CS** = coordinator and project manager of the business (admin, email, research; where the
-  conversation starts; its memory its own). **CA** = the building side, a second pair of eyes, called for NEW builds (a tweak
-  goes without it unless the problem becomes elusive; tokens weigh). **CB** = where Carl works most; **total writing control
-  of the repository**; anything ON the site, beyond code, is the Builder's. **CD** = Carl's sketchpad (the client flow: CS
-  researches → Carl sketches in CD → the client's wants → Carl and CB discuss and build). Less governance: a framework, less
-  rigid; enforced controls stay, prose shrinks.
-- **CS IS CONNECTED TO THE PC (tested tonight):** `claude remote-control`, run by Carl in a terminal in
-  `C:\Users\Carl Buckley\C2B-Strategist\business-decisions`. The app's approval card was auto-declined three times; the
-  terminal route worked. **Blind test PASSED** (CS wrote a line Carl did not tell CB: *"Mary had a little lamb."*). In that
-  folder **only CS writes; CB and CA read only** (Carl). **The connection is NOT running now** (the terminal was closed).
+- **Committed and pushed at the end of this session** (Carl: *"then commit and push"*).
+- ✔ **The night sky's stars APPROVED** (R-127): `components/hero/hero-stars.ts` (new), one field at infinity above the cornice.
+- **The price (D-108):** the gold's turn 0.1–0.6 ms a frame (only while its blend is on); the stars 0.0–0.3 ms. Neither a stall.
+- **THE OPTIMISATION — Carl: *"At this stage its good enough. The whole site has to go through "mastering. we will see if we
+  can pick up improvements there."*** Story, production, first visit, this PC: Carl's window 59.3 fps (was 54–56), 1920 wide
+  57.4 (was 50.1). Built (`hero-bench.tsx` unless named):
+  - **The resolution governor** (`governResolution`; D-097 amended; Carl: *"big screens go softer is acceptable"*): the
+    buffer's pixel ratio follows the GPU's own time per frame (timestamp queries, `trackTimestamp`), floor 0.7, `?res=fixed`
+    = off. Take 4 (three measured failures before it, recorded).
+  - **The visitor view `?visitor=1`**: no panel, Stats or read-outs. ⛔ **The bench's own panel cost the blobs ~15 fps** (layout
+    every frame): judge smoothness at `?visitor=1`.
+  - The liquid's field (`hero-scene.ts`, `effect.reset` / `addBall`): −~1 ms a frame, surface bit-identical.
+  - `goldStudio.off` (the panel: "off (the approved gold)"); `hero:StoryStart` mark.
+- **THE ENVIRONMENT FIRST** (Carl: *"Having the arches pop in is not c2b style"* → option A, *"As lond as the picture to 3d
+  environment is seamless, go for it."*): `public/hero-bench/opening-environment.webp` (new, 2740 × 946, 134 KB, rendered by
+  `hero-environment-still-19-december.mjs`) fades in over 2 s from first paint; the headline 1 s after it, its fade 3.0 s
+  (`FLOW_OPENING.headFadeS`, was 1.5); the still hands over to the live scene (seamless: fine edges only differ, eased over
+  0.6 s); the growth held until it is gone; the heavy GPU work after the picture is in. `?still=off` = without.
+  ✔ Carl on the timing: *"Nailed it"* (production: picture in 2.5–2.7 s, text 3.5–3.7, extrusion 7.7–7.9).
+- **THE CLOTH's FADE BLENDED** (`hero-cloth.ts`): the arches seen through it as a veil, going gently, no pop at full (the
+  dithered fade had shown them as dots). ✔ Carl: *"the cloth is good."*
 
 ## NEXT (Carl's order)
 
-1. **19 December, session 1:** the night sky's **stars**, then **price the gold fix** (D-108: the Inspector,
-   `/proto/hero?inspector=1`, and a look with post-processing on).
-2. **19 December, session 2: CS's SETUP.** CB writes CS's Instructions as a **signpost** (short, read first, pointing to files
-   that hold the detail: protocols, how we work, the filing system, how email is sent), from `strategist-role.md` as the source
-   — ⚠ **start from CS's LIVE Instructions**, which CS already edited at Carl's request (its first line: read the latest
-   handoff in the Project's `handoffs` folder). Settle in the setup:
-   - What CS may DO itself through connectors and what it only DRAFTS (sending email; client-facing = outward, irreversible).
-   - The template line → the workshop model (*"We don't do templates"*; CS's memory already has it right).
-   - "Starting point for everything" vs "Carl decides"; the "PM" moved from CA to CS (amend `architect-role.md`, the README's
-     "How work moves", CLAUDE.md's workflow: NOT in scope tonight; CLAUDE.md permanently protected).
-   - A decision reaches a FILE as it lands (CS's chat runs for weeks and is compacted); new files on Carl's word ("make an
-     email file"); the client email list lives on the PC (Remote Control stores the transcript on Anthropic's servers).
-   - **The connection:** the test's second half (CS lists `agency-website-v2` and must FAIL) is NOT YET RUN; keep it alive
-     (a standalone PowerShell, normal not admin; starting with Windows); start it ONE LEVEL UP (`C2B-Strategist`) so CS also
-     reaches `outreach/`; CB's own deny rule for that folder (Write/Edit only, not the shell) — Carl's call.
-   - **Two `business-decisions` exist** (the Project's own files AND the PC folder): pick ONE live home.
-3. **CS's July work** (`C2B-Strategist\outreach\`, 26 July: prospecting and site assessment; 19 items all pending): Carl's
-   method — CS answers fresh first, then reads July, compares, updates, rewrites the README.
-4. **CS's governance review: in a couple of weeks** (not straight after the setup).
+1. **19 December, session 2: PUT THE HERO ON THE PAGE** (the home page), then commit and push. Carry with it: the governor,
+   the still (⚠ RE-RENDER it from the site's camera if HOME differs — the script takes a width), the opening's timing, the
+   visitor view's lesson (no bench chrome on the site). Read `hero-bench.tsx`'s `ENV_STILL`, `governResolution`, `stepStill`
+   first. ⚠ The site's hero section and the bench differ (the 2D markup, the zoom); a STRUCTURAL decision under 5a if a second
+   canvas, lifetime or mount changes — stop and write it.
+2. **Monday: CS's SETUP** (parked from today's session 2). Unchanged from 18 December's plan: CB writes CS's Instructions as a
+   signpost from `strategist-role.md` (start from CS's LIVE Instructions); what CS may DO vs DRAFT; the connection's second
+   test (CS must FAIL to list `agency-website-v2`); one live home for `business-decisions`. `strategist-role.md` stays OPEN.
+3. CS's July work; CS's governance review in a couple of weeks.
 
-## OPEN, CARL's
+## TO MASTERING (Carl's verdict; not chunks)
 
-- **The GitHub connection** (parked: *"i will come back to the github connebtion"*). Carl then checked: CS gets a **file
-  picker, READ ONLY** — he ticks the files and sections CS may see. Open: which to tick for the review; whether a ticked file
-  is a snapshot or follows later commits.
-- How CS's Instructions phrase CB's writing control (*"Not yet, note it."*).
-- CB's proposal, unanswered: record the direct routes between seats as a list, each opened or closed by Carl.
-- The structure inside the business-decisions home (*"at a later date"*).
-- **`ai-roles.md` LOCKED and tested** (Carl: *"we wont need it for a while"*; the probe refused by the scope guard).
-  **`strategist-role.md` STAYS OPEN** for the CS setup (Carl: *"will be part of the 2nd session tomorrow"*).
-- Carried from session 1: the dev cache's 404; the bays' brightness, the ring's colour, the radial reveal; the 17 Dec video;
-  the VS Code voice call.
+The load's 6.5 MB (marble 2.5 MB, studio HDR 1.5 MB — Carl's eye on any re-encode); other devices (phones, tablets, other
+GPUs, a real network); the rain's first second at 1920 (~44 fps); a few 50–200 ms hitches in the headline's first 0.8 s on a
+FIRST visit (the first compile; the text under ~17 % there); one transient governor drop at ~22 s.
 
-## RAISED, NOT RECORDED (in chat only — Carl's brainstorm, still moving)
+## OPEN, CARL's (carried)
 
-**THE HOUSE OF CARDS** (from MotionSites' orbit sphere, studied as technique: flat cards on a Fibonacci sphere, drag with
-damping, raycast picking, a camera fly-in through the shell; the video showed one-sided cards). Carl's development: a house of
-cards, **photo on the front, a playing-card pattern on the back** (*"drive the point home"*); mouse interactions offered (the
-breath/proximity tremble, a Jenga pull = live physics, scrubbing a BAKED collapse like tape, knocking the table, the camera
-following the hand; phones have no hover); **a 3D object hidden inside, revealed by the collapse** (the hero's cloth-and-gold
-move again; warm its shader ahead); **rebuilt as a HOUSE** (cards fly to new slots; ~20 cards; four storeys = 26);
-**a real house photo projected onto the cards** (CB recommended projection over a 2D crossfade: §14a). Code base: threejs.org
-MIT examples; MotionSites' code only if Carl buys and CS reads the terms (Carl: start from working code, strip, go fast).
+The GitHub connection (parked); how CS's Instructions phrase CB's writing control; the direct routes between seats as a list;
+the structure inside business-decisions; the dev cache's 404 (did NOT recur today); the bays' brightness, the ring's colour,
+the radial reveal; the 17 Dec video; the VS Code voice call. THE HOUSE OF CARDS brainstorm (18 Dec handoff) still unrecorded.
 
-## CORRECTIONS / RULES THIS SESSION (memory or D-109)
+## CORRECTIONS / LESSONS THIS SESSION
 
-- ⛔ **STAY IN YOUR LANE** — CB weighed the films' length for business visitors; Carl: *"Stay in your lane!"*, then *"i value
-  opinion but it helps to explain why and give reasons."* → in CS's lane lead with the record; an opinion only with reasons,
-  on C2B's real audience (businesses who sought this standard).
-- **TOOLS AVAILABLE, CB CHOOSES** — judge a tool for the warehouse, not only the site (TypeGPU). Reference sites = vocabulary,
-  never their assets. Skills (`SKILL.md`) to package each technique AFTER mastering (the metal standard first).
-- **CARL LEARNS HTML/CSS NEXT** (a CSS bench, dials to move: *"a chord progression you cant hear"*).
-- CB was wrong twice and corrected: *"CS cannot see the repo"* (it can, if Carl connects it); CS's Pinned area (pinning
-  only keeps a file at the top).
-- **The order after the site:** finished → mastered → techniques packaged as skills → governance → Next.js update → extraction
-  (+ CB's temporary hat: the build material archived OFF the PC, the rest deleted, each deletion confirmed) → the clone.
+- **A harness that hides the page's text is seen by Carl as a fault** when he watches the test browser: he saw the headline
+  "fade in, disappear, start again" — my screenshot harness hiding the 2D. Say when a visible test does that.
+- **A screencast gap is NOT always a freeze**: it also means nothing changed (the 0.27 s still moment). Check the frames
+  either side before calling it a stall.
+- Carl's principle for the intro: ***"As long as something is happening on screen, thats engagement."***
+- The scope guard refused `hero-stars.ts` (new); Carl: *"if you want the stars to have their own file you are authorised to
+  create and use."* Opened this session (in `chunk-scope.json`, kept open with the Phase 5 files until Carl says lock and
+  test): `hero-stars.ts`, `public/hero-bench/opening-environment.webp`, `hero-cloth.ts`.
 
 ## STATE
 
-- **The dev server is NOT running.** No remote-control process is running.
-- **Outside the repo tonight:** `C:\Users\Carl Buckley\C2B-Strategist\business-decisions\` made (holds CS's test file);
-  `Downloads\Claude Setup.exe` moved to the Recycle Bin. Pro Tools update: FC's job (its notes: `C:\PTTemp`, the quoted MSI
-  command, Avid Effects separately; Carl deletes `C:\PTTemp` himself afterwards).
-- **Memory added:** `feedback_stay_in_your_lane.md`, `user_tools_available_builder_chooses.md`; updated: the learning and
-  Next.js notes.
+- **The dev server is running (:3000)**, started this session; the production server (:3100) is stopped.
+- Playwright profiles in the system temp (`hero-intro-times-profile`) and the session scratchpad: disposable.

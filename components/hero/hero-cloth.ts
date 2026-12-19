@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { LineBasicNodeMaterial, MeshPhysicalNodeMaterial, type Node, SpriteNodeMaterial, type WebGPURenderer } from "three/webgpu";
-import { attribute, cross, float, Fn, If, instancedArray, instanceIndex, interleavedGradientNoise, lights, Loop, max, min, neutralToneMapping, output, Return, screenCoordinate, select, texture, transformNormalToView, triNoise3D, uniform, vec2, vec3, vec4 } from "three/tsl";
+import { attribute, cross, float, Fn, If, instancedArray, instanceIndex, lights, Loop, max, min, neutralToneMapping, output, Return, select, texture, transformNormalToView, triNoise3D, uniform, vec2, vec3, vec4 } from "three/tsl";
 import { UltraHDRLoader } from "three/addons/loaders/UltraHDRLoader.js";
 import { precompileCompute, type PrecompileResult } from "./hero-steam";
 
@@ -191,8 +191,11 @@ export type HeroCloth = {
    * and stepping from now. Hung at its rest lengths, it only has gravity's stretch and the wind to settle: no fall from flat
    */
   hang(zCm: number, yCm: number): void;
-  /** ⛔ THE FADE (26 November 2026): 1 = opaque (exactly the approved look), 0 = gone; alpha-to-coverage, one pipeline */
+  /** ⛔ THE FADE (26 November 2026; blended 19 December 2026): 1 = opaque (exactly the approved look), 0 = gone; between, a
+   *  blended copy of the cloth (`fadeMesh`) */
   setOpacity(opacity: number): void;
+  /** the cloth's programs built ahead (the warm-up): the blended copy as well as the cloth, whatever is shown now */
+  compileAsync(renderer: { compileAsync(o: THREE.Object3D, c: THREE.Camera, s?: THREE.Scene | null): Promise<void> }, camera: THREE.Camera, scene: THREE.Scene): Promise<void>;
   /** the pins' world height with the hand at 0, and the sheet's size (cm): where a hung sheet's centre is */
   readonly pinsY: number;
   readonly sizeCm: { width: number; height: number };
@@ -552,15 +555,22 @@ export function createHeroCloth(): HeroCloth {
   /**
    * ⛔ THE FADE (26 November 2026, phase 3 redesigned: *"gently fade in"*, *"It can fade out as the logo lands"*): ALPHA-TO-
    * COVERAGE, the opening logo's own technique (`hero-scene.ts`, the logo's material): set from construction, so the ONE
-   * pipeline is built in the warm-up and a fade compiles nothing; the opacity dithered per pixel between the 4 samples'
-   * levels, EXACTLY 1 when faded in — the approved opaque cloth unchanged. ⚠ A dithered fade: grain while it fades (a take)
+   * pipeline is built in the warm-up and a fade compiles nothing.
+   * ⛔ BLENDED, 19 December 2026 (D-101; Carl: *"theres a problem with the cloth appearing"* → *"yes, authorised. when the
+   * cloth fades in you can see 2 arches through the cloth as the fade happens. its a really cool look. But as the cloth
+   * become more opaque, make sure the arches as they appear to fade that it is gentle and they dont poip."*). MEASURED
+   * (`live-work/scripts/hero-cloth-ratio-19-december.mjs`): the dithered fade (the opacity ± a per-pixel noise between the
+   * 4 samples' levels) showed the colonnade behind as a SCREEN OF DOTS — before the arches (15 December) there was only
+   * black behind it. NOW: while 0 < opacity < 1 a BLENDED COPY draws the cloth (`fadeMaterial`: the same nodes, transparent,
+   * its opacity the fade), the arches seen through it as through a veil, by exactly 1 − opacity (the scene's fade is a
+   * smoothstep: they go gently, no pop); at 1 the approved opaque cloth draws (the copy at 1 is the same shading); at 0
+   * the opaque one stays drawn, its coverage 0 (as before: its program kept). The dither REMOVED (it also left faint dots at
+   * the fade's very start). Both programs are built in the warm-up (`compileAsync`, the copy shown for the call).
+   * ⚰️ Was: `fadeU.greaterThanEqual(1).select(1, fadeU + interleavedGradientNoise(screenCoordinate) × 0.25 − 0.125)`
    */
   const fadeU = uniform(1);
   clothMaterial.alphaToCoverage = true;
-  {
-    const dither = interleavedGradientNoise(screenCoordinate).sub(0.5).mul(0.25);
-    (clothMaterial as unknown as { opacityNode: unknown }).opacityNode = fadeU.greaterThanEqual(1).select(float(1), fadeU.add(dither).clamp(0, 1));
-  }
+  (clothMaterial as unknown as { opacityNode: unknown }).opacityNode = fadeU.greaterThanEqual(1).select(float(1), float(0));
   // (typed as called with no inputs, as the example calls it: the builder supplies `material`)
   clothMaterial.positionNode = (Fn(({ material }: { material: THREE.Material & { normalNode: unknown } }) => {
     // gather the position of the 4 verlet vertices and calculate the center position and normal from that
@@ -584,10 +594,23 @@ export function createHeroCloth(): HeroCloth {
   clothMesh.name = "hero cloth: cloth";
   clothMesh.frustumCulled = false;
   group.add(clothMesh);
+  // THE BLENDED COPY (THE FADE, above): the same nodes (position, normal, output), transparent, its opacity the fade
+  const fadeMaterial = clothMaterial.clone() as typeof clothMaterial;
+  fadeMaterial.name = "hero cloth: cloth (blended, while it fades)";
+  fadeMaterial.transparent = true;
+  fadeMaterial.alphaToCoverage = false;
+  (fadeMaterial as unknown as { opacityNode: unknown }).opacityNode = fadeU;
+  const fadeMesh = new THREE.Mesh(geometry, fadeMaterial);
+  fadeMesh.name = "hero cloth: cloth (blended)";
+  fadeMesh.frustumCulled = false;
+  fadeMesh.visible = false;
+  group.add(fadeMesh);
 
   envReady.then((t) => {
-    clothMaterial.envMap = t;
-    clothMaterial.needsUpdate = true;
+    for (const m of [clothMaterial, fadeMaterial]) {
+      m.envMap = t;
+      m.needsUpdate = true;
+    }
   });
 
   // ── the steps (the example's `render`, on the bench's/story's time: header) ──
@@ -634,14 +657,19 @@ export function createHeroCloth(): HeroCloth {
       gustX.value = CLOTH.width * Math.max(0.01, s.gustSize);
       gustY.value = CLOTH.height * Math.max(0.01, s.gustSize);
       stiffnessUniform.value = s.stiffness;
-      clothMesh.visible = !s.wireframe;
+      // THE FADE: the blended copy while 0 < opacity < 1, else the cloth (at 0 drawn with coverage 0, as before)
+      const fading = fadeU.value > 0 && fadeU.value < 1;
+      clothMesh.visible = !s.wireframe && !fading;
+      fadeMesh.visible = !s.wireframe && fading;
       vertexWireframeObject.visible = s.wireframe;
       springWireframeObject.visible = s.wireframe;
-      clothMaterial.color.set(s.color);
-      clothMaterial.roughness = s.roughness;
-      clothMaterial.sheen = s.sheen;
-      clothMaterial.sheenRoughness = s.sheenRoughness;
-      clothMaterial.sheenColor.set(s.sheenColor);
+      for (const m of [clothMaterial, fadeMaterial]) {
+        m.color.set(s.color);
+        m.roughness = s.roughness;
+        m.sheen = s.sheen;
+        m.sheenRoughness = s.sheenRoughness;
+        m.sheenColor.set(s.sheenColor);
+      }
       marginU.value = s.marginCm;
       frictionU.value = s.friction;
       floorFrictionU.value = s.floorFriction;
@@ -785,6 +813,20 @@ export function createHeroCloth(): HeroCloth {
     },
     setOpacity(opacity) {
       fadeU.value = Math.min(1, Math.max(0, opacity));
+      // (the meshes follow at once, not at the next `update`: the frame drawn now shows the right one)
+      if (clothMesh.visible || fadeMesh.visible) {
+        const fading = fadeU.value > 0 && fadeU.value < 1;
+        clothMesh.visible = !fading;
+        fadeMesh.visible = fading;
+      }
+    },
+    compileAsync(renderer, camera, scene) {
+      // the list is gathered at the call: the copy shown for it, then as it was
+      const was = fadeMesh.visible;
+      fadeMesh.visible = true;
+      const p = renderer.compileAsync(group, camera, scene);
+      fadeMesh.visible = was;
+      return p;
     },
     // the pins built at local y = height / 2 (`addVerletVertex`), the group scaled evenly and turned about the vertical
     pinsY: CLOTH_PLACE.position.y + CLOTH_PLACE.scale * CLOTH.height * 0.5,
@@ -854,6 +896,7 @@ export function createHeroCloth(): HeroCloth {
     dispose() {
       geometry.dispose();
       clothMaterial.dispose();
+      fadeMaterial.dispose();
       vertexWireframeObject.geometry.dispose();
       vertexWireframeMaterial.dispose();
       springWireframeGeometry.dispose();

@@ -1103,7 +1103,11 @@ export const OPENING_LIGHTS_A = [0.3, 3.0] as const;
  *  `hero-direction.ts` (`SHOT1`, `EDIT`: one source with the bench and the player). ⚰️ Was: 0 and 0, the move free at the
  *  2D's going. ⚠ The subtext is still hidden (`SUBTEXT_HIDDEN`): its 3.8 s is held at the END with nothing new.
  *  `textOutS`: the 2D's dissolve (s), ONE SOURCE with `hero-bench.tsx` (was its `FLOW_FADE_OUT_MS` 250). */
-export const FLOW_OPENING = { headFadeS: 1.5, growFrac: 0.5, growS: 2.0, subFrac: 0.28, subLineS: 3.3, subGapS: 2.95, lagFrac: 0, letterGrowS: 0.5, sub3dAt: 0.6, subFadeS: 1.0, textOutS: 0.25, moveS: SHOT1.moveS, revealS: EDIT.revealS } as const;
+// `headFadeS` 1.5 → 3.0 (Carl, 19 December 2026: *"Have the 2d text start at 1s after the picture but make the fade in longer.
+// As long as something is happening on screen, thats engagement."*; the bench's `ENV_STILL`). ⚠ `FLOW_TIMES.growAt` follows
+// (0.75 → 1.5 s): with the still the growth waits for the hand-over anyway; without it (`?still=off`) the growth may start
+// 0.75 s later than before
+export const FLOW_OPENING = { headFadeS: 3.0, growFrac: 0.5, growS: 2.0, subFrac: 0.28, subLineS: 3.3, subGapS: 2.95, lagFrac: 0, letterGrowS: 0.5, sub3dAt: 0.6, subFadeS: 1.0, textOutS: 0.25, moveS: SHOT1.moveS, revealS: EDIT.revealS } as const;
 /** ⛔ THE SUBTEXT HIDDEN, FOR NOW (Carl, 10 December 2026: *"for now, hide the subtext so it has no effect on the scene"*;
  *  D-101): the 3D subtext's mesh not drawn (no light, glow, shadow or reflection from it; its geometry still placed, so the
  *  layout and the logo's lean are unchanged) and the 2D subtext never faded in (`hero-bench.tsx`). Its clock still runs,
@@ -1481,6 +1485,10 @@ export type HeroScene = {
    * to. Ignored once the opening has run a step
    */
   startOpeningAt(seconds: number): void;
+  /** ⛔ THE ENVIRONMENT FIRST (19 December 2026): hold the flowing opening's growth (the bench's still covers the canvas) */
+  holdOpening(on: boolean): void;
+  /** the colonnade's two pictures decoded: the environment can be drawn as painted */
+  readonly environmentReady: boolean;
   /** the opening's read-out: its clock, the logo built, when its fade began (−1 = not yet), the end, the lights, the logo's opacity */
   /** ⛔ THE DIRECTION's CLOCK (10 December 2026; `hero-bench.tsx`'s player): UNROUNDED — the opening's time and the move's
    *  start on it (−1 = not yet), the story's time and the arrival's real touchdown (NaN before the logo) */
@@ -1516,7 +1524,7 @@ export type HeroScene = {
   readonly warmed: boolean;
   /** ⛔ THE GOLD's STUDIO TURNED AT THE DARK MOMENTS (`GOLD_TURN`, 18 December 2026): the tilt (°, the take; the bench's dial),
    *  `hold` (the blend full at the full tilt, for judging), and this frame's tilt and blend */
-  readonly goldStudio: { tiltDeg: number; hold: boolean; readonly nowDeg: number; readonly nowMix: number };
+  readonly goldStudio: { tiltDeg: number; hold: boolean; off: boolean; readonly nowDeg: number; readonly nowMix: number };
   readonly warmMs: number;
   /** the load's main-thread steps (ms): the logo's arrival, the warm-up's synchronous part, the worst GPU-step frame */
   readonly loadTimes: Record<string, number>;
@@ -1713,6 +1721,54 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   effect.scale.set(700, 700, 700);
   effect.enableUvs = false;
   effect.enableColors = false;
+  // ⛔ THE FIELD's CPU, THE SURFACE UNCHANGED (19 December 2026; D-108; Carl: *"the goal is to eleminate any stalls or
+  // stutters"*). MEASURED (`live-work/scripts/hero-window-split-19-december.mjs`, headed, dev): the blobs (STORY 6–16) run at
+  // ~40–45 fps on the MAIN THREAD, ~11.7 ms of CPU a frame, three r185's addon the most of it (`addBall` 2.3–2.4 ms, `reset`
+  // 0.5–0.75 ms a frame). Two of its methods replaced ON THIS INSTANCE, each with the same result:
+  // - `reset`: three zeroes the 56³ field, every third normal-cache entry and the palette in one JS loop; here typed-array
+  //   `fill`s (the whole normal cache zeroed: `polygonize` recomputes a cell's normal whenever its first entry is 0, so the
+  //   extra zeros change nothing it reads).
+  // - `addBall`: three also builds a COLOUR PALETTE per cell (a square root and three adds), read only into the colour
+  //   attribute, written only when `enableColors` (the bench's "colors" / "multiColors" materials, never the hero's). With
+  //   colours off: three's field arithmetic COPIED, the same expressions in the same order (the field bit for bit), the
+  //   palette skipped. With colours on: three's own method. ⚠ A copy of three r185's code: on a three upgrade, re-diff
+  //   `MarchingCubes.addBall` (`node_modules/three/examples/jsm/objects/MarchingCubes.js`) — unasserted, verify then.
+  {
+    const threeAddBall = effect.addBall.bind(effect);
+    effect.reset = function (this: MarchingCubes) {
+      this.field.fill(0);
+      this.normal_cache.fill(0);
+      this.palette.fill(0);
+    };
+    effect.addBall = function (this: MarchingCubes, ballx: number, bally: number, ballz: number, strength: number, subtract: number, colors?: THREE.Color) {
+      if (this.enableColors) return threeAddBall(ballx, bally, ballz, strength, subtract, colors);
+      const sign = Math.sign(strength);
+      strength = Math.abs(strength);
+      const size = this.size, size2 = this.size2, field = this.field;
+      const radius = size * Math.sqrt(strength / subtract), zs = ballz * size, ys = bally * size, xs = ballx * size;
+      let min_z = Math.floor(zs - radius); if (min_z < 1) min_z = 1;
+      let max_z = Math.floor(zs + radius); if (max_z > size - 1) max_z = size - 1;
+      let min_y = Math.floor(ys - radius); if (min_y < 1) min_y = 1;
+      let max_y = Math.floor(ys + radius); if (max_y > size - 1) max_y = size - 1;
+      let min_x = Math.floor(xs - radius); if (min_x < 1) min_x = 1;
+      let max_x = Math.floor(xs + radius); if (max_x > size - 1) max_x = size - 1;
+      for (let z = min_z; z < max_z; z++) {
+        const z_offset = size2 * z;
+        const fz = z / size - ballz;
+        const fz2 = fz * fz;
+        for (let y = min_y; y < max_y; y++) {
+          const y_offset = z_offset + size * y;
+          const fy = y / size - bally;
+          const fy2 = fy * fy;
+          for (let x = min_x; x < max_x; x++) {
+            const fx = x / size - ballx;
+            const val = strength / (0.000001 + fx * fx + fy2 + fz2) - subtract;
+            if (val > 0.0) field[y_offset + x] += val * sign;
+          }
+        }
+      }
+    };
+  }
 
   // THE DRAW (header): the addon builds, a plain mesh sharing its geometry and material draws
   const view = new THREE.Mesh(effect.geometry, effect.material);
@@ -1800,6 +1856,11 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   const headFadeIn = uniform(flowing ? 0 : 1);
   const HEAD_IN_FRAMES = 36;
   let headInFrames = 0;
+  /** ⛔ THE ENVIRONMENT FIRST (19 December 2026; Carl: *"Establishing the environment first will work better"*): the bench
+   *  holds the growth while its still of the colonnade covers the canvas (`holdOpening`), so the extrusion never starts
+   *  hidden and appears part-way; `archesLoaded` counts the colonnade's two pictures decoded (`environmentReady`) */
+  let openingHeld = false;
+  let archesLoaded = 0;
   // each subtext line's clock (s since its 3D letters began: −1e9 before, 1e9 = all in) — read per letter by its fade
   const subClock1 = uniform(flowing ? -1e9 : 1e9);
   const subClock2 = uniform(flowing ? -1e9 : 1e9);
@@ -1852,7 +1913,8 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   logoGates.goldMix.value = 0;
   // ⛔ THE GOLD's STUDIO TURNED (`GOLD_TURN`, 18 December 2026): the take's tilt (°), "hold" for the bench (blend full, the
   // full tilt), and this frame's tilt and blend
-  const goldStudio = { tiltDeg: GOLD_TURN.tiltDeg as number, hold: false, nowDeg: 0, nowMix: 0 };
+  // `off` (19 December 2026): the blend held at 0 — the approved gold, the turn's A/B and its price (D-108)
+  const goldStudio = { tiltDeg: GOLD_TURN.tiltDeg as number, hold: false, off: false, nowDeg: 0, nowMix: 0 };
   logoGates.dry.value = 0;
   logoGates.ungated.value = 0;
   // the desk mark's judging studio, for the cooled metal (made once, on the CPU)
@@ -2247,8 +2309,9 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   // kept rendering after the wet window (`wetFloor.update`'s `keep`, the marble's entrance, below)
   marble.setLogoReflection(wetFloor.picture, wetFloor.background);
   // ⛔ THE ARCHES (`ARCHES`, above `createHeroScene`): the arch face, the back wall 2.7 m behind, the ceiling between — real depth
+  // `archesLoaded`: both pictures decoded — THE ENVIRONMENT READY (`environmentReady`; the bench's still hands over on it)
   const loadArch = (src: string) => {
-    const t = new THREE.TextureLoader().load(src);
+    const t = new THREE.TextureLoader().load(src, () => void archesLoaded++);
     t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = THREE.RepeatWrapping;
     t.anisotropy = 8;
@@ -3489,7 +3552,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     const rest = [rain.group, rain.codeMesh, marble.floor, marble.plinth];
     // …and the wet floor: its layer, and the logo into its reflection's target (`hero-wet-floor.ts`, `warm`)
     const rDone = settle("R", [...gather(rest, () => rest.map((o) => renderer.compileAsync(o, camera, scene))), ...gather([logo], () => wetFloor.warm(renderer, scene, logo, parts?.opaque ?? null))], () => {});
-    const clothDone = clothPrefiltered.then(() => settle("Cloth", disposed ? [] : gather([cloth.group], () => [renderer.compileAsync(cloth.group, camera, scene)]), () => {}));
+    const clothDone = clothPrefiltered.then(() => settle("Cloth", disposed ? [] : gather([cloth.group], () => [cloth.compileAsync(renderer, camera, scene)]), () => {}));
     await Promise.all([fDone, tDone, rDone, clothDone]);
     await oDone;
     warmMs = Math.round(performance.now() - t0);
@@ -3739,9 +3802,11 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     // 2: from halfway through the 2D's fade, or the scene's first frame if later — ⛔ AND (10 December 2026) ONCE THE LOAD's
     // START-UP HAS SETTLED (`SETTLE`): the 2D headline holds, still, until then
     // the 3D headline's light from black, one step per drawn frame (`headFadeIn`)
-    if (headInFrames < HEAD_IN_FRAMES) headFadeIn.value = easeSine(++headInFrames / HEAD_IN_FRAMES);
+    // (the 3D headline's own fade-in under the 2D: not before the 2D's has begun — the opening's clock is NEGATIVE while the
+    // bench's still of the colonnade fades in first, 19 December 2026)
+    if (t >= 0 && headInFrames < HEAD_IN_FRAMES) headFadeIn.value = easeSine(++headInFrames / HEAD_IN_FRAMES);
     if (flowOpen.growAt < 0) {
-      const issued = prefiltered && !primer && (warming || warmed) && (!landedIn || rainWarmed) && headInFrames >= HEAD_IN_FRAMES;
+      const issued = prefiltered && !primer && (warming || warmed) && (!landedIn || rainWarmed) && headInFrames >= HEAD_IN_FRAMES && !openingHeld;
       settle.quiet = issued && lastDelta <= SETTLE.smoothS ? settle.quiet + 1 : 0;
       const ceiling = t >= flowOpen.t0 + SETTLE.ceilingS;
       if (t >= FLOW_TIMES.growAt && (settle.quiet >= SETTLE.frames || ceiling)) {
@@ -3867,12 +3932,16 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     // ⚰️ the story's clock waited for THE WARM-UP (16 November 2026) — WITHDRAWN the same day (`warmScene`): the story
     // starts the moment the logo exists. ⛔ 16 November 2026 (Carl's opening, `OPENING`): the story starts when the
     // OPENING ends — the logo swivelled into the lean
-    if (logo && opening.done) storyT += delta;
+    if (logo && opening.done) {
+      // the story's first frame, marked (19 December 2026; a production harness has no bench hook to read `storyT`)
+      if (storyT === 0) performance.mark("hero:StoryStart");
+      storyT += delta;
+    }
     // ⛔ THE GOLD's STUDIO TURNED AT THE DARK MOMENTS (`GOLD_TURN`): seconds after the touchdown (the landing on the plinth:
     // the arrival's end + the circle's landing, as `circleInfo.landAt`): the blend and the tilt; blend 0 outside the track
     {
       const land = arrival && circlePlan && !Number.isNaN(circleAt) ? arrival.duration + circleAt + circlePlan.seconds : Number.NaN;
-      const t = goldStudio.hold ? { mix: 1, angle: 1 } : goldTurnAt(storyT - land);
+      const t = goldStudio.off ? { mix: 0, angle: 0 } : goldStudio.hold ? { mix: 1, angle: 1 } : goldTurnAt(storyT - land);
       goldStudio.nowMix = logoGates.goldMix.value = t.mix;
       goldStudio.nowDeg = goldStudio.tiltDeg * t.angle;
       logoGates.goldTurn.value.makeRotationX(THREE.MathUtils.degToRad(goldStudio.nowDeg));
@@ -4344,7 +4413,17 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     openingLights: litS,
     startOpeningAt(seconds) {
       if (opening.done || opening.t > 0) return;
-      opening.t = Math.max(0, seconds);
+      // ⛔ NEGATIVE ALLOWED (19 December 2026): the scene's first frame can come BEFORE the 2D headline's fade begins (the
+      // bench's still of the colonnade fades in first); its clock then waits below 0 — nothing in the flowing opening runs
+      // before 0 (the 3D headline's fade-in, the growth's `growAt`) — and, while below 0, it may be set again (the bench
+      // parks it far below until the headline's fade exists, then sets it once). ⚰️ Was `Math.max(0, seconds)`
+      opening.t = seconds;
+    },
+    holdOpening(on) {
+      openingHeld = on;
+    },
+    get environmentReady() {
+      return archesLoaded >= 2;
     },
     openingAgain() {
       resetOpening();
