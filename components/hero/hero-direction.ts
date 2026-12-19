@@ -23,8 +23,17 @@
 export const SHOT1 = {
   /** HOME (the hero's `HOME`, read from its camera: `[0, -49.20000000000013, 2566.2]` → `[0, 0, 0]`, hero units) */
   home: { position: [0.0, 88.0324, 581.7892], target: [0.0, 99.1867, 0.0] },
-  /** the END — Carl's Camera panel, 10 December 2026: −5.52 · 0.58 · 1.84 m → −0.03 · 0.85 · −0.11 m (to the cm) */
-  end: { position: [-552, 58, 184], target: [-3, 85, -11] },
+  /** the END — Carl's Camera panel, 10 December 2026: −5.52 · 0.58 · 1.84 m → −0.03 · 0.85 · −0.11 m (to the cm).
+   *  ⛔ RAISED 8 cm, 0.58 → 0.66 m (Carl, 19 December 2026, session 2, the header over the scene on the home page: *"From home
+   *  angle the arc so the logo doesnt touch the W then connect the mobes together"* … *"It can be vlose but put some pixels
+   *  between them"*). The arc's height runs linearly from HOME, so the whole arc ANGLES UP from HOME (HOME unchanged); the
+   *  push starts here by construction (`BLOBS_SHOT.start`): connected. MEASURED (`live-work/scripts/hero-shot1-clear-mark-19-
+   *  december.mjs`, 1882 × 945 canvas): the headline's top under the mark and "Web Design" — the mark's bottom y 81 — was 67 at
+   *  the END (inside the mark); now 97 (16 px clear), the END the closest of the whole arc; the push never higher than its
+   *  start (`pushLiftCm` 50). Both texts still in shot all the way (the subtext's bottom ≤ 903 of 945, the sides 43 … 895):
+   *  ⚠ the pan table below was solved for the old END and NOT re-solved — the shot's rule checked by that measurement only.
+   *  (+6 cm: 8 px; +20 cm: 62 px but the subtext 5 px out of frame) */
+  end: { position: [-552, 66, 184], target: [-3, 85, -11] },
   /** the pan (°, + = LEFT) at s = 0, 0.01 … 1 (the last pinned to 0: the solve's residual there was −0.012°) */
   panDeg: [
     0, 0.1984, 0.3951, 0.5901, 0.7833, 0.9749, 1.1646, 1.3525, 1.5385, 1.7227,
@@ -170,7 +179,8 @@ export const FLOW_TIMES = (() => {
  *    0.15 m (to the cm). ⚠ Cam 2's bearing (turn +50.2° vs +50.8°), ~35 cm closer: reached by the MOVE, never by a cut back.
  * 2. MOVEMENT — take 1, the Builder's: round the vertical through the origin (as shot 1), ~116° round the FRONT; the radius
  *    FRONT-LOADED (1 − (1 − s)²: the push in past the text first), the azimuth BACK-LOADED (s²: the swing round the front in the
- *    second half, as the text's blob-lit faces turn to the camera); height linear; the aim linear between the two look-at
+ *    second half, as the text's blob-lit faces turn to the camera); height linear (⚠ + `pushLiftCm` since 19 December 2026: the
+ *    push rises off the header's mark); the aim linear between the two look-at
  *    points (both on the logo: the blobs the subject). The path stays 1.8 – 2.9 m in front of the text (its slab z −8 … 0 cm,
  *    `live-work/scripts/hero-text-bounds-11-december.mjs`); 7.9 m long.
  * 3. TIMING — `moveS` 4.8 s, PLACEHOLDER: shot 1's average pace (7.3 m in 4.4 s, Carl's *"slower and gentler"*); the raised
@@ -187,6 +197,21 @@ export const BLOBS_SHOT = {
   beatS: 0.5,
   moveS: 4.8,
   fov: 45,
+  /**
+   * ⛔ THE PUSH RISES OFF THE HEADER's MARK (Carl, 19 December 2026, session 2; D-101). On the home page the header sits over
+   * the scene, and the push carried the headline's "W" up into the gold mark: *"its the push in movement thats the problem as
+   * it passes over the text"*; his fix, a height change for the push and then the arc, *"angled downwards"*. MEASURED
+   * (`live-work/scripts/hero-push-header-clash-19-december.mjs`, 1896 × 946): the headline is ABOVE the camera's eye line, so
+   * pushing closer makes it climb the frame and a LOWER camera makes it climb faster — the W's top under the mark rose from
+   * y 67 (the start, *"tolerable"*) to 29 as before; down 20 → 14, down 40 → 0; UP 40 → 60. Carl: *"So i had the right idea,
+   * judy in the wrong direction?"* (yes) … *"no, just build it."* → the camera RISES during the push and settles as the
+   * arc runs: + `pushLiftCm` × (1 − (1 − fr)³) × (1 − fa) (fr the push's front-loaded progress, fa the arc's back-loaded;
+   * the cube makes the rise ARRIVE EARLY — the clash is the push's first tenth) — 0 at both ends (shot 1's END and Carl's
+   * END unchanged, the cut and the next shot untouched), ~24 cm at s 0.1, ~40 cm at its most (s ~0.35). MEASURED: the W's
+   * highest under the mark y 64 (the start 67; before, 29); below the header band from s 0.05. ⚰️ Take 1 the same day:
+   * `fr × (1 − fa)` at 40 cm, the rise too late — y 40. The aim unchanged (on the logo). Was: the height linear, 0.58 → 0.83 m.
+   */
+  pushLiftCm: 50,
 } as const;
 
 /** ⛔ THE POSE at the blobs' shot's progress s (0 = shot 1's END, 1 = Carl's END) — take 1's path (above) */
@@ -198,7 +223,9 @@ export function blobsPoseAt(s: number): Shot1Pose {
   const rh = (q: readonly number[]) => Math.hypot(q[0], q[2]);
   const fr = 1 - (1 - c) * (1 - c), fa = c * c;
   const A = L(az(start.position), az(end.position), fa), R = L(rh(start.position), rh(end.position), fr);
-  const position = [R * Math.sin(A), L(start.position[1], end.position[1], c), R * Math.cos(A)];
+  // (the height: linear, + the push's rise off the header's mark, `pushLiftCm`)
+  const rise = 1 - (1 - fr) ** 3; // the rise ARRIVES EARLY (the clash is the push's first tenth)
+  const position = [R * Math.sin(A), L(start.position[1], end.position[1], c) + BLOBS_SHOT.pushLiftCm * rise * (1 - fa), R * Math.cos(A)];
   const target = [0, 1, 2].map((k) => L(start.target[k], end.target[k], c));
   return poseLooking(position, target, BLOBS_SHOT.fov);
 }
