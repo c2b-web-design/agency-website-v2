@@ -65,6 +65,30 @@ process was at the time; `context-rules.md` forbids retroactive rewriting.
 
 ---
 
+## R-128 — The Hero On The Home Page: The Scene In The First Window, The Header Over The Sky (D-101): GOOD (the chunk's end look)
+
+**Date:** 2026-12-19
+**Reviewer:** Human Founder
+**Subject:** `/` (production build, `next start` :3100, a cold load): `components/hero/hero-site.tsx`, `hero-stage.ts`,
+`hero-opening.tsx` (one stage with `/proto/hero`), `app/page.tsx` — the scene in the page's first window with the header
+over it; the freeze off screen; the header's line transparent, star #57 moved below the header (the still re-rendered), the
+menu in the subtext's ice blue `#bed3ea`. Structure: `live-work/structural-note-hero-on-the-site-19-december.md`.
+
+**Carl's verdict, verbatim:** *"ive looked. its good"* (after the production rebuild; earlier, mid-chunk, of the menu:
+*"Thats better, a lot more legible against different backgrounds"*).
+
+**Findings:**
+
+- ✔ **GOOD** — the words used (recorded at that level; not *"approved"* verbatim, given as the chunk's end look).
+- Measured, not judged: the bench unharmed through the opening and shot 1 (pixel-identical; past that the stepped check
+  cannot judge); `#services` at one window; the freeze (clock stopped, resumed with no jump); production first visit:
+  picture 2.74 s, text 3.74 s, extrusion 8.22 s; the story 59.6 fps on this PC (D-101, 19 December session 2).
+- ⚠ **Open, Carl's, deferred:** shot 1's PUSH-IN carries the text under the header's gold mark (HOME tolerable); the lockup
+  ("Web Design" a placeholder) is the room. The loop not built.
+- ⚠ **Not covered:** phones, tablets, other GPUs, a real network (mastering).
+
+---
+
 ## R-127 — The Hero, The Night Sky's Stars: One Field At Infinity, Above The Cornice, Every Shot (D-101): APPROVED
 
 **Date:** 2026-12-19

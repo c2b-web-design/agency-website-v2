@@ -19,23 +19,21 @@ session's: `hero-bench-move-check`, `-compare`, `hero-home-look`, `hero-home-fre
 - **Carl's takes on the header** (all on the page): the dividing line made transparent; star #57 moved below the header
   (`hero-stars.ts`, the still re-rendered); the menu in the subtext's ice blue `#bed3ea` — ✔ *"Thats better, a lot more
   legible against different backgrounds"* (a take liked, mid-chunk).
-- ⛔ **NOT YET APPROVED AS A CHUNK.** Carl has not judged a fresh cold load on PRODUCTION (memory: approval includes the
-  cold load). The production server on :3100 was serving a build from BEFORE the line/star/menu changes — the rebuild was
-  the next step when this was written.
+- ✔ **THE CHUNK's END LOOK DONE (R-128):** Carl, after the production rebuild (:3100, cold load): *"ive looked. its good"*.
+  `app/page.tsx`'s unlock REMOVED (re-locked; the hero files stay open with the Phase 5 files).
 
 ## NEXT (Carl's order)
 
-1. **The production build** rebuilt and served (:3100) for Carl's cold-load look → his verdict on the chunk.
-2. **The clash** (deferred by Carl, *"deal with it after"*): the 3D "W" rises under the header's gold mark at shot 1's end;
+1. **The clash** (deferred by Carl, *"deal with it after"*): NARROWED — HOME is tolerable (the mark sits on the W); the problem is SHOT 1's PUSH-IN, the text passing under the mark;
    the lockup ("Web Design" is a placeholder; its own creative type and size) is the room. His early ideas:
    `OneDrive\Pictures\Camera Roll\c2bLogo` (reference only).
-3. **Monday: CS's SETUP** (unchanged from 19 December session 1's handoff: CB writes CS's Instructions from
+2. **Monday: CS's SETUP** (unchanged from 19 December session 1's handoff: CB writes CS's Instructions from
    `strategist-role.md`; the connection's second test; one live home for `business-decisions`).
 
 ## OPEN
 
-- `app/page.tsx` is UNLOCKED in `chunk-scope.json` (`_heroOnSite19Dec2`) with the three new hero files: remove the unlock
-  when Carl closes the chunk, then lock and test.
+- `app/page.tsx` RE-LOCKED (its unlock removed after R-128); the three new hero files stay in `chunk-scope.json`'s `files`
+  with the Phase 5 files until Carl says lock and test.
 - The loop (23 November) not built. TO MASTERING as before (the 6.5 MB load, other devices, first-visit compile hitches).
 - Flagged, not fixed: 7 lint warnings, all in old `live-work/scripts/*.mjs` (not site code); site code at baseline (1
   accepted error, 0 warnings).
