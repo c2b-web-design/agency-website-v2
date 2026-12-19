@@ -65,6 +65,27 @@ process was at the time; `context-rules.md` forbids retroactive rewriting.
 
 ---
 
+## R-127 — The Hero, The Night Sky's Stars: One Field At Infinity, Above The Cornice, Every Shot (D-101): APPROVED
+
+**Date:** 2026-12-19
+**Reviewer:** Human Founder
+**Subject:** `/proto/hero`: `components/hero/hero-stars.ts` (new) — 180 of a seeded 1,200-star field above 2°, drawn at
+infinity from the camera (no parallax), hidden below the cornice by the colonnade; most faint, a few bright, a slight tint;
+every star the same soft 3.6 px quad (σ ≈ 0.6 px). The bench's "Night sky (stars)" folder. Seen live on the bench.
+
+**Carl's verdict, verbatim:** *"Looks good. the stars are different intensities, behave as the should given camera
+movement. Approved. Commit and push."*
+
+**Findings:**
+
+- ✔ **APPROVED** — the words used.
+- Measured, not judged: at HOME ~3 stars read; on the descent (every frame, 54.5–58 s) each star's light within 1.018–1.020
+  of itself, the worst frame 1.8% (the take before, with smaller faint stars: 1.30, 24.5%).
+- ⚠ **Not covered:** the cold load's added compile and the frame cost (D-108: to price with the gold fix); production;
+  phones and tablets (mastering).
+
+---
+
 ## R-126 — The Hero, The Afterimage: The Blobs' Trails In Two Bursts, Hold 1's Fifth Merge And The Mirrored Arc (D-101): APPROVED
 
 **Date:** 2026-12-14

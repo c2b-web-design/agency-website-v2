@@ -20,6 +20,7 @@ import { createHeroSteam, MARGIN, type HeroSteamInfo, type HeroSteamSettings } f
 import { createHeroHeat, type HeroHeat, type HeroHeatInfo, type HeroHeatSettings } from "./hero-heat";
 import { createHeroFloor, type HeroFloorInfo, type HeroFloorSettings } from "./hero-floor";
 import { createHeroWetFloor, WET_FLOOR_LAYER, type HeroWetFloorSettings } from "./hero-wet-floor";
+import { createHeroStars, type HeroStars } from "./hero-stars";
 import { faceMaps, landedMaps, type FaceRequest, type FaceResult, type FlowCheck, type FlowData, type InkGrid, type LandedRequest, type LandedResult, type MapsMessage, type MapsReply, type RunoffCheck, type RunoffData } from "./hero-maps.worker";
 import { GOLD_F0_LINEAR, LOGO_BLUE_DEFAULTS, LOGO_GOLD_DEFAULTS, LOGO_JUDGING_STUDIO, platinumBlueF0 } from "@/components/about/logo-mark-material";
 // ⛔ 10 December 2026: the directed move's length and the reveal's, ONE SOURCE with the bench and the player (pure)
@@ -1498,6 +1499,8 @@ export type HeroScene = {
   readonly blobsView: THREE.Mesh;
   /** ⛔ THE ARCHES (`ARCHES`; 15 December 2026): the backdrop's mesh, and `place` to set its distance and height (cm) */
   readonly arches: { readonly mesh: THREE.Mesh; readonly settings: { radiusCm: number; heightCm: number; bays: number }; place(): void };
+  /** ⛔ THE NIGHT SKY's STARS (`hero-stars.ts`; 19 December 2026): the sprite (`visible` = shown), its dials and `apply` */
+  readonly stars: HeroStars;
   /** THE FLOW MAP (`FLOW`), once the logo is in — a READ-OUT for checks: its texture (half floats, RGBA) and frame (cm) */
   flow: { tex: THREE.DataTexture; minX: number; minY: number; sizeX: number; sizeY: number; check: FlowMap["check"] } | null;
   /** THE RE-FORMING's plan (`REFORM`), once it has started — a READ-OUT for checks: emission seconds, the fill share */
@@ -2316,6 +2319,10 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
   marble.setBackWall(backTex, ARCHES.ceiling);
   placeArches();
   scene.add(archMesh);
+  // ⛔ THE NIGHT SKY's STARS (`hero-stars.ts`; Carl, 19 December 2026): at infinity, above the cornice — the walls hide the rest
+  const stars = createHeroStars(HERO_UNITS_PER_CM);
+  scene.add(stars.sprite);
+  disposables.push(stars);
   disposables.push(archMaterial, backMaterial, ceilingMaterial, frontTex, backTex, {
     dispose: () => {
       archMesh.geometry.dispose();
@@ -4365,6 +4372,7 @@ export function createHeroScene(aspect: number, options: HeroSceneOptions = {}):
     },
     blobsView: view,
     arches: { mesh: archMesh, settings: archSettings, place: placeArches },
+    stars,
     get mould() {
       return mould;
     },

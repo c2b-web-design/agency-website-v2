@@ -528,6 +528,13 @@ export default function HeroBench() {
       });
       f.add(hero.arches.settings, "bays", 1, 17, 2).name("bays (odd: one centred)").onFinishChange(() => hero.arches.place());
 
+      // ⛔ THE NIGHT SKY's STARS (`hero-stars.ts`; 19 December 2026): shown (the A/B), how many, their size and brightness. Takes
+      f = gui.addFolder("Night sky (stars)");
+      f.add(hero.stars.sprite, "visible").name("shown");
+      f.add(hero.stars.settings, "count", 0, 1200, 10).name("stars (whole sky)").onChange(() => hero.stars.apply());
+      f.add(hero.stars.settings, "sizePx", 1, 8, 0.1).name("size (px)").onChange(() => hero.stars.apply());
+      f.add(hero.stars.settings, "brightness", 0, 4, 0.05).name("brightness").onChange(() => hero.stars.apply());
+
       // ⛔ THE FLOOR's HEAT (`hero-floor.ts`; 18 November 2026; structural note v1.5): chunk 1, the leaning logo's rough
       // circle and webs from its contact edge; a radial mask opens it inside out over 2.5 s from the logo's fade-in and
       // closes it outside in over 2.5 s from the leap (Carl). Values are takes
