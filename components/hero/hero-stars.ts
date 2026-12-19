@@ -64,7 +64,22 @@ export const STARS = {
  * as approved (R-127): the generator still draws every random number in the same order. ⚠ The opening's still
  * (`public/hero-bench/opening-environment.webp`) carries the stars: re-rendered with this.
  */
-const STAR_ELEVATION_MOVED: Readonly<Record<number, number>> = { 57: 16 };
+/**
+ * ⛔ FOUR STARS MOVED OFF THE LEANING LOGO (Carl, 19 December 2026, session 2, of shot 1's end — the camera held behind the
+ * leaning red logo, story 0–1.6 s: *"these stars clash with the logo as its leaning. Can you move them?"* … *"yes,"*).
+ * MEASURED (`live-work/scripts/hero-stars-over-logo-19-december.mjs`, 1896 × 946): #63, #175, #16, #170 sat at x 827–988,
+ * y 181–222, over the logo's top arc (x 835–1010) — their spacing matched Carl's crop to the pixel. Each turned 14° to the
+ * RIGHT and lifted 2° (so it stays in open sky where the cornice rises): x 1104–1271, ~95 px clear of the arc. Outside
+ * HOME's view (no change at HOME, the header or the opening's still); at the other story times sampled (8–58 s) all four
+ * out of frame. [elevation °, azimuth °]; brightness and tint kept.
+ */
+const STAR_MOVED: Readonly<Record<number, readonly [number, number | null]>> = {
+  57: [16, null],
+  63: [17.52, 348.33],
+  175: [17.03, 350.95],
+  16: [17.26, 352.61],
+  170: [18.96, 356.46],
+};
 
 /** the stars' panel dials */
 export type HeroStarSettings = { count: number; sizePx: number; brightness: number };
@@ -101,10 +116,11 @@ export function createHeroStars(unitsPerCm: number): HeroStars {
     // even over the sky's AREA: sin(elevation) uniform in [sinMin, 1]
     // (the random draw always made, so the stars after a moved one are unchanged)
     const drawn = sinMin + (1 - sinMin) * rand();
-    const moved = STAR_ELEVATION_MOVED[i];
-    const y = moved === undefined ? drawn : Math.sin((moved * Math.PI) / 180);
+    const drawnAz = rand() * Math.PI * 2;
+    const moved = STAR_MOVED[i];
+    const y = moved === undefined ? drawn : Math.sin((moved[0] * Math.PI) / 180);
     const r = Math.sqrt(1 - y * y);
-    const az = rand() * Math.PI * 2;
+    const az = moved === undefined || moved[1] === null ? drawnAz : (moved[1] * Math.PI) / 180;
     dirs.set([r * Math.cos(az), y, r * Math.sin(az)], i * 3);
     const b = STARS.faintest + (1 - STARS.faintest) * Math.pow(rand(), STARS.faintPower);
     const t = rand();

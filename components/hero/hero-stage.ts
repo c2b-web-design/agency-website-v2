@@ -363,8 +363,11 @@ export function createHeroStage(container: HTMLDivElement, opts: HeroStageOption
       if (opts.site) {
         // ⛔ THE SITE (19 December 2026, session 2): the still is ABSOLUTE on the page (the script's `page` variant), the
         // layer at the page's top-left — so the box is taken RELATIVE TO THE LAYER, not the window: right at any scroll
-        E.style.left = `${(c.left - l.left + c.width / 2) / z}px`;
+        // (and the page's own width, the picture cropped inside it: `object-fit: cover` — the still widened the page before,
+        // `hero-opening.tsx`)
+        E.style.left = `${(c.left - l.left) / z}px`;
         E.style.top = `${(c.top - l.top) / z}px`;
+        E.style.width = `${c.width / z}px`;
       } else {
         E.style.left = `${(c.left + c.width / 2) / z}px`;
         E.style.top = `${c.top / z}px`;
